@@ -13,7 +13,7 @@ Built from the pattern in `landing-pages/yard-preview/` (Flores's See Your Yard 
 | Domain | Netlify | **seeyouryardreno.com** (Jose, 2026-11-30). Netlify site + GitHub repo made by Jose; Claude pushes once the repo is shared. All page links are relative, so no code change needed |
 | Brand name **"See Your Yard Reno"** | every page, GHL form consent text | Chosen by Jose 2026-11-30 to match the domain |
 | GHL form **Free Yard Design** `9HLCT9Ln4fXzH7gkHbMZ` | `index.html` | Built 2026-11-30 in the Sparks Digital sub-account (copied from Yard Preview). Done 2026-11-30: consent text says See Your Yard Reno, On Submit redirects to `https://seeyouryardreno.com/thanks/`, footer links go to /privacy/ and /terms/ on that domain |
-| `G-PLACEHOLDER`, `AW-PLACEHOLDER`, `CONVERSION_SEND_TO` | `index.html`, `thanks/index.html` | Google Ads conversion is skipped while still a placeholder |
+| `G-PLACEHOLDER` (commented out) | `index.html`, `thanks/index.html` | Optional GA4 ID. Google Ads is set: `AW-18605053974`, conversion `AW-18605053974/0VNpCJjG0MIdEJawyqdF` fires on /thanks/ |
 | Meta Pixel | not added | Add a pixel for this site (not See Your Yard's) only if you run Meta too |
 | `EMAIL_PLACEHOLDER` | privacy, terms | Contact email |
 | Legal name "Sparks Digital Co" | consent text, privacy, terms | Use the exact registered name (LLC?) |
