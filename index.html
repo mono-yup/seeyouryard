@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- BRAND: "See Your Yard Reno" (seeyouryardreno.com), chosen by Jose 2026-11-30. -->
+<title>Free Yard Design | See Your Yard Reno, Reno and Sparks NV</title>
+<meta name="description" content="Send one photo of your yard and get a free design of your own yard within one business day. Like it? We connect you with one vetted local landscaper for a real price. Reno and Sparks, NV.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Public+Sans:wght@400;600&display=swap" rel="stylesheet">
+
+<!-- TODO before launch: real GA4 + Google Ads IDs (the conversion fires on /thanks/), and a Meta Pixel
+     for THIS site (not the See Your Yard pixel). Do NOT add the LeadConnector chat widget loader:
+     this page collects phone numbers. -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-PLACEHOLDER"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-PLACEHOLDER');
+  gtag('config', 'AW-PLACEHOLDER');
+  try {
+    if (/[?&]utm_medium=paid_social(?:&|$)/.test(location.search)) sessionStorage.setItem('ryd_paid', '1');
+  } catch (e) {}
+</script>
+
+<style>
+  :root{
+    --slate:#1F2C35;
+    --sage:#6F8465;
+    --alkali:#F5F7F4;
+    --gold:#E0B22E;
+    --line:#DCE3DF;
+    --muted:#42525C;
+    --head:"Archivo","Helvetica Neue",Arial,sans-serif;
+    --body:"Public Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--alkali);color:var(--slate);font:400 1.0625rem/1.6 var(--body)}
+  [hidden]{display:none!important}
+  img,video{max-width:100%;height:auto}
+  a{color:inherit}
+  .wrap{max-width:72rem;margin:0 auto;padding:0 1rem}
+  .skip{position:absolute;left:-999px;top:0}
+  .skip:focus{left:1rem;top:1rem;z-index:10;background:var(--slate);color:#fff;padding:.5rem .75rem}
+  :focus-visible{outline:3px solid var(--slate);outline-offset:3px}
+
+  .top{border-bottom:1px solid var(--line)}
+  .top .wrap{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding-block:.9rem}
+  .wordmark{font:800 1.25rem/1 var(--head);font-stretch:112%;letter-spacing:-.01em;text-decoration:none;white-space:nowrap}
+  @media (max-width:400px){.wordmark{font-size:1.05rem}}
+  .tel{font-weight:600;text-decoration:none;padding:.5rem .8rem;border:2px solid var(--slate);border-radius:.4rem;white-space:nowrap}
+  .tel:hover{background:var(--slate);color:#fff}
+
+  .hero{padding:2rem 0 3rem}
+  .hero .wrap{display:grid;gap:2rem}
+  @media(min-width:900px){
+    .hero .wrap{grid-template-columns:1fr 1fr;align-items:start;column-gap:3.5rem;row-gap:0;padding-top:1.25rem}
+    .intro{grid-column:1;grid-row:1}
+    #start{grid-column:2;grid-row:1 / span 2}
+    .hero .demo{grid-column:1;grid-row:2}
+  }
+  @media(max-width:899px){.hero .demo{margin-top:0;order:3}#start{order:2}}
+  h1{font:800 clamp(2.1rem,6.2vw,3.6rem)/1.02 var(--head);font-stretch:112%;letter-spacing:-.02em;margin:0 0 1rem;text-wrap:balance}
+  .lede{font-size:1.2rem;max-width:34rem;margin:0 0 1rem}
+  .free{display:inline-block;margin:0;font-weight:600;padding:.2rem .6rem;background:#fff;border-left:4px solid var(--gold)}
+  .demo{margin:1.5rem 0 0}
+  .demo video{display:block;width:100%;border-radius:.5rem;background:var(--line)}
+  .demo figcaption{margin-top:.5rem;font-size:.9rem;color:var(--muted)}
+
+  /* the viewfinder frame around the form */
+  .vf{--b:4px;--l:40px;position:relative;padding:1.4rem;
+    background:
+      linear-gradient(var(--gold),var(--gold)) top left/var(--l) var(--b) no-repeat,
+      linear-gradient(var(--gold),var(--gold)) top left/var(--b) var(--l) no-repeat,
+      linear-gradient(var(--gold),var(--gold)) top right/var(--l) var(--b) no-repeat,
+      linear-gradient(var(--gold),var(--gold)) top right/var(--b) var(--l) no-repeat,
+      linear-gradient(var(--gold),var(--gold)) bottom left/var(--l) var(--b) no-repeat,
+      linear-gradient(var(--gold),var(--gold)) bottom left/var(--b) var(--l) no-repeat,
+      linear-gradient(var(--gold),var(--gold)) bottom right/var(--l) var(--b) no-repeat,
+      linear-gradient(var(--gold),var(--gold)) bottom right/var(--b) var(--l) no-repeat}
+  @media(max-width:420px){.vf{padding:1rem}}
+  .card{background:#fff;border-radius:.5rem;padding:1.25rem}
+  .progress{display:flex;gap:.35rem;margin:0 0 1rem}
+  .progress span{flex:1;height:5px;border-radius:3px;background:var(--line)}
+  .progress span.on{background:var(--sage)}
+  .q{border:0;margin:0;padding:0;min-width:0}
+  .q legend{font:800 1.3rem/1.2 var(--head);font-stretch:108%;margin:0 0 .3rem;padding:0}
+  .q .hint{margin:0 0 .9rem;color:var(--muted);font-size:.95rem}
+  .chips{display:grid;grid-template-columns:1fr 1fr;gap:.55rem}
+  .chips.one{grid-template-columns:1fr}
+  .chip{position:relative}
+  .chip input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+  .chip span{display:flex;align-items:center;min-height:3rem;padding:.6rem .8rem;border:2px solid var(--line);border-radius:.45rem;font-weight:600;line-height:1.25;cursor:pointer;background:#fff}
+  .chip input:checked + span{border-color:var(--slate);background:var(--slate);color:#fff}
+  .chip input:focus-visible + span{outline:3px solid var(--gold);outline-offset:2px}
+  .nav{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-top:1.1rem}
+  .btn{font:700 1.05rem/1 var(--body);padding:.95rem 1.3rem;border:0;border-radius:.45rem;background:var(--gold);color:var(--slate);cursor:pointer}
+  .btn[disabled]{opacity:.45;cursor:not-allowed}
+  .back{background:none;border:0;padding:.5rem 0;font:600 1rem var(--body);color:var(--muted);text-decoration:underline;cursor:pointer}
+  .err{color:#9B2C1F;font-weight:600;font-size:.95rem;margin:.6rem 0 0}
+  .tip{margin:0 0 .75rem;font-weight:600}
+  .summary{margin:0 0 .9rem;font-size:.95rem;color:var(--muted)}
+  .ghl iframe{display:block;width:100%;min-height:520px;border:0;border-radius:.5rem;background:#fff}
+  .ph{display:grid;place-items:center;min-height:360px;border:2px dashed var(--muted);border-radius:.5rem;padding:1.5rem;text-align:center;color:var(--muted);background:#fff}
+  .consent{margin:.75rem 0 0;font-size:.85rem;line-height:1.5;color:var(--muted)}
+
+  .band{background:var(--slate);color:var(--alkali);padding:2.5rem 0}
+  h2{font:800 clamp(1.6rem,4.4vw,2.3rem)/1.1 var(--head);font-stretch:110%;letter-spacing:-.015em;margin:0 0 1.25rem}
+  .steps{list-style:none;margin:0 0 1.5rem;padding:0;display:grid;gap:1.75rem;counter-reset:s}
+  @media(min-width:800px){.steps{grid-template-columns:repeat(4,1fr);gap:2rem}}
+  .steps li{counter-increment:s;padding-top:1rem;border-top:3px solid var(--gold)}
+  .steps li::before{content:counter(s);display:block;font:800 2.1rem/1 var(--head);font-stretch:112%;color:var(--gold);margin-bottom:.5rem}
+  .steps strong{display:block;font:800 1.2rem/1.2 var(--head);font-stretch:108%;margin-bottom:.35rem}
+  .band .after{margin:0;max-width:42rem}
+
+  .winter{padding:2.75rem 0 0}
+  .why{list-style:none;margin:0;padding:0;display:grid;gap:1.25rem}
+  @media(min-width:800px){.why{grid-template-columns:repeat(3,1fr);gap:2rem}}
+  .why li{background:#fff;border-left:4px solid var(--sage);padding:1rem 1.1rem;border-radius:.35rem}
+  .why strong{display:block;font:800 1.15rem/1.25 var(--head);font-stretch:106%;margin-bottom:.3rem}
+  .faq{padding:2.75rem 0 3rem}
+  .faq .wrap{max-width:46rem}
+  details{border-top:1px solid var(--line);padding:.9rem 0}
+  details:last-of-type{border-bottom:1px solid var(--line)}
+  summary{font:800 1.12rem/1.3 var(--head);font-stretch:106%;cursor:pointer}
+  details p{margin:.6rem 0 0}
+  .cta{display:inline-block;margin-top:1.5rem;text-decoration:none}
+
+  footer{background:#16212A;color:#DCE5E9;padding:2rem 0;font-size:.95rem}
+  footer p{margin:.25rem 0}
+  footer a{color:#fff}
+  @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#start">Skip to the form</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="wordmark" href="./">See Your Yard Reno</a>
+    <a class="tel" href="tel:+17754449650">(775) 444-9650</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div class="intro">
+        <h1>Design a yard you love, on your own photo. Free.</h1>
+        <p class="lede">Rock, decomposed granite, retaining walls, pavers: send one photo of your Reno or Sparks yard and we text you a design of your own yard within one business day. Tell us what to change on a short call, then decide if you want it priced.</p>
+        <p class="free">Free, and you don't have to hire anyone.</p>
+      </div>
+        <figure class="demo">
+          <!-- Same sample as the See Your Yard page. It shows a real home: get the homeowner's OK before it goes public. -->
+          <video id="demo" src="assets/before-after-slider.mp4" poster="assets/before-after-poster.jpg" width="960" height="720" autoplay muted loop playsinline preload="metadata" aria-label="Sample before and after of a front yard design: a lawn and gravel on the left, a planted rock garden on the right"></video>
+          <figcaption>A sample design. The after side is a concept, not finished work.</figcaption>
+        </figure>
+
+      <div id="start">
+        <div class="vf">
+          <div class="card">
+            <div class="progress" aria-hidden="true"><span class="on"></span><span></span><span></span><span></span><span></span></div>
+
+            <form id="qs" novalidate>
+              <fieldset class="q" data-step="1">
+                <legend>Which part of the yard?</legend>
+                <p class="hint">Step 1 of 5</p>
+                <div class="chips">
+                  <label class="chip"><input type="radio" name="area" value="Front yard"><span>Front yard</span></label>
+                  <label class="chip"><input type="radio" name="area" value="Backyard"><span>Backyard</span></label>
+                  <label class="chip"><input type="radio" name="area" value="Side yard"><span>Side yard</span></label>
+                  <label class="chip"><input type="radio" name="area" value="Front and back"><span>Front and back</span></label>
+                </div>
+              </fieldset>
+
+              <fieldset class="q" data-step="2" hidden>
+                <legend>What would you like?</legend>
+                <p class="hint">Step 2 of 5 &middot; pick any</p>
+                <div class="chips">
+                  <label class="chip"><input type="checkbox" name="wants" value="Rock and boulders"><span>Rock and boulders</span></label>
+                  <label class="chip"><input type="checkbox" name="wants" value="Decomposed granite (DG)"><span>Decomposed granite (DG)</span></label>
+                  <label class="chip"><input type="checkbox" name="wants" value="Retaining wall"><span>Retaining wall</span></label>
+                  <label class="chip"><input type="checkbox" name="wants" value="Patio or pavers"><span>Patio or pavers</span></label>
+                  <label class="chip"><input type="checkbox" name="wants" value="Turf or lawn"><span>Turf or lawn</span></label>
+                  <label class="chip"><input type="checkbox" name="wants" value="Plants and drip"><span>Plants and drip</span></label>
+                  <label class="chip"><input type="checkbox" name="wants" value="Not sure, surprise me"><span>Not sure, surprise me</span></label>
+                </div>
+              </fieldset>
+
+              <fieldset class="q" data-step="3" hidden>
+                <legend>If you loved the design, about what would you spend?</legend>
+                <p class="hint">Step 3 of 5 &middot; it helps us design something you'd actually build</p>
+                <div class="chips one">
+                  <label class="chip"><input type="radio" name="budget" value="Under $5,000"><span>Under $5,000</span></label>
+                  <label class="chip"><input type="radio" name="budget" value="$5,000 to $15,000"><span>$5,000 to $15,000</span></label>
+                  <label class="chip"><input type="radio" name="budget" value="$15,000 to $40,000"><span>$15,000 to $40,000</span></label>
+                  <label class="chip"><input type="radio" name="budget" value="Over $40,000"><span>Over $40,000</span></label>
+                  <label class="chip"><input type="radio" name="budget" value="Not sure yet"><span>Not sure yet</span></label>
+                </div>
+              </fieldset>
+
+              <fieldset class="q" data-step="4" hidden>
+                <legend>When would you want it done?</legend>
+                <p class="hint">Step 4 of 5</p>
+                <div class="chips one">
+                  <label class="chip"><input type="radio" name="timeline" value="This spring"><span>This spring</span></label>
+                  <label class="chip"><input type="radio" name="timeline" value="Later this year"><span>Later this year</span></label>
+                  <label class="chip"><input type="radio" name="timeline" value="Just getting ideas"><span>Just getting ideas</span></label>
+                </div>
+              </fieldset>
+
+              <p class="err" id="err" role="alert" hidden>Pick an answer to keep going.</p>
+              <div class="nav" id="nav">
+                <button type="button" class="back" id="back" hidden>Back</button>
+                <button type="submit" class="btn" id="next">Next</button>
+              </div>
+            </form>
+
+            <div id="photo" hidden>
+              <p class="hint" style="margin:0 0 .3rem">Step 5 of 5</p>
+              <p class="tip">Last step: your photo and where to text the design. Stand back so the whole area and part of the house are in the shot. Daylight works best.</p>
+              <p class="summary" id="summary"></p>
+              <!-- GHL: paste the new form's ID into data-form-id below. Until then a placeholder box shows.
+                   The four answers above are passed to the form as URL parameters (see SETUP.md, section 2). -->
+              <div class="ghl" id="ghl" data-form-id="9HLCT9Ln4fXzH7gkHbMZ"></div>
+              <button type="button" class="back" id="back2">Change my answers</button>
+            </div>
+          </div>
+        </div>
+        <!-- Static copy of the consent language for carrier reviewers. The SAME text must be the label of the
+             required, unchecked checkbox inside the GHL form. LEGAL NAME and LANDSCAPER are placeholders. -->
+        <p class="consent">By submitting, you agree to receive text messages and calls from Sparks Digital Co (See Your Yard Reno) at the mobile number you enter, including your design and follow-up about your project. Consent is not a condition of any purchase. Message frequency varies. Message and data rates may apply. Reply STOP to opt out or HELP for help. See our <a href="privacy/">Privacy Policy</a> and <a href="terms/">Terms</a>.</p>
+        <p class="consent">If you ask for a price, we share your name, number, photo and answers with one local landscaping company so they can call you about a quote. Your photo is processed by a third-party AI image service to make the design.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" aria-labelledby="how">
+    <div class="wrap">
+      <h2 id="how">How it works</h2>
+      <ol class="steps">
+        <li><strong>Answer 4 taps and send a photo.</strong>Takes about two minutes.</li>
+        <li><strong>Get your design by text.</strong>Within one business day. A person checks it before it goes out.</li>
+        <li><strong>A short call.</strong>We ask what you like and don't, and what you want priced.</li>
+        <li><strong>Meet one landscaper.</strong>Only if you want a price. One company, not five calling you.</li>
+      </ol>
+      <p class="after">The design is a concept picture, not a quote. The landscaper prices the real job after seeing your yard, often with a basic, better and best option so you choose what to spend.</p>
+    </div>
+  </section>
+
+  <section class="winter" aria-labelledby="winter">
+    <div class="wrap">
+      <h2 id="winter">Why plan it this winter</h2>
+      <ul class="why">
+        <li><strong>Rock, DG and walls don't need spring.</strong>Hardscape goes in on dry winter days. Plants can wait for spring.</li>
+        <li><strong>Installers have openings now.</strong>Winter is the slow season, so you're not stuck on a spring waitlist. <!-- GUESS: only promise a winter discount if the landscaper agrees to one. --></li>
+        <li><strong>Less water to pay for.</strong>Rock and DG replace thirsty lawn, which matters on a Truckee Meadows water bill.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="faq" aria-labelledby="faq">
+    <div class="wrap">
+      <h2 id="faq">Questions</h2>
+      <details>
+        <summary>Is it really free? What's the catch?</summary>
+        <p>It's free for you. The landscaping companies we connect you with pay us a share of the job if you hire them, so you never pay us anything, and you're never obliged to hire anyone.</p>
+      </details>
+      <details>
+        <summary>Will my yard look exactly like the design?</summary>
+        <p>No. It's an AI concept of your own yard to help you decide what you want. Plants, materials and layout get settled with the landscaper, and the price depends on what you choose.</p>
+      </details>
+      <details>
+        <summary>Who are the landscapers?</summary>
+        <p>Local Reno and Sparks companies that install yards and that we've checked: licensed in Nevada, insured, and with good reviews. We send your request to one company, not a list.</p>
+      </details>
+      <details>
+        <summary>What happens to my photo?</summary>
+        <p>We use it to make your design and keep it for 90 days, then delete it. We never post it anywhere without your written OK. Details are in the <a href="privacy/">Privacy Policy</a>.</p>
+      </details>
+      <details>
+        <summary>What if my budget is small?</summary>
+        <p>You still get a free design. Smaller projects are easier to plan when you can see them, and the design can show a simpler version.</p>
+      </details>
+      <a class="btn cta" href="#start">Get my free design</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><strong>See Your Yard Reno</strong>, a free design service of Sparks Digital Co</p>
+    <p>Serving Reno and Sparks, NV &middot; <a href="tel:+17754449650">(775) 444-9650</a></p>
+    <p>Designs are concept pictures, not quotes. See Your Yard Reno is not a landscaping contractor; installation is done by independent licensed companies.</p>
+    <p><a href="privacy/">Privacy Policy</a> &middot; <a href="terms/">Terms</a></p>
+  </div>
+</footer>
+
+<script src="https://link.msgsndr.com/js/form_embed.js"></script>
+<script>
+(function () {
+  var form = document.getElementById('qs');
+  var steps = form.querySelectorAll('.q');
+  var bars = document.querySelectorAll('.progress span');
+  var err = document.getElementById('err');
+  var back = document.getElementById('back');
+  var next = document.getElementById('next');
+  var photo = document.getElementById('photo');
+  var i = 0;
+
+  // GHL custom field keys the answers are passed to. Must match the keys of the fields in the GHL form.
+  var KEYS = { area: 'yard_area', wants: 'yard_wants', budget: 'yard_budget', timeline: 'yard_timeline' };
+
+  function answers() {
+    var a = {};
+    ['area', 'budget', 'timeline'].forEach(function (n) {
+      var c = form.querySelector('input[name="' + n + '"]:checked');
+      a[n] = c ? c.value : '';
+    });
+    a.wants = Array.prototype.map.call(form.querySelectorAll('input[name="wants"]:checked'), function (c) { return c.value; }).join(', ');
+    return a;
+  }
+
+  function show(n) {
+    i = n;
+    for (var k = 0; k < steps.length; k++) steps[k].hidden = k !== n;
+    for (var b = 0; b < bars.length; b++) bars[b].className = b <= n ? 'on' : '';
+    back.hidden = n === 0;
+    next.textContent = n === steps.length - 1 ? 'Next: your photo' : 'Next';
+    err.hidden = true;
+  }
+
+  function answered(n) {
+    return !!steps[n].querySelector('input:checked');
+  }
+
+  function toPhoto() {
+    var a = answers();
+    try { sessionStorage.setItem('ryd_answers', JSON.stringify(a)); } catch (e) {}
+    form.hidden = true;
+    photo.hidden = false;
+    for (var b = 0; b < bars.length; b++) bars[b].className = 'on';
+    document.getElementById('summary').textContent = a.area + ' · ' + a.wants + ' · ' + a.budget + ' · ' + a.timeline;
+    mountForm(a);
+    photo.scrollIntoView({ block: 'start' });
+  }
+
+  function mountForm(a) {
+    var box = document.getElementById('ghl');
+    var id = box.getAttribute('data-form-id');
+    if (!id || /PLACEHOLDER/.test(id)) {
+      box.innerHTML = '<div class="ph"><div><strong>GoHighLevel form goes here</strong><br>Photo upload, first name, mobile number, consent checkbox. See SETUP.md.</div></div>';
+      return;
+    }
+    var q = Object.keys(KEYS).map(function (k) {
+      return encodeURIComponent(KEYS[k]) + '=' + encodeURIComponent(a[k]);
+    }).join('&');
+    var f = document.createElement('iframe');
+    f.src = 'https://api.leadconnectorhq.com/widget/form/' + id + '?' + q;
+    f.id = 'inline-' + id;
+    f.title = 'Send your photo for a free yard design';
+    f.setAttribute('data-layout', "{'id':'INLINE'}");
+    f.setAttribute('data-trigger-type', 'alwaysShow');
+    f.setAttribute('data-activation-type', 'alwaysActivated');
+    f.setAttribute('data-deactivation-type', 'neverDeactivate');
+    f.setAttribute('data-form-name', 'Free Yard Design');
+    f.setAttribute('data-height', '640');
+    f.setAttribute('data-layout-iframe-id', 'inline-' + id);
+    f.setAttribute('data-form-id', id);
+    box.innerHTML = '';
+    box.appendChild(f);
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!answered(i)) { err.hidden = false; return; }
+    if (i < steps.length - 1) { show(i + 1); steps[i].querySelector('input').focus(); }
+    else toPhoto();
+  });
+  back.addEventListener('click', function () { if (i > 0) show(i - 1); });
+  document.getElementById('back2').addEventListener('click', function () {
+    photo.hidden = true; form.hidden = false; show(0);
+  });
+  // Single-choice steps move on by themselves after a tap.
+  form.addEventListener('change', function (e) {
+    err.hidden = true;
+    if (e.target.type === 'radio') setTimeout(function () { form.requestSubmit ? form.requestSubmit() : next.click(); }, 180);
+  });
+
+  var demo = document.getElementById('demo');
+  if (demo && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    demo.removeAttribute('autoplay'); demo.pause(); demo.controls = true;
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+# seeyouryardreno.com: own Netlify site from repo mono-yup/seeyouryard (publish = repo root).
+# Never serve this from the agency site.
+[build]
+  publish = "."
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "SAMEORIGIN"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    # Paid-traffic page, kept out of search results for now.
+    X-Robots-Tag = "noindex, nofollow"
+
+[[redirects]]
+  from = "/SETUP.md"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/GHL-BUILD.md"
+  to = "/404.html"
+  status = 404
+  force = true
