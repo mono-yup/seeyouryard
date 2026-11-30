@@ -2,6 +2,8 @@
 
 Click-by-click steps. Menu names are GoHighLevel's as of late 2026; if a label differs slightly, the same item is nearby. Build everything in the **Sparks Digital Co** sub-account. Leave every workflow in **Draft** until the real-phone test (SETUP.md section 7).
 
+**Status 2026-11-30:** built in Sparks Digital Company: 4 custom fields, form `9HLCT9Ln4fXzH7gkHbMZ`, pipeline Free Design Leads (8 stages), tags design-requested, qualified, nurture, design-sent, share-ok, introduced, and workflows RYD 1, RYD 2, RYD 3, all **Draft** with 0 errors. RYD 1 uses GHL's older Create/Update Opportunity action (works, marked for future deprecation).
+
 ## 1. Custom fields (Settings > Custom Fields > Add Field)
 
 Create 4 fields, type **Single Line**, in a folder "Yard Design":
@@ -78,9 +80,9 @@ Add the share-ask text to the A2P campaign's sample messages before publishing.
 
 Name: **RYD 3 - Introduced**.
 
-- **Trigger:** Contact Tag added, tag starts with `introduced-` (or one trigger per landscaper tag).
+- **Trigger:** Contact Tag added, tag `introduced`.
 - **Update Opportunity:** stage Introduced, add the landscaper's name to the opportunity.
-- **Internal Notification (email to the landscaper):** name, phone, area, wants, budget, timeline, photo and design. Do not add the landscaper as a texting sender: consent is to Sparks only. They call.
+- **Internal Notification (email to Jose):** name, phone, area, wants, budget, timeline. Jose forwards it to the landscaper with the photo and design (swap in the landscaper's email once there is one). Do not add the landscaper as a texting sender: consent is to Sparks only. They call.
 - **Wait:** 7 days, then **Add Task** "Check with landscaper: quoted?".
 
 When the landscaper's quote is approved in Jobber, move the card to Won with the job total. Commission is 10% of the first $5,000 + 5% above.

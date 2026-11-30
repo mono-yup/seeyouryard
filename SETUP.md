@@ -12,7 +12,7 @@ Built from the pattern in `landing-pages/yard-preview/` (Flores's See Your Yard 
 | --- | --- | --- |
 | Domain | Netlify | **seeyouryardreno.com** (Jose, 2026-11-30). Netlify site + GitHub repo made by Jose; Claude pushes once the repo is shared. All page links are relative, so no code change needed |
 | Brand name **"See Your Yard Reno"** | every page, GHL form consent text | Chosen by Jose 2026-11-30 to match the domain |
-| GHL form **Free Yard Design** `9HLCT9Ln4fXzH7gkHbMZ` | `index.html` | Built 2026-11-30 in the Sparks Digital sub-account (copied from Yard Preview). After deploy: set its On Submit to Redirect to `https://seeyouryardreno.com/thanks/` (now a message until the new page is live there), and point its footer Privacy/Terms links at the new site |
+| GHL form **Free Yard Design** `9HLCT9Ln4fXzH7gkHbMZ` | `index.html` | Built 2026-11-30 in the Sparks Digital sub-account (copied from Yard Preview). Done 2026-11-30: consent text says See Your Yard Reno, On Submit redirects to `https://seeyouryardreno.com/thanks/`, footer links go to /privacy/ and /terms/ on that domain |
 | `G-PLACEHOLDER`, `AW-PLACEHOLDER`, `CONVERSION_SEND_TO` | `index.html`, `thanks/index.html` | Google Ads conversion is skipped while still a placeholder |
 | Meta Pixel | not added | Add a pixel for this site (not See Your Yard's) only if you run Meta too |
 | `EMAIL_PLACEHOLDER` | privacy, terms | Contact email |
@@ -42,7 +42,7 @@ The page passes the 4 answers to the form as URL parameters named after those ke
 
 - Everyone gets a design. Only **$5,000+ and "this spring" or "later this year"** go on to a call and a landscaper. "Under $5,000", "not sure", or "just ideas" get the design plus a follow-up email later.
 - One landscaper per lead, only after the homeowner says yes to an introduction on the call. Commission is owed on the closed job (10% of the first $5,000 + 5% above); track it through Jobber.
-- Tag in GHL: `design-requested`, then `qualified` or `nurture`, then `introduced-<landscaper>`.
+- Tag in GHL: `design-requested`, then `qualified` or `nurture`, then `introduced` (put the landscaper's name on the opportunity).
 
 ## 4. Consent: what can and can't be shared
 
