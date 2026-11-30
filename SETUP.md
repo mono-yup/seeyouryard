@@ -16,7 +16,7 @@ Built from the pattern in `landing-pages/yard-preview/` (Flores's See Your Yard 
 | `G-PLACEHOLDER` (commented out) | `index.html`, `thanks/index.html` | Optional GA4 ID. Google Ads is set: `AW-18605053974`, conversion `AW-18605053974/0VNpCJjG0MIdEJawyqdF` fires on /thanks/ |
 | Meta Pixel | not added | Add a pixel for this site (not See Your Yard's) only if you run Meta too |
 | `EMAIL_PLACEHOLDER` | privacy, terms | Contact email |
-| Legal name "Sparks Digital Co" | consent text, privacy, terms | Use the exact registered name (LLC?) |
+| Legal name | consent text, privacy, terms | "Sparks Digital Co LLC" per the IRS CP575 (done 2026-11-30) |
 | "one business day" | index, thanks | Keep only if you will hit it every time |
 | "90 days" photo retention | privacy | Keep only if someone deletes on schedule |
 | "Installers have openings now" | index, winter section | No discount is promised. Only add one if the landscaper agrees to it in writing |
