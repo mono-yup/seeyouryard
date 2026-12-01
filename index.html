@@ -15,9 +15,19 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Public+Sans:wght@400;600&display=swap" rel="stylesheet">
 
-<!-- TODO before launch: real GA4 + Google Ads IDs (the conversion fires on /thanks/), and a Meta Pixel
-     for THIS site (not the See Your Yard pixel). Do NOT add the LeadConnector chat widget loader:
-     this page collects phone numbers. -->
+<!-- Google Ads + Meta Pixel; the conversion fires on /thanks/. Do NOT add the LeadConnector chat
+     widget loader: this page collects phone numbers. -->
+<!-- Meta Pixel (See Your Yard Reno dataset 1185070420844597) -->
+<script>
+!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
+document,'script','https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '1185070420844597');
+fbq('track', 'PageView');
+</script>
+<noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=1185070420844597&ev=PageView&noscript=1"></noscript>
 <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18605053974"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
