@@ -108,7 +108,7 @@ Landscapers who want a free builder link sign up on `seeyouryardreno.com/pros/`.
 
 **Form settings (gear):** On submit > **Open URL** > `https://seeyouryardreno.com/pros/thanks/`. The builder link is on that page.
 
-**Save > Integrate:** copy the form ID (the code after `/widget/form/`). Paste it into `pros/index.html` in place of `LANDSCAPER_FORM_ID_PLACEHOLDER`, or send it to Claude.
+**Save > Integrate:** copy the form ID (the code after `/widget/form/`). Paste it into `pros/index.html` (set: `EtCfayj5i3ewXH6WG6L8`).
 
 **Pipeline:** create **Builder Pros** with these stages: New signup, Setup call booked, Rates loaded, Sending proposals, Bought pack.
 
