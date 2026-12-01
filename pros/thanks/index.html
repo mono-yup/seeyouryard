@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>You're in | Sparks Proposal Builder</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!-- TODO before launch: Meta Pixel Lead event fires here. -->
+<style>
+  :root{--lime:#A7FF9C;--orange:#FF6831;--orange-dark:#D94F1C;--ink:#0B0B0B;--muted:#4A4A4A;--line:#E3E3E3;--font:"Lexend",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  *{box-sizing:border-box}
+  body{margin:0;background:#fff;color:var(--ink);font:400 1.0625rem/1.6 var(--font)}
+  .wrap{max-width:44rem;margin:0 auto;padding:0 1rem}
+  .top{border-bottom:1px solid var(--line)}
+  .top .wrap{padding-block:.85rem;font-weight:700;font-size:1.1rem}
+  .top b{background:var(--lime);padding:0 .25em}
+  main{padding:2.5rem 0 3rem}
+  .tag{display:inline-block;background:var(--ink);color:#fff;font-weight:600;letter-spacing:.12em;font-size:.78rem;padding:.4rem .7rem;margin:0 0 1rem;text-transform:uppercase}
+  h1{font-weight:800;font-size:clamp(2rem,6vw,3.2rem);line-height:1.04;letter-spacing:-.025em;margin:0 0 1rem}
+  h1 .o{color:var(--orange)}
+  .lede{font-size:1.15rem;color:var(--muted);margin:0 0 1.5rem}
+  .btn{display:inline-block;font:700 1.25rem/1 var(--font);padding:1.15rem 1.8rem;border-radius:.5rem;background:var(--orange);color:#fff;text-decoration:none}
+  .btn:hover{background:var(--orange-dark)}
+  ol{list-style:none;margin:2rem 0 0;padding:0;display:grid;gap:.9rem}
+  li{border:3px solid var(--ink);padding:1rem 1.1rem;display:flex;gap:1rem;align-items:flex-start}
+  li.now{background:var(--lime)}
+  li i{font-style:normal;flex:none;display:grid;place-items:center;width:2.3rem;height:2.3rem;background:var(--ink);color:var(--lime);font-weight:800}
+  li strong{display:block}
+  li span{color:var(--muted)}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">Sparks <b>Proposal Builder</b></div></header>
+<main>
+  <div class="wrap">
+    <p class="tag">You're in</p>
+    <h1><span id="hi">Nice.</span> <span class="o">Here's your builder.</span></h1>
+    <p class="lede">Start your first proposal now. Your first 5 clients are free. Bookmark this link so you can come back to it.</p>
+    <a class="btn" href="/builder/">Open the proposal builder</a>
+    <ol>
+      <li class="now"><i>1</i><div><strong>Open the builder (now)</strong><span>Price the job you'd quote anyway and add one yard photo.</span></div></li>
+      <li><i>2</i><div><strong>We'll get in touch</strong><span>We'll reach out to load your rates and walk through your first job.</span></div></li>
+      <li><i>3</i><div><strong>Send three options</strong><span>We make the yard previews and the finished proposal. You send it with your quote.</span></div></li>
+    </ol>
+  </div>
+</main>
+<script>
+  try{var n=sessionStorage.getItem('spb_name');if(n){document.getElementById('hi').textContent='Nice, '+n.replace(/[<>]/g,'')+'.';}}catch(e){}
+</script>
+</body>
+</html>

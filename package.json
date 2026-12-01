@@ -1,0 +1,10 @@
+{
+  "name": "seeyouryardreno",
+  "private": true,
+  "description": "seeyouryardreno.com: homeowner page, /pros/ landscaper page, /builder/ proposal builder, /api/quote function",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0",
+    "@netlify/blobs": "^11.1.12",
+    "zod": "^4.6.7"
+  }
+}

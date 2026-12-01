@@ -77,3 +77,13 @@ Goal: post finished before/afters to the Sparks (or See Your Yard Reno) Facebook
 - [ ] Gemini key on a paid plan (see `landing-pages/yard-preview/SETUP.md` section 5)
 - [ ] Real-phone test on iPhone and Android (HEIC photo upload too)
 - [ ] At least one landscaper signed up to take leads at $150
+
+## Landscaper side: /pros/, /builder/ and /api/quote (added 2026-12-01)
+
+- `/pros/` is the landscaper page. One goal: fill out the form to get a free builder link (first 5 clients free). Link it from the Sparks Digital Facebook page.
+- VSL: Jose records a screen video of the builder. Save it as `pros/assets/vsl.mp4` and swap the hero `<img>` for the `<video>` tag noted in the HTML comment.
+- `/pros/thanks/` is shown after the Begin now form and links to `/builder/`.
+- Begin now signups go to GoHighLevel through the "Landscaper Builder Signup" form, tagged `landscaper-lead` and kept apart from homeowners. Build steps are in GHL-BUILD.md, section 8. Put its form ID in `pros/index.html` (`data-form-id`).
+- `/api/quote` is `netlify/functions/quote.mjs`. It needs **ANTHROPIC_API_KEY** in Netlify > Site configuration > Environment variables (never in a file). The builder uses Claude Opus 5.5 and allows 40 per IP per day; 400 calls per day in total. Counters live in Netlify Blobs (`quote-limits`).
+- Also set a monthly spend limit on the key in the Claude Console.
+- After deploy, test: open /pros/ and submit the form (it should land on /pros/thanks/ and show up in Netlify > Forms). Then open /builder/ and build a job. If the builder says "quick rules built these", the function isn't answering: check Netlify > Functions > quote > logs.

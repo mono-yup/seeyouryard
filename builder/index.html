@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proposal Builder</title>
+<script src="catalog.js"></script>
+<script src="chat.js"></script>
+<script src="ai-quote.js"></script>
+<style>
+  /* VOICE work tool with a landing-page top, like a free online quote generator
+     IDEA a landscaper's estimate pad: describe, get three priced options, send
+     PICTURE the three option columns, drawn large, with prices and typical ranges
+     COLOUR deep yard green band, white work surface, gold for "more money"
+     TYPE Georgia display + system sans
+     LAYOUT prompt box in the green band; options full width under it; client + send; how it works + FAQ last */
+  :root { color-scheme:light; --accent:#2f7d3f; --accent-dark:#1e5a2b; --deep:#163f22; --tint:#e8f2ea; --ink:#1f2a24; --muted:#5f6b63; --line:#d5dfd8; --bg:#f3f6f3; --card:#fff; --warn:#9a5b00; --warn-bg:#fff4e0; --gold:#a8701a; }
+  * { box-sizing:border-box; min-width:0; }
+  body { margin:0; font:16px/1.5 -apple-system, "Segoe UI", Arial, sans-serif; color:var(--ink); background:var(--bg); padding-bottom:84px; overflow-x:clip; }
+  .wrap { max-width:1140px; margin:0 auto; padding-left:max(4vw,16px); padding-right:max(4vw,16px); }
+  .topbar { background:var(--deep); color:#fff; }
+  .topbar .wrap { display:flex; align-items:center; justify-content:space-between; gap:10px; padding-top:10px; padding-bottom:10px; flex-wrap:wrap; }
+  .brand { font:600 17px Georgia, serif; }
+  .topbar .r { display:flex; gap:8px; align-items:center; }
+  .pill { border:1px solid rgba(255,255,255,.35); background:rgba(255,255,255,.08); color:#fff; border-radius:99px; padding:6px 12px; font:600 13px inherit; cursor:pointer; }
+  .pill.done { background:#fff; color:var(--accent-dark); }
+  .hero { background:var(--deep); color:#fff; padding-bottom:34px; }
+  .hero h1 { font:600 clamp(30px,4.6vw,46px)/1.08 Georgia, serif; letter-spacing:-.01em; margin:18px 0 8px; max-width:760px; }
+  .hero p.sub { margin:0 0 18px; color:#d9e8dc; max-width:720px; font-size:17px; }
+  .ask { background:#fff; color:var(--ink); border-radius:14px; padding:16px; box-shadow:0 10px 30px rgba(0,0,0,.18); }
+  .ask textarea { width:100%; min-height:96px; font:17px/1.45 inherit; border:1px solid var(--line); border-radius:10px; padding:12px; resize:vertical; color:var(--ink); }
+  .ask textarea:focus, input:focus, select:focus, textarea:focus { outline:2px solid var(--accent); outline-offset:-1px; border-color:var(--accent); }
+  .ask .row { display:flex; gap:10px; align-items:center; margin-top:10px; flex-wrap:wrap; }
+  .ask .area { flex:1 1 220px; display:flex; align-items:center; gap:6px; font-size:13px; color:var(--muted); }
+  .ask .area input { margin:0; padding:7px 9px; font-size:14px; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+  .chip { border:1px solid var(--line); background:#fff; border-radius:99px; padding:5px 11px; font:13px inherit; color:var(--accent-dark); cursor:pointer; }
+  .chip:hover { border-color:var(--accent); }
+  .free { margin-top:12px; font-size:14px; color:#cfe3d3; }
+  .free b { color:#fff; }
+  .btn { display:inline-block; border:0; background:var(--accent); color:#fff; padding:12px 18px; border-radius:10px; font:600 15px inherit; cursor:pointer; text-decoration:none; white-space:nowrap; }
+  .btn:hover { background:var(--accent-dark); }
+  .btn[disabled] { opacity:.6; cursor:wait; }
+  .btn.ghost { background:#fff; color:var(--accent-dark); border:1px solid var(--line); }
+  .btn.small { padding:7px 12px; font-size:13px; }
+  .status { margin-top:10px; font-size:14px; color:var(--muted); min-height:1.2em; }
+  .status.err { color:#a33; }
+  .spin { display:inline-block; width:14px; height:14px; border:2px solid var(--line); border-top-color:var(--accent); border-radius:50%; animation:sp 0.8s linear infinite; vertical-align:-2px; margin-right:6px; }
+  @keyframes sp { to { transform:rotate(360deg); } }
+  @media (prefers-reduced-motion:reduce) { .spin { animation:none; } }
+
+  main { padding-top:22px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; margin-bottom:16px; }
+  h2 { font:600 26px/1.15 Georgia, serif; color:var(--accent-dark); margin:0 0 4px; }
+  h3 { font-size:15px; margin:18px 0 6px; color:var(--accent-dark); }
+  .hint { color:var(--muted); font-size:14px; margin:0 0 12px; }
+  .num { display:inline-grid; place-items:center; width:28px; height:28px; border-radius:50%; background:var(--accent); color:#fff; font:600 14px inherit; margin-right:8px; vertical-align:3px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px,1fr)); gap:10px 14px; }
+  label { display:block; font-size:13px; color:var(--muted); font-weight:600; }
+  input, select, textarea { width:100%; font:inherit; font-size:16px; padding:9px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); margin-top:4px; font-weight:400; }
+  textarea { min-height:78px; }
+  details.biz { border:1px dashed var(--line); border-radius:8px; padding:8px 12px; margin-top:14px; }
+  details.biz summary { cursor:pointer; font-weight:600; color:var(--accent-dark); }
+  #photoPreview { max-width:240px; border-radius:8px; display:none; margin-top:8px; }
+  [hidden] { display:none !important; }
+
+  /* options */
+  .opts-head { display:flex; justify-content:space-between; gap:12px; align-items:end; flex-wrap:wrap; margin-bottom:10px; }
+  .assume { font-size:13px; color:var(--muted); margin:4px 0 0; }
+  .change { display:flex; gap:8px; margin:0 0 14px; }
+  .change input { margin:0; }
+  .board { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:12px; align-items:start; }
+  .tier { background:#fff; border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  .tier.mid { border:2px solid var(--accent); }
+  .tier-head { padding:12px 14px 10px; border-bottom:1px solid var(--line); background:#fafcfa; }
+  .tag { font-size:12px; font-weight:700; color:var(--accent); }
+  .tier-head .row1 { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+  .tier-head h4 { margin:0; font:600 24px Georgia, serif; color:var(--accent-dark); }
+  .tier-head .p { font:600 24px Georgia, serif; color:var(--accent-dark); white-space:nowrap; }
+  .tier-head .rng { font-size:12px; color:var(--muted); text-align:right; white-space:nowrap; }
+  .tier-head .x-more { font-size:12px; color:var(--gold); font-weight:700; text-align:right; }
+  .tier-head .pitch { font-size:13px; color:var(--muted); margin-top:4px; }
+  .base { padding:8px 14px; font-size:13px; color:var(--muted); background:var(--tint); }
+  .ln { padding:9px 14px; border-bottom:1px solid #eef2ef; }
+  .ln .nm { display:flex; justify-content:space-between; gap:6px; font-size:14px; }
+  .ln .nm span { cursor:pointer; }
+  .ln .ctl { display:flex; gap:6px; align-items:center; margin-top:5px; }
+  .ln .ctl input { margin:0; padding:5px 7px; font-size:14px; }
+  .ln .qty { width:74px; text-align:right; } .ln .unit { font-size:12px; color:var(--muted); flex:1; }
+  .ln .price { width:96px; text-align:right; }
+  .ln .typ { font-size:12px; color:var(--muted); margin-top:3px; }
+  .ln .typ.off { color:var(--warn); }
+  .ln .more { margin-top:6px; font-size:12px; display:none; }
+  .ln.open .more { display:block; }
+  .ln .more input { font-size:13px; padding:5px 7px; }
+  .nodraw { font-size:11px; color:var(--muted); }
+  .x { border:0; background:none; color:#a33; cursor:pointer; font-size:20px; line-height:1; padding:0 2px; }
+  .addrow { padding:10px 14px; }
+  .addrow select { margin:0; font-size:14px; }
+  .empty { padding:14px; color:var(--muted); font-size:14px; }
+
+  /* client view */
+  .cards { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:12px; }
+  .ccard { border:1px solid var(--line); border-radius:12px; padding:14px; background:#fff; }
+  .ccard.mid { border:2px solid var(--accent); }
+  .ccard h4 { margin:0; font:600 22px Georgia, serif; color:var(--accent-dark); }
+  .ccard ul { padding-left:18px; margin:8px 0; font-size:14px; }
+  .ccard .p { font:600 26px Georgia, serif; color:var(--accent-dark); }
+  .win { background:#fff8e8; border:1px solid #f0d9a8; color:#6b4a0f; border-radius:10px; padding:12px 14px; margin:12px 0; font-size:15px; }
+  .warn { background:var(--warn-bg); color:var(--warn); padding:8px 10px; border-radius:8px; font-size:14px; margin:6px 0; }
+  .ok { background:var(--tint); color:var(--accent-dark); padding:8px 10px; border-radius:8px; font-size:14px; margin:6px 0; }
+  .muted { color:var(--muted); font-size:13px; }
+  .foot { display:flex; justify-content:space-between; margin-top:14px; gap:8px; flex-wrap:wrap; align-items:center; }
+
+  /* about */
+  .three { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:14px; }
+  .three div { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px; }
+  .three b { display:block; font:600 18px Georgia, serif; color:var(--accent-dark); margin-bottom:4px; }
+  ol.how { padding-left:22px; margin:6px 0 0; } ol.how li { margin:6px 0; }
+  details.faq { border-bottom:1px solid var(--line); padding:12px 0; }
+  details.faq summary { cursor:pointer; font-weight:600; }
+  details.faq p { margin:8px 0 0; color:var(--muted); }
+  .plan { border:2px solid var(--accent); }
+  .plan .big { font:600 34px Georgia, serif; color:var(--accent-dark); }
+  .meter { height:8px; background:#e5ece7; border-radius:99px; overflow:hidden; margin:8px 0 4px; }
+  .meter i { display:block; height:100%; background:var(--accent); }
+
+  .bar { position:fixed; left:0; right:0; bottom:0; background:#fff; border-top:1px solid var(--line); box-shadow:0 -4px 14px rgba(0,0,0,.05); z-index:5; padding-bottom:env(safe-area-inset-bottom,0px); }
+  .bar .wrap { display:flex; align-items:center; justify-content:space-between; gap:10px; padding-top:10px; padding-bottom:10px; }
+  .bar .tot { display:flex; gap:14px; font-size:13px; color:var(--muted); }
+  .bar .tot b { display:block; font:600 16px Georgia, serif; color:var(--accent-dark); }
+
+  @media (max-width:820px) {
+    .board, .cards, .three { grid-template-columns:minmax(0,1fr); }
+    .bar .tot { gap:10px; }
+  }
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap">
+  <div class="brand">Sparks Proposal Builder</div>
+  <div class="r"><button class="pill" id="trialPill"></button><button class="pill" id="ratesBtn">⚙ My rates</button></div>
+</div></div>
+
+<div class="hero"><div class="wrap">
+  <h1>Free AI landscaping proposals with Good, Better and Best options</h1>
+  <p class="sub">Describe the job in plain words. AI writes the line items for three options, priced from your rates, with the typical local price range next to each one. Change anything, then send it.</p>
+  <form class="ask" id="askForm">
+    <textarea id="desc" placeholder="e.g. Full backyard, about 1,100 sq ft. Tear out the dead lawn, put in turf with a concrete curb. Client wants somewhere to sit around a fire."></textarea>
+    <div class="row">
+      <div class="area">Your area <input id="area" placeholder="Reno / Sparks, NV"></div>
+      <button class="btn" type="submit" id="buildBtn">Build my 3 options</button>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="status" id="status"></div>
+  </form>
+  <div class="free" id="freeLine"></div>
+</div></div>
+
+<main class="wrap">
+
+<section class="card" id="optsCard" hidden>
+  <div class="opts-head">
+    <div><h2><span class="num">1</span><span id="jobTitle">Your three options</span></h2>
+      <div class="assume" id="assume"></div></div>
+  </div>
+  <form class="change" id="changeForm">
+    <input id="changeBox" placeholder='Change something: "add lights to Best", "make the patio 400 sq ft", "cheaper Better"' autocomplete="off">
+    <button class="btn small" type="submit" id="changeBtn">Change</button>
+  </form>
+  <div class="board" id="board"></div>
+  <p class="muted" style="margin:10px 0 0">Prices come from <a href="#" id="ratesLink">your rates</a>. "Typical" is the usual range local landscapers charge; it's an AI estimate, not a market survey.</p>
+</section>
+
+<section class="card" id="sendCard" hidden>
+  <h2><span class="num">2</span>Client and send</h2>
+  <p class="hint">Your client picks one of three instead of saying yes or no.</p>
+  <div class="grid">
+    <div><label>Client name<input id="client" placeholder="e.g. Maria and Dan Garcia"></label></div>
+    <div><label>Property address<input id="address"></label></div>
+    <div><label>Which yard<select id="side"><option value="back">Backyard</option><option value="front">Front yard</option></select></label></div>
+    <div><label>Start window <span class="muted">(optional)</span><input id="start" placeholder="e.g. Early March"></label></div>
+  </div>
+  <h3>Photo of the yard today</h3>
+  <p class="hint">From the back door or patio, in daylight. Sparks makes a picture of each option from it.</p>
+  <input type="file" id="photo" accept="image/*" style="max-width:320px"><img id="photoPreview" alt="Yard photo">
+  <h3>What the client told you <span class="muted">(optional)</span></h3>
+  <textarea id="goals" placeholder="One per line, in their words"></textarea>
+  <details class="biz" id="bizBox">
+    <summary>Your business details (saved for every job)</summary>
+    <div class="grid" style="margin-top:8px">
+      <div><label>Company<input id="company" placeholder="e.g. Sierra Lawn Co"></label></div>
+      <div><label>Your name<input id="owner"></label></div>
+      <div><label>Phone<input id="phone"></label></div>
+      <div><label>Project name<input id="project"></label></div>
+    </div>
+  </details>
+
+  <h3 style="margin-top:22px">What your client will see</h3>
+  <div id="checks"></div>
+  <div id="win"></div>
+  <div class="cards" id="cards"></div>
+  <div class="foot">
+    <button class="btn ghost" id="loadBtn" type="button">Open a saved job</button>
+    <button class="btn" id="saveBtn" type="button">Save proposal for Sparks</button>
+  </div>
+  <div id="saveNote"></div>
+  <input type="file" id="loadFile" accept=".json,application/json" hidden>
+</section>
+
+<section class="card" id="ratesCard" hidden>
+  <h2>My rates</h2>
+  <p class="hint">Set these once. AI prices every matching line item from them. The starting numbers are rough Reno guesses: replace them with your own. Saved in this browser only.</p>
+  <div style="overflow-x:auto" id="rateTable"></div>
+  <div class="foot"><button class="btn ghost" id="resetRates" type="button">Reset to starting guesses</button><button class="btn" id="ratesDone" type="button">Done</button></div>
+</section>
+
+<section style="margin:26px 0 16px">
+  <h2>What you get</h2>
+  <div class="three" style="margin-top:10px">
+    <div><b>Clients choose, not yes or no</b>Three priced options side by side. Most people pick the middle one.</div>
+    <div><b>Upsell without upselling</b>Better and Best show what they add. You never have to push.</div>
+    <div><b>Up to 1.5× more per job</b>The same visit, the same client, a bigger ticket when they pick Better or Best.</div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>How it works</h2>
+  <ol class="how">
+    <li><strong>Describe the job</strong> the way you'd text it to your crew.</li>
+    <li><strong>AI drafts Good, Better and Best</strong>: line items, quantities and prices from your rates, with the typical local range.</li>
+    <li><strong>Change anything</strong> by typing it, or edit the numbers.</li>
+    <li><strong>Add the client and a yard photo</strong>. Sparks sends back the finished proposal with a picture of each option.</li>
+  </ol>
+</section>
+
+<section class="card plan" id="planCard"></section>
+
+<section class="card">
+  <h2>Questions</h2>
+  <details class="faq"><summary>Is it really free?</summary><p>Your first 5 client proposals are free, no card needed. After that it's a one-time $97 for 20 proposals, about $5 each. No subscription: buy another pack when you run out.</p></details>
+  <details class="faq"><summary>Where do the prices come from?</summary><p>From your own rates under "My rates". The typical range is AI's estimate of what landscapers in your area usually charge, to help you sanity-check a number. You set the final price.</p></details>
+  <details class="faq"><summary>What goes in Good, Better and Best?</summary><p>Good is what the client asked for, the job you'd quote anyway. Better adds upgrades on top. Best adds the bigger features. Each one includes everything in the one before it.</p></details>
+  <details class="faq"><summary>Can I change what AI wrote?</summary><p>Yes. Type a change ("take out the pergola") or edit any quantity or price directly. Nothing goes to the client until you send it.</p></details>
+</section>
+
+</main>
+
+<div class="bar" id="bar" hidden><div class="wrap">
+  <div class="tot" id="barTot"></div>
+  <button class="btn" id="nextBtn" type="button">Next: client and send</button>
+</div></div>
+
+<script>
+{
+  const C = window.CATALOG, H = window.CHAT, A = window.AIQUOTE;
+  H.init(C);
+  const byId = Object.fromEntries(C.items.map((i) => [i.id, i]));
+  const $ = (id) => document.getElementById(id);
+  const money = (n) => "$" + Math.round(n || 0).toLocaleString("en-US");
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  };
+  const claudeUse = (name) => (window.claude && window.claude.use ? window.claude.use(name).catch(() => null) : Promise.resolve(null));
+
+  // ---------- plan: first 5 clients free, then $97 for 20 ----------
+  const FREE = 5, PACK = 20, PACK_PRICE = 97;
+  const PAY_URL = ""; // Stripe or GHL payment link goes here
+  let plan = Object.assign({ used: [], credits: 0 }, store.get("pb.plan") || {});
+  const freeLeft = () => Math.max(0, FREE - plan.used.length);
+  const canSave = (key) => plan.used.includes(key) || freeLeft() > 0 || plan.credits > 0;
+  function useOne(key) {
+    if (plan.used.includes(key)) return;
+    if (freeLeft() <= 0) plan.credits = Math.max(0, plan.credits - 1);
+    plan.used.push(key); store.set("pb.plan", plan);
+  }
+  function renderPlan() {
+    const p = $("trialPill"), left = freeLeft();
+    p.textContent = left > 0 ? `${left} of ${FREE} free proposals left` : plan.credits > 0 ? `${plan.credits} proposals left` : `Get ${PACK} for $${PACK_PRICE}`;
+    p.classList.toggle("done", left <= 0 && plan.credits <= 0);
+    $("freeLine").innerHTML = left > 0 ? `<b>Free for your first ${FREE} clients.</b> No card needed. ${left < FREE ? `${left} left.` : ""}` : `Your free proposals are used. <b>$${PACK_PRICE} for ${PACK} more</b>, about $${Math.round(PACK_PRICE / PACK)} each, one-time.`;
+    const used = Math.min(FREE, plan.used.length);
+    $("planCard").innerHTML = `<h2>Your first ${FREE} clients are free</h2>
+      <div class="meter"><i style="width:${(used / FREE) * 100}%"></i></div>
+      <div class="muted">${used} of ${FREE} free proposals used${plan.credits ? ` · ${plan.credits} paid proposals left` : ""}</div>
+      <p style="margin:14px 0 4px">After that</p>
+      <div class="big">$${PACK_PRICE} <span class="muted" style="font:15px inherit">for ${PACK} proposals, about $${Math.round(PACK_PRICE / PACK)} each</span></div>
+      <p class="muted">One-time payment, no subscription. Buy another pack whenever you run out. One Better job instead of a Good one pays for the whole pack.</p>
+      ${PAY_URL ? `<a class="btn" href="${PAY_URL}">Get ${PACK} proposals for $${PACK_PRICE}</a>` : `<button class="btn" id="payBtn" type="button">Get ${PACK} proposals for $${PACK_PRICE}</button><div class="muted" id="payNote" style="margin-top:6px"></div>`}`;
+    const pb = $("payBtn"); if (pb) pb.onclick = () => { $("payNote").textContent = "Online checkout is coming soon. Text Sparks and we'll add your 20 proposals."; };
+  }
+  $("trialPill").onclick = () => $("planCard").scrollIntoView({ behavior: "smooth" });
+
+  // ---------- rates ----------
+  let rates = Object.assign(Object.fromEntries(C.items.map((i) => [i.id, i.rate])), store.get("pb.rates") || {});
+  function renderRates() {
+    let html = `<table style="width:100%;border-collapse:collapse">`, group = "";
+    C.items.forEach((it) => {
+      if (it.group !== group) { group = it.group; html += `<tr><td colspan="3" style="padding:12px 0 4px"><strong>${group}</strong></td></tr>`; }
+      html += `<tr style="border-bottom:1px solid #eef2ef"><td style="padding:5px 0">${it.name}</td><td class="muted" style="padding:5px 8px;white-space:nowrap">per ${it.unit}</td>
+        <td style="width:110px"><input type="number" min="0" step="0.5" value="${rates[it.id]}" data-rate="${it.id}" style="margin:0;text-align:right"></td></tr>`;
+    });
+    $("rateTable").innerHTML = html + "</table>";
+    $("rateTable").querySelectorAll("[data-rate]").forEach((inp) => inp.addEventListener("change", () => { rates[inp.dataset.rate] = Number(inp.value) || 0; store.set("pb.rates", rates); }));
+  }
+  const openRates = (e) => { if (e) e.preventDefault(); renderRates(); $("ratesCard").hidden = false; $("ratesCard").scrollIntoView({ behavior: "smooth" }); };
+  $("ratesBtn").onclick = openRates; $("ratesLink").onclick = openRates;
+  $("ratesDone").onclick = () => { $("ratesCard").hidden = true; };
+  $("resetRates").onclick = () => { rates = Object.fromEntries(C.items.map((i) => [i.id, i.rate])); store.set("pb.rates", rates); renderRates(); };
+
+  // ---------- job state ----------
+  const blank = () => ({ version: 1, job: {}, tiers: { good: [], better: [], best: [] }, see: {}, photo: null, ai: {} });
+  let S = Object.assign(blank(), store.get("pb.draft") || {});
+  const save = () => store.set("pb.draft", Object.assign({}, S, { photo: null }));
+  const fields = ["company", "owner", "phone", "client", "address", "project", "side", "start", "goals"];
+  const company = store.get("pb.company") || {};
+  function bindFields() {
+    fields.forEach((f) => { $(f).value = S.job[f] ?? company[f] ?? (f === "side" ? "back" : ""); S.job[f] = $(f).value; });
+    $("bizBox").open = !company.company;
+    $("area").value = store.get("pb.area") || "";
+  }
+  fields.forEach((f) => $(f).addEventListener("input", () => {
+    S.job[f] = $(f).value; save();
+    if (["company", "owner", "phone"].includes(f)) { company[f] = $(f).value; store.set("pb.company", company); }
+    if (!$("sendCard").hidden) renderSend();
+  }));
+  $("area").addEventListener("input", () => store.set("pb.area", $("area").value));
+
+  $("photo").addEventListener("change", (e) => {
+    const file = e.target.files[0]; if (!file) return;
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 2048 / Math.max(img.width, img.height));
+      const cv = document.createElement("canvas"); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+      S.photo = cv.toDataURL("image/jpeg", 0.88); showPhoto(); renderSend(); URL.revokeObjectURL(img.src);
+    };
+    img.src = URL.createObjectURL(file);
+  });
+  function showPhoto() { const p = $("photoPreview"); if (S.photo) { p.src = S.photo; p.style.display = "block"; } else p.style.display = "none"; }
+
+  // ---------- AI: claude.ai preview, else the Sparks server, else quick word rules ----------
+  async function runAI(kind, text) {
+    const area = $("area").value.trim();
+    const args = { catalog: C, rates, area };
+    const sample = await claudeUse("sample");
+    if (sample) {
+      const prompt = kind === "build" ? A.buildPrompt(Object.assign({ description: text }, args)) : A.editPrompt(Object.assign({ request: text, current: S.tiers }, args));
+      return { json: await sample.json(prompt, { cache: false }), via: "ai" };
+    }
+    if (/^https?:/.test(location.protocol)) {
+      try {
+        const r = await fetch("/api/quote", { method: "POST", headers: { "content-type": "application/json" },
+          body: JSON.stringify(kind === "build" ? { description: text, rates, area } : { request: text, current: S.tiers, rates, area }) });
+        if (r.ok) return { json: (await r.json()).quote, via: "ai" };
+        if (r.status !== 404) { const e = await r.json().catch(() => ({})); throw { message: e.error || "The AI had a problem. Try again." }; }
+      } catch (e) { if (e && e.message && !(e instanceof TypeError)) throw e; }
+    }
+    return { json: null, via: "rules" };
+  }
+  const make = (id, qty, price) => { const it = byId[id]; return { id, name: it.name, unit: it.unit, group: it.group, qty, rate: rates[id], price: price ?? Math.round(rates[id] * qty), range: null, look: it.look, where: it.where }; };
+  const errText = (e) => ({ not_granted: "AI is turned off for this page. Allow it in the page's permissions to use it.", rate_limited: "Too many requests right now. Wait a minute and try again.", invalid_json: "AI's answer came back garbled. Try again.", refused: "AI couldn't help with that description. Try wording it differently." })[e && e.code] || (e && e.message) || "Something went wrong. Try again.";
+
+  async function build(text) {
+    const btn = $("buildBtn"); btn.disabled = true;
+    $("status").className = "status"; $("status").innerHTML = `<span class="spin"></span>Writing your three options… this can take up to a minute.`;
+    try {
+      const r = await runAI("build", text);
+      if (r.json) {
+        const q = A.toTiers(r.json, C, rates);
+        if (!q.tiers.good.length) throw { message: "AI didn't return any line items. Try adding a bit more detail." };
+        S.tiers = q.tiers; S.ai = { title: q.title, assumptions: q.assumptions, pitch: q.pitch, area: q.area, via: "ai" };
+      } else {
+        const q = H.build(text, make, C.suggestions);
+        if (!q.tiers.good.length) throw { message: 'Couldn\'t tell what the job is. Try "full backyard" or name the items, like "paver patio 20x15 and a fire pit".' };
+        S.tiers = q.tiers; S.ai = { title: q.scope === "front" ? "Front yard makeover" : q.scope ? "Backyard makeover" : "Landscape project", assumptions: [`Yard about ${q.area.toLocaleString("en-US")} sq ft (a guess)`], pitch: {}, via: "rules" };
+      }
+      S.see = {}; S.job.description = text;
+      if (!S.job.project) { S.job.project = S.ai.title; $("project").value = S.job.project; }
+      if (/front ?yard/i.test(text)) { S.job.side = "front"; $("side").value = "front"; }
+      save(); $("status").textContent = S.ai.via === "rules" ? "AI isn't connected on this copy, so quick rules built these. Check the quantities." : "";
+      showOptions(true);
+    } catch (e) { $("status").className = "status err"; $("status").textContent = errText(e); }
+    btn.disabled = false;
+  }
+  async function change(text) {
+    const btn = $("changeBtn"); btn.disabled = true; const box = $("changeBox"); box.disabled = true;
+    const before = box.placeholder; box.value = ""; box.placeholder = "Changing…";
+    try {
+      if (S.ai.via === "ai") {
+        const r = await runAI("edit", text);
+        if (r.json) { const q = A.toTiers(r.json, C, rates); if (q.tiers.good.length) { S.tiers = q.tiers; S.ai.assumptions = q.assumptions.length ? q.assumptions : S.ai.assumptions; if (q.pitch.good) S.ai.pitch = q.pitch; } }
+        else applyRule(text);
+      } else applyRule(text);
+      S.see = {}; save(); showOptions(false);
+    } catch (e) { box.value = text; $("assume").textContent = errText(e); }
+    box.placeholder = before; btn.disabled = false; box.disabled = false;
+  }
+  function applyRule(text) { const r = H.command(text, S, make); if (r && r.reset) S.tiers = { good: [], better: [], best: [] }; }
+
+  // ---------- options board ----------
+  const sum = (lines) => lines.reduce((a, l) => a + (Number(l.price) || 0), 0);
+  const rsum = (lines, i) => lines.reduce((a, l) => a + (l.range ? l.range[i] : Number(l.price) || 0), 0);
+  const totals = () => { const g = sum(S.tiers.good), b = g + sum(S.tiers.better), t = b + sum(S.tiers.best); return { good: g, better: b, best: t }; };
+  const ranges = () => { const r = {}; let lo = 0, hi = 0; ["good", "better", "best"].forEach((k) => { lo += rsum(S.tiers[k], 0); hi += rsum(S.tiers[k], 1); r[k] = [lo, hi]; }); return r; };
+  const times = (x, g) => (g ? (x / g).toFixed(1).replace(/\.0$/, "") + "×" : "");
+  const itemOptions = () => { let html = '<option value="">+ Add an item…</option>', g = ""; C.items.forEach((it) => { if (it.group !== g) { if (g) html += "</optgroup>"; g = it.group; html += `<optgroup label="${g}">`; } html += `<option value="${it.id}">${it.name}</option>`; }); return html + "</optgroup>"; };
+  const TIERS = [
+    { k: "good", name: "Good", tag: "What they asked for" },
+    { k: "better", name: "Better", tag: "★ Most chosen", base: "Good", mid: true },
+    { k: "best", name: "Best", tag: "The full vision", base: "Better" },
+  ];
+  function showOptions(scroll) {
+    const has = S.tiers.good.length + S.tiers.better.length + S.tiers.best.length > 0;
+    $("optsCard").hidden = !has; $("sendCard").hidden = !has; $("bar").hidden = !has;
+    if (!has) return;
+    $("jobTitle").textContent = S.ai.title || "Your three options";
+    $("assume").textContent = S.ai.assumptions && S.ai.assumptions.length ? "Assumed: " + S.ai.assumptions.join(" · ") : "";
+    renderBoard(); renderSend();
+    if (scroll) $("optsCard").scrollIntoView({ behavior: "smooth" });
+  }
+  function renderBoard() {
+    const T = totals(), R = ranges();
+    $("board").innerHTML = TIERS.map((t) => {
+      const lines = S.tiers[t.k];
+      return `<div class="tier${t.mid ? " mid" : ""}" data-tier="${t.k}">
+        <div class="tier-head"><div class="tag">${t.tag}</div>
+          <div class="row1"><h4>${t.name}</h4><div><div class="p">${money(T[t.k])}</div></div></div>
+          <div class="rng">Typical ${money(R[t.k][0])}–${money(R[t.k][1])}</div>
+          ${t.base && T.good ? `<div class="x-more">${times(T[t.k], T.good)} Good</div>` : ""}
+          ${S.ai.pitch && S.ai.pitch[t.k] ? `<div class="pitch">${esc(S.ai.pitch[t.k])}</div>` : ""}</div>
+        ${t.base ? `<div class="base">Everything in ${t.base}, plus:</div>` : ""}
+        ${lines.length ? lines.map((l, i) => {
+          const off = l.range && (l.price < l.range[0] * 0.9 || l.price > l.range[1] * 1.1);
+          return `<div class="ln" data-i="${i}">
+          <div class="nm"><span data-open>${esc(l.name)}${l.look ? "" : ' <span class="nodraw">(not in picture)</span>'}</span><button class="x" data-del title="Remove" type="button">×</button></div>
+          <div class="ctl"><input class="qty" type="number" min="0" step="1" value="${Number(l.qty) || 0}" data-k="qty" aria-label="Quantity"><span class="unit">${esc(l.unit)}</span>
+            <span class="unit" style="flex:0">$</span><input class="price" type="number" min="0" step="10" value="${Number(l.price) || 0}" data-k="price" aria-label="Price"></div>
+          ${l.range ? `<div class="typ${off ? " off" : ""}">Typical ${money(l.range[0])}–${money(l.range[1])}${off ? (l.price < l.range[0] ? " · you're below" : " · you're above") : ""}</div>` : ""}
+          <div class="more"><span class="muted">Rate: ${money(l.rate)} per ${esc(l.unit)}</span>${l.where !== undefined ? `<label style="margin-top:4px">Where it goes<input data-k="where" value="${esc(l.where)}"></label>` : ""}</div>
+        </div>`; }).join("") : `<div class="empty">Nothing here yet.</div>`}
+        <div class="addrow"><select data-add>${itemOptions()}</select></div>
+      </div>`;
+    }).join("");
+    $("board").querySelectorAll(".tier").forEach((box) => {
+      const lines = S.tiers[box.dataset.tier];
+      box.querySelectorAll(".ln").forEach((row) => {
+        const l = lines[row.dataset.i];
+        row.querySelector("[data-open]").onclick = () => row.classList.toggle("open");
+        row.querySelector("[data-del]").onclick = () => { lines.splice(row.dataset.i, 1); edited(); };
+        row.querySelectorAll("input[data-k]").forEach((inp) => inp.addEventListener("change", () => {
+          if (inp.dataset.k === "where") { l.where = inp.value; save(); return; }
+          if (inp.dataset.k === "qty") { const q = Number(inp.value) || 0; if (l.range && l.qty) l.range = l.range.map((v) => Math.round(v / l.qty * q)); l.qty = q; l.price = Math.round(l.rate * q); }
+          else l.price = Number(inp.value) || 0;
+          edited();
+        }));
+      });
+      box.querySelector("[data-add]").onchange = (e) => {
+        const id = e.target.value; if (!id) return;
+        const area = S.ai.area || Number((S.tiers.good.find((l) => l.id === "remove_grade") || {}).qty) || 1000;
+        lines.push(make(id, ["each", "job", "zone"].includes(byId[id].unit) ? 1 : Math.max(10, Math.round(area / 5 / 10) * 10)));
+        edited();
+      };
+    });
+    renderBar();
+  }
+  function edited() { S.see = {}; save(); renderBoard(); renderSend(); }
+  function renderBar() { const T = totals(); $("barTot").innerHTML = TIERS.map((t) => `<div>${t.name}<b>${money(T[t.k])}</b></div>`).join(""); }
+  $("nextBtn").onclick = () => $("sendCard").scrollIntoView({ behavior: "smooth" });
+
+  // ---------- client view + save ----------
+  const lower = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+  function autoSee() {
+    const names = (t) => S.tiers[t].filter((l) => l.look).map((l) => lower(l.name.replace(/ \(.*\)|,.*$/g, "")));
+    const join = (a) => a.length <= 1 ? (a[0] || "") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
+    return {
+      good: S.see.good || (names("good").length ? "Includes " + join(names("good")) + "." : ""),
+      better: S.see.better || (names("better").length ? "Everything in Good, plus " + join(names("better")) + "." : ""),
+      best: S.see.best || (names("best").length ? "Everything in Better, plus " + join(names("best")) + "." : ""),
+    };
+  }
+  function renderSend() {
+    const T = totals(), see = autoSee();
+    $("cards").innerHTML = TIERS.map((t) => `<div class="ccard${t.mid ? " mid" : ""}"><div class="tag">${t.tag}</div><h4>${t.name}</h4>
+      <div class="muted">${esc(see[t.k])}</div>
+      <ul>${t.base ? `<li><strong>Everything in ${t.base}</strong></li>` : ""}${S.tiers[t.k].map((l) => `<li>${esc(l.name)}${(l.unit === "each" || l.unit === "job") && l.qty == 1 ? "" : ` (${l.qty} ${esc(l.unit)})`}</li>`).join("")}</ul>
+      <div class="p">${money(T[t.k])}</div></div>`).join("");
+    $("win").innerHTML = T.good && T.better > T.good ? `<div class="win">If they pick <strong>Better</strong>, this job is worth <strong>${money(T.better - T.good)} more</strong> (${times(T.better, T.good)} Good). If they pick <strong>Best</strong>, <strong>${money(T.best - T.good)} more</strong>. You didn't have to push either one.</div>` : "";
+    const msgs = [];
+    if (!S.job.client) msgs.push(["warn", "Add the client's name."]);
+    if (!S.photo) msgs.push(["warn", "Add a yard photo so Sparks can make a picture of each option."]);
+    TIERS.forEach((t) => { if (!S.tiers[t.k].length) msgs.push(["warn", `${t.name} has no items.`]); });
+    $("checks").innerHTML = msgs.map(([c, m]) => `<div class="${c}">${m}</div>`).join("");
+  }
+
+  $("saveBtn").onclick = async () => {
+    const key = (S.job.client || "").trim().toLowerCase();
+    if (!key) { $("saveNote").innerHTML = `<div class="warn" style="margin-top:10px">Add the client's name first.</div>`; return; }
+    if (!canSave(key)) {
+      $("saveNote").innerHTML = `<div class="warn" style="margin-top:10px">Your ${FREE} free proposals are used. Get ${PACK} more for $${PACK_PRICE} (about $${Math.round(PACK_PRICE / PACK)} each) below.</div>`;
+      $("planCard").scrollIntoView({ behavior: "smooth" }); return;
+    }
+    const out = Object.assign({}, S, { see: autoSee(), totals: totals(), savedAt: new Date().toISOString() });
+    const name = ("job-" + S.job.client + "-" + new Date().toISOString().slice(0, 10)).replace(/[^a-z0-9-]+/gi, "-").toLowerCase() + ".json";
+    const data = JSON.stringify(out, null, 2);
+    const dl = await claudeUse("downloads");
+    try {
+      if (dl) await dl.save({ filename: name, data });
+      else { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([data], { type: "application/json" })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+    } catch (e) { $("saveNote").innerHTML = `<div class="warn" style="margin-top:10px">The file wasn't saved. Try again.</div>`; return; }
+    useOne(key); renderPlan();
+    $("saveNote").innerHTML = `<div class="ok" style="margin-top:10px">Saved <strong>${esc(name)}</strong>. Send that one file to Sparks.${freeLeft() > 0 ? ` ${freeLeft()} free proposals left.` : ""}</div>`;
+  };
+  $("loadBtn").onclick = () => $("loadFile").click();
+  $("loadFile").addEventListener("change", (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    f.text().then((txt) => {
+      let j; try { j = JSON.parse(txt); } catch (err) { $("saveNote").innerHTML = `<div class="warn">That file isn't a job file.</div>`; return; }
+      S = Object.assign(blank(), j); S.ai = S.ai || {}; bindFields(); save(); showPhoto(); showOptions(true);
+    });
+  });
+  ["Good", "Better", "Best"].forEach(() => {});
+
+  // ---------- prompt box ----------
+  const EXAMPLES = [
+    "Full backyard, about 1,100 sq ft, turf and a fire pit",
+    "Front yard rock with boulders and 3 trees, small yard",
+    "20x15 paver patio off the back door",
+    "Sod refresh with steel edging, 900 sq ft",
+  ];
+  $("chips").innerHTML = EXAMPLES.map((c) => `<button class="chip" type="button">${esc(c)}</button>`).join("");
+  $("chips").querySelectorAll(".chip").forEach((b) => b.onclick = () => { $("desc").value = b.textContent; $("desc").focus(); });
+  $("askForm").onsubmit = (e) => { e.preventDefault(); const t = $("desc").value.trim(); if (t.length < 3) { $("status").className = "status err"; $("status").textContent = "Describe the job first."; return; } build(t); };
+  $("desc").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) $("askForm").requestSubmit(); });
+  $("changeForm").onsubmit = (e) => { e.preventDefault(); const t = $("changeBox").value.trim(); if (t) change(t); };
+
+  bindFields(); showPhoto(); renderPlan();
+  if (S.job.description) $("desc").value = S.job.description;
+  showOptions(false);
+}
+</script>
+</body>
+</html>
