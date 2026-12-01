@@ -79,7 +79,9 @@
   section{padding:3rem 0}
   .soft{background:var(--soft)}
   .tiers{display:grid;gap:1.25rem}
-  @media(min-width:760px){.tiers{grid-template-columns:repeat(3,1fr)}}
+  @media(min-width:600px){.tiers{grid-template-columns:repeat(2,1fr)}}
+  @media(min-width:1000px){.tiers{grid-template-columns:repeat(4,1fr)}}
+  .tier.today .pic{border-style:dashed}
   .tier figure{margin:0}
   .tier .pic{position:relative;border:4px solid var(--ink)}
   .tier.mid .pic{border-color:var(--lime);box-shadow:0 0 0 4px var(--lime)}
@@ -142,10 +144,10 @@
 
         <!-- VSL: Jose records a screen video showing the builder. To add it, save it as pros/assets/vsl.mp4
              and replace the <img> below with:
-             <video src="assets/vsl.mp4" poster="assets/better.jpg" controls playsinline preload="metadata"></video> -->
+             <video src="assets/vsl.mp4" poster="assets/today.jpg" controls playsinline preload="metadata"></video> -->
         <div class="vsl">
-          <img src="assets/better.jpg" alt="A real Sparks backyard shown as the Better option: new lawn, trees and a paver patio" width="1200" height="896">
-          <span class="cap">One of three options, made from a single photo</span>
+          <img src="assets/today.jpg" alt="The original photo: a real Sparks backyard today, with dead turf, bare dirt and a small paver area" width="1200" height="900">
+          <span class="cap">The photo you take today. See what it becomes below.</span>
         </div>
       </div>
 
@@ -177,13 +179,14 @@
 
   <section class="soft">
     <div class="wrap">
-      <h2>What your clients will see. <span class="o">Same yard. They pick the price.</span></h2>
+      <h2>One photo in. <span class="o">Three options they can picture.</span></h2>
       <div class="tiers">
+        <div class="tier today"><figure><div class="pic"><img src="assets/today.jpg" alt="Today: the original photo of the backyard with dead turf and bare dirt" width="1200" height="900" loading="lazy"><span>Today</span></div><figcaption><b>The photo you take on site</b>Dead turf, bare dirt, a small patio.</figcaption></figure></div>
         <div class="tier"><figure><div class="pic"><img src="assets/good.jpg" alt="Good: the same backyard with a new sod lawn, trees and drought-tolerant plants" width="1200" height="896" loading="lazy"><span>Good</span></div><figcaption><b>The job you'd quote today</b>New lawn, trees, shrubs and drip.</figcaption></figure></div>
         <div class="tier mid"><figure><div class="pic"><img src="assets/better.jpg" alt="Better: the same backyard plus a large paver patio with steel edging" width="1200" height="896" loading="lazy"><span>Better</span></div><figcaption><b>Plus a paver patio and steel edging</b>A real upgrade, already priced.</figcaption></figure></div>
         <div class="tier"><figure><div class="pic"><img src="assets/best.jpg" alt="Best: the same backyard plus a stone fire pit with seat wall, boulders and path lights" width="1200" height="896" loading="lazy"><span>Best</span></div><figcaption><b>Plus a fire pit, boulders and lights</b>The dream version, priced and ready.</figcaption></figure></div>
       </div>
-      <p class="note">AI previews of one real Sparks backyard, made from a single photo. They're concepts to help the client choose, not finished work.</p>
+      <p class="note">Same yard, same photo. Good, Better and Best are AI previews made from the Today photo. They're concepts to help the client choose, not finished work.</p>
       <div class="center"><a class="btn" href="#form">Get my free builder link</a></div>
     </div>
   </section>
