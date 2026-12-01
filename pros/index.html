@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Free AI Landscaping Quote Generator | Sparks Proposal Builder</title>
+<meta name="description" content="Describe a landscaping job in one sentence and get Good, Better and Best line items with price ranges in seconds. Free to try. Your first 5 clients are free. For landscapers in Reno and Sparks, NV.">
+<meta name="robots" content="noindex, nofollow">
+<meta property="og:title" content="Free AI Landscaping Quote Generator: Good, Better and Best in seconds">
+<meta property="og:description" content="Good, Better, Best proposals for landscapers. $97 for 20. Your first 5 clients are free.">
+<meta property="og:image" content="assets/vsl-poster.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!-- TODO before launch: Meta Pixel for THIS page (PageView here, Lead on /pros/thanks/). -->
+<style>
+  :root{
+    --lime:#A7FF9C;
+    --orange:#FF6831;
+    --orange-dark:#D94F1C;
+    --ink:#0B0B0B;
+    --muted:#4A4A4A;
+    --line:#E3E3E3;
+    --paper:#FFFFFF;
+    --soft:#F6F6F2;
+    --font:"Lexend",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+  body{margin:0;background:var(--paper);color:var(--ink);font:400 1.0625rem/1.6 var(--font)}
+  img,video{max-width:100%;height:auto;display:block}
+  a{color:inherit}
+  [hidden]{display:none!important}
+  .wrap{max-width:70rem;margin:0 auto;padding:0 1rem}
+  :focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+  .skip{position:absolute;left:-999px;top:0}
+  .skip:focus{left:1rem;top:1rem;z-index:10;background:var(--ink);color:#fff;padding:.5rem .75rem}
+
+  .top{border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(255,255,255,.96);z-index:5}
+  .top .wrap{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding-block:.75rem}
+  .wordmark{font-weight:700;font-size:1.1rem;text-decoration:none;white-space:nowrap}
+  .wordmark b{background:var(--lime);padding:0 .25em;font-weight:700}
+  .btn{display:inline-block;font:700 1.05rem/1 var(--font);padding:1rem 1.4rem;border:0;border-radius:.5rem;background:var(--orange);color:#fff;text-decoration:none;cursor:pointer;text-align:center}
+  .btn:hover{background:var(--orange-dark)}
+  .btn.sm{padding:.65rem 1rem;font-size:.95rem}
+  .btn.lg{font-size:1.25rem;padding:1.15rem 1.8rem}
+
+  .tag{display:inline-block;background:var(--ink);color:#fff;font-weight:600;letter-spacing:.12em;font-size:.78rem;padding:.4rem .7rem;margin:0 0 1rem;text-transform:uppercase}
+  h1{font-weight:800;font-size:clamp(2.2rem,6.4vw,4rem);line-height:1.02;letter-spacing:-.025em;margin:0 0 1rem;text-wrap:balance}
+  h1 .o,h2 .o{color:var(--orange)}
+  h2{font-weight:800;font-size:clamp(1.7rem,4.6vw,2.6rem);line-height:1.08;letter-spacing:-.02em;margin:0 0 1.25rem;text-wrap:balance}
+  .hl{background:var(--lime);padding:0 .15em}
+
+  .hero{padding:2.25rem 0 2.75rem}
+  .lede{font-size:1.2rem;max-width:40rem;margin:0 0 1.5rem;color:var(--muted)}
+  .vsl{position:relative;border:4px solid var(--ink);background:var(--ink);max-width:56rem}
+  .vsl video{width:100%;aspect-ratio:16/9;background:#fff}
+  .vsl .end{position:absolute;inset:0;display:grid;place-items:center;background:rgba(11,11,11,.78);text-align:center;color:#fff;padding:1rem}
+  .vsl .end p{margin:0 0 1rem;font-weight:700;font-size:1.3rem}
+  .vsl .end .again{display:block;margin:1rem auto 0;background:none;border:0;color:#fff;text-decoration:underline;font:500 .95rem var(--font);cursor:pointer}
+  .under{display:flex;flex-wrap:wrap;align-items:center;gap:1rem 1.5rem;margin-top:1.25rem}
+  .under small{color:var(--muted);font-size:.95rem}
+
+  section{padding:3rem 0}
+  .soft{background:var(--soft)}
+  .tiers{display:grid;gap:1.25rem}
+  @media(min-width:760px){.tiers{grid-template-columns:repeat(3,1fr)}}
+  .tier figure{margin:0}
+  .tier .pic{position:relative;border:4px solid var(--ink)}
+  .tier.mid .pic{border-color:var(--lime);box-shadow:0 0 0 4px var(--lime)}
+  .tier .pic img{width:100%;aspect-ratio:4/3;object-fit:cover}
+  .tier .pic span{position:absolute;left:0;top:0;background:var(--ink);color:#fff;font-weight:700;padding:.35rem .8rem}
+  .tier.mid .pic span{background:var(--lime);color:var(--ink)}
+  .tier figcaption{margin-top:.7rem;font-weight:500}
+  .tier figcaption b{display:block;font-weight:700}
+  .note{font-size:.9rem;color:var(--muted);margin:1rem 0 0}
+  .strip{display:inline-block;background:var(--lime);font-weight:700;font-size:1.2rem;padding:.45rem .9rem;margin-top:1.25rem}
+
+  .steps{list-style:none;margin:0;padding:0;display:grid;gap:1rem}
+  @media(min-width:860px){.steps{grid-template-columns:repeat(4,1fr)}}
+  .steps li{border:3px solid var(--ink);padding:1.1rem;display:flex;flex-direction:column;gap:.35rem;background:#fff}
+  .steps li.go{background:var(--lime)}
+  .steps i{font-style:normal;display:grid;place-items:center;width:2.6rem;height:2.6rem;background:var(--ink);color:var(--lime);font-weight:800;font-size:1.3rem;margin-bottom:.4rem}
+  .steps strong{font-size:1.12rem;line-height:1.25}
+  .steps span{color:var(--muted);font-size:.98rem}
+
+  .why{display:grid;gap:1.25rem}
+  @media(min-width:860px){.why{grid-template-columns:repeat(3,1fr);gap:2rem}}
+  .why div{border-top:4px solid var(--orange);padding-top:.9rem}
+  .why strong{display:block;font-size:1.2rem;line-height:1.25;margin-bottom:.35rem}
+  .why p{margin:0;color:var(--muted)}
+
+  .offer{display:grid;gap:2rem;align-items:start}
+  @media(min-width:900px){.offer{grid-template-columns:1fr 1.1fr;gap:3.5rem}}
+  .price{border:4px solid var(--ink);padding:1.5rem;background:#fff}
+  .price .num{font-weight:800;font-size:4rem;line-height:1;letter-spacing:-.03em}
+  .price .per{font-weight:600;font-size:1.25rem;margin:.25rem 0 1rem}
+  .price ul{margin:0 0 1.25rem;padding-left:1.2rem}
+  .price li{margin:.3rem 0}
+  .free{display:block;background:var(--lime);font-weight:700;padding:.6rem .8rem;margin:0 0 1rem}
+
+  #beginForm{border:4px solid var(--ink);padding:1.5rem;background:#fff}
+  form h3{font-weight:800;font-size:1.5rem;margin:0 0 .25rem}
+  form .sub{margin:0 0 1.1rem;color:var(--muted)}
+  label.f{display:block;font-weight:600;margin:0 0 .9rem}
+  label.f span{display:block;margin-bottom:.3rem}
+  input[type=text],input[type=tel],input[type=email]{width:100%;font:400 1.05rem var(--font);padding:.8rem .85rem;border:2px solid #BDBDBD;border-radius:.4rem}
+  input:focus{border-color:var(--ink);outline:none}
+  fieldset{border:0;margin:0 0 1rem;padding:0;min-width:0}
+  legend{font-weight:600;margin-bottom:.4rem;padding:0}
+  .chips{display:flex;flex-wrap:wrap;gap:.5rem}
+  .chip{position:relative}
+  .chip input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+  .chip span{display:inline-block;padding:.55rem .9rem;border:2px solid #BDBDBD;border-radius:.4rem;font-weight:600;cursor:pointer}
+  .chip input:checked + span{background:var(--ink);border-color:var(--ink);color:#fff}
+  .chip input:focus-visible + span{outline:3px solid var(--orange);outline-offset:2px}
+  .two{display:grid;gap:0 1rem}
+  @media(min-width:560px){.two{grid-template-columns:1fr 1fr}}
+  .consent{display:flex;gap:.6rem;align-items:flex-start;font-size:.85rem;line-height:1.45;color:var(--muted);margin:.25rem 0 1.1rem}
+  .consent input{margin-top:.2rem;flex:none;width:1.1rem;height:1.1rem}
+  #beginForm .btn{width:100%}
+  .fine{font-size:.82rem;color:var(--muted);margin:.8rem 0 0}
+  .hp{position:absolute;left:-9999px}
+
+  .faq .wrap{max-width:46rem}
+  details{border-top:1px solid var(--line);padding:1rem 0}
+  details:last-of-type{border-bottom:1px solid var(--line)}
+  summary{font-weight:700;font-size:1.1rem;cursor:pointer}
+  details p{margin:.6rem 0 0;color:var(--muted)}
+
+  .final{background:var(--ink);color:#fff;text-align:center}
+  .final h2{color:#fff}
+  .final p{color:#D6D6D6;margin:0 0 1.5rem}
+  footer{background:var(--ink);color:#BDBDBD;padding:1.5rem 0 2rem;font-size:.9rem;border-top:1px solid #222}
+  footer p{margin:.2rem 0}
+
+  .stick{display:none}
+  @media(max-width:700px){
+    .stick{display:block;position:fixed;left:0;right:0;bottom:0;padding:.6rem 1rem calc(.6rem + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line);z-index:6}
+    .stick .btn{width:100%}
+    body{padding-bottom:4.5rem}
+  }
+  @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+<style>
+  .tool{border:4px solid var(--ink);background:#fff;padding:1.25rem;margin-top:1.5rem}
+  .tool label.big{display:block;font-weight:700;font-size:1.15rem;margin:0 0 .5rem}
+  .tool textarea{width:100%;min-height:6.5rem;font:400 1.08rem/1.5 var(--font);padding:.85rem;border:2px solid #BDBDBD;border-radius:.4rem;resize:vertical}
+  .tool textarea:focus{border-color:var(--ink);outline:none}
+  .ex{display:flex;flex-wrap:wrap;gap:.45rem;margin:.6rem 0 1rem;align-items:center}
+  .ex span{font-size:.9rem;color:var(--muted);margin-right:.2rem}
+  .ex button{font:500 .88rem var(--font);border:1.5px solid #BDBDBD;background:var(--soft);border-radius:999px;padding:.35rem .75rem;cursor:pointer}
+  .ex button:hover{border-color:var(--ink)}
+  .gorow{display:flex;flex-wrap:wrap;gap:.75rem 1rem;align-items:center}
+  .tries{font-size:.92rem;color:var(--muted)}
+  .tries b{color:var(--ink)}
+  .out{margin-top:1.5rem}
+  .cols{display:grid;gap:1rem}
+  @media(min-width:860px){.cols{grid-template-columns:repeat(3,1fr)}}
+  .col{border:3px solid var(--ink);display:flex;flex-direction:column}
+  .col.mid{border-color:var(--ink);box-shadow:0 0 0 4px var(--lime)}
+  .col h4{margin:0;padding:.7rem .9rem;background:var(--ink);color:#fff;font-size:1.1rem;display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+  .col.mid h4{background:var(--lime);color:var(--ink)}
+  .col h4 small{font-size:.72rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;background:var(--orange);color:#fff;padding:.2rem .45rem}
+  .col .inc{font-size:.85rem;color:var(--muted);padding:.55rem .9rem 0;margin:0}
+  .col ul{list-style:none;margin:0;padding:.4rem .9rem .6rem;flex:1}
+  .col li{display:flex;justify-content:space-between;gap:.75rem;padding:.45rem 0;border-bottom:1px solid var(--line);font-size:.95rem;line-height:1.35}
+  .col li:last-child{border-bottom:0}
+  .col li em{font-style:normal;color:var(--muted);display:block;font-size:.82rem}
+  .col li b{white-space:nowrap;font-weight:600}
+  .col .tot{padding:.75rem .9rem;border-top:3px solid var(--ink);display:flex;justify-content:space-between;align-items:baseline;font-weight:800;font-size:1.15rem}
+  .col .tot span{font-size:.85rem;font-weight:600;color:var(--muted)}
+  .after{margin-top:1.1rem;display:flex;flex-wrap:wrap;gap:.75rem 1.25rem;align-items:center}
+  .after p{margin:0;color:var(--muted);font-size:.92rem;max-width:34rem}
+  .lock{border:3px dashed var(--ink);padding:1.25rem;margin-top:1.25rem;background:var(--soft)}
+  .lock p{margin:0 0 .9rem;font-weight:600}
+  .msg{margin:.75rem 0 0;font-weight:600;color:#9B2C1F}
+  .gets{list-style:none;margin:0;padding:0;display:grid;gap:1rem}
+  @media(min-width:860px){.gets{grid-template-columns:repeat(3,1fr);gap:2rem}}
+  .gets li{border-top:4px solid var(--orange);padding-top:.9rem}
+  .gets strong{display:block;font-size:1.15rem;line-height:1.25;margin-bottom:.3rem}
+  .gets span{color:var(--muted)}
+  .vslsec .vsl{margin-top:.5rem}
+  @media(min-width:860px){.steps.five{grid-template-columns:repeat(5,1fr)}}
+</style>
+</head>
+<body>
+<a class="skip" href="#tool">Skip to the quote generator</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="wordmark" href="./">Sparks <b>Proposal Builder</b></a>
+    <a class="btn sm" href="#begin">Begin now</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero" id="tool">
+    <div class="wrap">
+      <p class="tag">For landscapers in Reno &amp; Sparks</p>
+      <h1>Free AI Landscaping Quote Generator. <span class="o">Good, Better and Best in seconds.</span></h1>
+      <p class="lede">Describe the job in one sentence. Get line items and fair price ranges for three options the client can pick from. Edit anything, then send it before anyone else does.</p>
+
+      <div class="tool">
+        <form id="gen" onsubmit="return false">
+          <label class="big" for="job">Describe the job</label>
+          <textarea id="job" placeholder="Backyard, about 1,100 sq ft of turf, client wants a fire pit"></textarea>
+          <div class="ex"><span>Try:</span>
+            <button type="button" data-ex="Backyard, about 1,100 sq ft of turf, client wants a fire pit">Turf + fire pit</button>
+            <button type="button" data-ex="Front yard, 800 sq ft, rock and drip, wants a dry creek">Rock front yard</button>
+            <button type="button" data-ex="Backyard, 600 sq ft paver patio and a retaining wall 40 ft">Patio + wall</button>
+            <button type="button" data-ex="Small side yard, decomposed granite and steel edging">Side yard DG</button>
+          </div>
+          <div class="gorow">
+            <button class="btn lg" type="submit" id="write">Write my quote</button>
+            <span class="tries" id="tries"><b>3 free drafts</b> on this page. No sign-up.</span>
+          </div>
+          <p class="msg" id="msg" hidden></p>
+        </form>
+
+        <div class="out" id="out" hidden>
+          <div class="cols" id="cols"></div>
+          <div class="after">
+            <a class="btn" href="#begin">Send this as a proposal</a>
+            <p>Ranges use rough Reno and Sparks starting rates. In your builder they come from your own rates, and each option gets a preview of the client's own yard.</p>
+          </div>
+        </div>
+
+        <div class="lock" id="lock" hidden>
+          <p>That's your 3 free drafts on this page. Begin now to keep going: unlimited drafts, and your first 5 clients are free.</p>
+          <a class="btn" href="#begin">Begin now</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="soft vslsec">
+    <div class="wrap">
+      <h2>Watch: why three options win more jobs <span class="o">(74 sec)</span></h2>
+      <div class="vsl">
+        <video id="vsl" src="assets/vsl.mp4" poster="assets/vsl-poster.jpg" width="1280" height="720" muted playsinline controls preload="metadata" aria-label="74 second video: how the Sparks Proposal Builder works"></video>
+        <div class="end" id="vslEnd" hidden>
+          <div>
+            <p>Ready to send your first one?</p>
+            <a class="btn lg" href="#begin">Begin now</a>
+            <button class="again" type="button" id="again">Watch again</button>
+          </div>
+        </div>
+      </div>
+      <div class="under">
+        <a class="btn lg" href="#begin">Begin now</a>
+        <small>Your first 5 clients are free. Then $97 for 20 proposals, one-time, no subscription.</small>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>What you get from <span class="o">one sentence</span></h2>
+      <ul class="gets">
+        <li><strong>Line items, already priced</strong><span>Prep, materials, labor and clean-up written out for you, with a fair low-to-high range on each line.</span></li>
+        <li><strong>Good, Better and Best</strong><span>Good is the job you'd quote anyway. Better and Best add the upgrades, so the client picks a tier instead of saying yes or no.</span></li>
+        <li><strong>A proposal ready to send</strong><span>A preview of their own yard for each option and a clean PDF to send with your quote. Works with Jobber.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="soft">
+    <div class="wrap">
+      <h2>Same yard. <span class="o">They pick the price.</span></h2>
+      <div class="tiers">
+        <div class="tier"><figure><div class="pic"><img src="assets/good.jpg" alt="Good: the same backyard with new turf and clean borders" width="1000" height="750" loading="lazy"><span>Good</span></div><figcaption><b>The job you'd quote today</b>Turf, borders, clean-up.</figcaption></figure></div>
+        <div class="tier mid"><figure><div class="pic"><img src="assets/better.jpg" alt="Better: the same backyard plus a paver patio, pergola and fire pit" width="1000" height="750" loading="lazy"><span>Better</span></div><figcaption><b>Plus a patio, pergola and fire pit</b>A real upgrade, already priced.</figcaption></figure></div>
+        <div class="tier"><figure><div class="pic"><img src="assets/best.jpg" alt="Best: the same backyard plus an outdoor kitchen and fountain" width="1000" height="750" loading="lazy"><span>Best</span></div><figcaption><b>Plus an outdoor kitchen</b>The dream version, priced and ready.</figcaption></figure></div>
+      </div>
+      <p class="note">The pictures are AI previews of one real Reno backyard. They're concepts to help the client choose, not finished work.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>How it works</h2>
+      <ol class="steps five">
+        <li><i>1</i><strong>Describe the job</strong><span>One sentence, the way you'd say it to your crew.</span></li>
+        <li><i>2</i><strong>Get three options</strong><span>Line items and price ranges for Good, Better and Best.</span></li>
+        <li><i>3</i><strong>Edit anything</strong><span>Change a line, a quantity or a price. Your rates, your call.</span></li>
+        <li><i>4</i><strong>Add the yard photo</strong><span>We make a preview of their yard for each option.</span></li>
+        <li class="go"><i>5</i><strong>Send it first</strong><span>A clean PDF with your quote, before the other guy calls back.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="begin" class="soft">
+    <div class="wrap offer">
+      <div>
+        <h2>Begin now. <span class="o">Your first 5 clients are free.</span></h2>
+        <div class="price">
+          <span class="free">Drafts are always free. Your first 5 client proposals are free.</span>
+          <div class="num">$97</div>
+          <div class="per">for 20 more proposals, about $5 each. One-time pack, no subscription. Buy again when you need more.</div>
+          <ul>
+            <li>Unlimited drafts from one sentence</li>
+            <li>Good, Better and Best priced from your rates</li>
+            <li>A preview of the client's own yard for each option</li>
+            <li>A finished PDF proposal to send with your quote</li>
+            <li>Jose sets it up with you on a short call</li>
+          </ul>
+        </div>
+      </div>
+      <form name="begin-now" method="POST" action="/pros/thanks/" data-netlify="true" netlify-honeypot="company_site" id="beginForm">
+        <input type="hidden" name="form-name" value="begin-now">
+        <p class="hp"><label>Leave this empty <input name="company_site" tabindex="-1" autocomplete="off"></label></p>
+        <h3>Get your builder link</h3>
+        <p class="sub">You get the link on the next screen. Jose calls you within one business day to set up your rates.</p>
+        <div class="two">
+          <label class="f"><span>Your name</span><input type="text" name="name" autocomplete="name" required></label>
+          <label class="f"><span>Business name</span><input type="text" name="business" autocomplete="organization" required></label>
+          <label class="f"><span>Mobile phone</span><input type="tel" name="phone" autocomplete="tel" inputmode="tel" required></label>
+          <label class="f"><span>Email</span><input type="email" name="email" autocomplete="email" required></label>
+        </div>
+        <fieldset>
+          <legend>Quotes you send a month</legend>
+          <div class="chips">
+            <label class="chip"><input type="radio" name="quotes_per_month" value="1-5"><span>1 to 5</span></label>
+            <label class="chip"><input type="radio" name="quotes_per_month" value="6-15"><span>6 to 15</span></label>
+            <label class="chip"><input type="radio" name="quotes_per_month" value="16-30"><span>16 to 30</span></label>
+            <label class="chip"><input type="radio" name="quotes_per_month" value="30+"><span>30+</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>How do you quote today?</legend>
+          <div class="chips">
+            <label class="chip"><input type="radio" name="quote_tool" value="Jobber"><span>Jobber</span></label>
+            <label class="chip"><input type="radio" name="quote_tool" value="Other software"><span>Other software</span></label>
+            <label class="chip"><input type="radio" name="quote_tool" value="Paper or text"><span>Paper or text</span></label>
+          </div>
+        </fieldset>
+        <label class="consent"><input type="checkbox" name="sms_ok" value="yes"><span>Optional: text me about my account and setup call. Message and data rates may apply. Reply STOP to opt out.</span></label>
+        <button class="btn lg" type="submit">Begin now</button>
+        <p class="fine">Jose from Sparks Digital Co will call the number above about the proposal builder. We never sell your info.</p>
+      </form>
+    </div>
+  </section>
+
+  <section class="faq">
+    <div class="wrap">
+      <h2>Questions</h2>
+      <details><summary>Is it really free?</summary><p>Drafting is free, as many times as you want. Sending a finished proposal to a client is free for your first 5 clients. After that it's $97 for a pack of 20 proposals, about $5 each. It's a one-time payment, not a subscription. Buy another pack whenever you run out.</p></details>
+      <details><summary>Where do the price ranges come from?</summary><p>On this page, from rough Reno and Sparks starting rates. In your builder, from your own rates, which you set once on the call with Jose. You can change any line on any job.</p></details>
+      <details><summary>Can I edit what it writes?</summary><p>Everything. Add, remove or move a line between Good, Better and Best, change quantities and prices, or type a follow-up like "add lights to Best".</p></details>
+      <details><summary>Should I really give clients three options?</summary><p>Yes. A single price asks for a yes or a no. Three options ask "which one", and the client sees upgrades you'd never have to push.</p></details>
+      <details><summary>Do I have to use Jobber?</summary><p>No. The proposal is a PDF you send alongside whatever quote you already use. If you use Jobber, it links to your Jobber quote so the client can approve there.</p></details>
+      <details><summary>Are the yard previews real photos?</summary><p>They're AI concepts of the client's own yard, labeled that way in the proposal. They help the client picture each option. The finished job is whatever you quote.</p></details>
+      <details><summary>What happens after I press Begin now?</summary><p>You get your builder link right away. Jose calls you within one business day to load your rates and walk through your first job.</p></details>
+    </div>
+  </section>
+
+  <section class="final">
+    <div class="wrap">
+      <h2>Be the first quote they open.</h2>
+      <p>One sentence in. Three priced options out. Sent before anyone else.</p>
+      <a class="btn lg" href="#begin">Begin now</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Sparks Proposal Builder by Sparks Digital Co LLC, Reno &amp; Sparks, NV.</p>
+    <p>Price ranges on this page are estimates from starting rates, not a bid. "Up to 1.5x" means three options can lift the job value when clients choose Better or Best. Results vary.</p>
+  </div>
+</footer>
+
+<div class="stick"><a class="btn" href="#tool">Try it free</a></div>
+
+<script src="/builder/catalog.js"></script>
+<script src="/builder/chat.js"></script>
+<script src="/builder/ai-quote.js"></script>
+<script>
+(function(){
+  var v=document.getElementById('vsl'),end=document.getElementById('vslEnd');
+  v.addEventListener('ended',function(){end.hidden=false;});
+  document.getElementById('again').addEventListener('click',function(){end.hidden=true;v.currentTime=0;v.play();});
+  var bf=document.getElementById('beginForm');
+  if(bf)bf.addEventListener('submit',function(){try{sessionStorage.setItem('spb_name',bf.elements['name'].value.split(' ')[0]);}catch(e){}});
+
+  var FREE=3, KEY='spb_drafts';
+  function used(){try{return +localStorage.getItem(KEY)||0}catch(e){return 0}}
+  function setUsed(n){try{localStorage.setItem(KEY,n)}catch(e){}}
+  var job=document.getElementById('job'),msg=document.getElementById('msg'),out=document.getElementById('out'),cols=document.getElementById('cols'),lock=document.getElementById('lock'),tries=document.getElementById('tries'),write=document.getElementById('write');
+  var byId={};CATALOG.items.forEach(function(i){byId[i.id]=i;});
+  function make(id,qty,price){var it=byId[id];return {id:id,name:it.name,unit:it.unit,qty:qty,price:price!=null?price:Math.round(it.rate*qty)};}
+  function r50(n){return Math.max(50,Math.round(n/50)*50)}
+  function money(n){return '$'+n.toLocaleString('en-US')}
+  function range(p){return [r50(p*0.85),r50(p*1.15)]}
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function qtyText(l){if(l.unit==='job'||(l.unit==='each'&&l.qty===1))return '';return l.qty.toLocaleString('en-US')+' '+(l.unit==='each'?'':l.unit);}
+  function show(){
+    var left=FREE-used();
+    tries.innerHTML=left>0?'<b>'+left+' free draft'+(left===1?'':'s')+'</b> left on this page. No sign-up.':'<b>Free drafts used.</b>';
+    if(left<=0){write.disabled=true;lock.hidden=false;}
+  }
+  document.querySelectorAll('[data-ex]').forEach(function(b){b.addEventListener('click',function(){job.value=b.dataset.ex;job.focus();});});
+  function render(tiers,note){
+    var lo=0,hi=0,html='';
+    ['good','better','best'].forEach(function(k){
+      var items=tiers[k]||[];
+      var rows=items.map(function(l){var g=l.range?[r50(l.range[0]),r50(l.range[1])]:range(l.price);lo+=g[0];hi+=g[1];var q=qtyText(l);return '<li><span>'+esc(l.name)+(q?'<em>'+esc(q)+'</em>':'')+'</span><b>'+money(g[0])+' to '+money(g[1])+'</b></li>';}).join('');
+      var name=k.charAt(0).toUpperCase()+k.slice(1);
+      html+='<div class="col'+(k==='better'?' mid':'')+'"><h4>'+name+(k==='better'?' <small>Most popular</small>':'')+'</h4>'+(k!=='good'?'<p class="inc">Everything in '+(k==='better'?'Good':'Better')+', plus:</p>':'')+'<ul>'+rows+'</ul><div class="tot"><span>Total</span>'+money(lo)+' to '+money(hi)+'</div></div>';
+    });
+    cols.innerHTML=html;out.hidden=false;
+    out.scrollIntoView({behavior:'smooth',block:'start'});
+  }
+  function local(text){
+    var r=CHAT.build(text,make,CATALOG.suggestions);
+    return r.tiers.good.length?r.tiers:null;
+  }
+  var busy=false;
+  document.getElementById('gen').addEventListener('submit',function(){
+    msg.hidden=true;
+    if(busy)return;
+    if(used()>=FREE){show();return;}
+    var text=job.value.trim().slice(0,600);
+    if(text.length<8){msg.textContent='Describe the job in a few words first, like "backyard turf and a fire pit".';msg.hidden=false;return;}
+    busy=true;write.disabled=true;var label=write.textContent;write.textContent='Writing your three options...';
+    function done(tiers){
+      busy=false;write.textContent=label;write.disabled=false;
+      if(!tiers||!tiers.good||!tiers.good.length){msg.textContent='Try naming the yard and what they want, like "front yard rock and drip".';msg.hidden=false;show();return;}
+      setUsed(used()+1);render(tiers);show();
+    }
+    // Real AI via the builder's /api/quote function; the word matcher is the fallback if it's not reachable.
+    if(/^https?:/.test(location.protocol)){
+      fetch('/api/quote',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({description:text,area:'Reno / Sparks, NV',demo:true})})
+        .then(function(r){
+          if(r.status===429){busy=false;write.textContent=label;setUsed(FREE);show();throw 'capped';}
+          if(!r.ok)throw r;return r.json();})
+        .then(function(j){done(AIQUOTE.toTiers(j.quote,CATALOG,{}).tiers);})
+        .catch(function(e){if(e!=='capped')done(local(text));});
+    } else { done(local(text)); }
+  });
+  show();
+})();
+</script>
+</body>
+</html>
