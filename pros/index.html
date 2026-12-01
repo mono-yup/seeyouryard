@@ -53,28 +53,13 @@
   .vsl video,.vsl img{width:100%;aspect-ratio:16/9;object-fit:cover;background:#fff}
   .vsl .cap{position:absolute;left:0;bottom:0;background:var(--ink);color:#fff;font-weight:600;font-size:.9rem;padding:.4rem .75rem}
 
-  form{border:4px solid var(--ink);padding:1.5rem;background:#fff}
-  form h2{font-size:1.6rem;margin:0 0 .25rem}
-  form .sub{margin:0 0 1.1rem;color:var(--muted)}
-  label.f{display:block;font-weight:600;margin:0 0 .85rem}
-  label.f span{display:block;margin-bottom:.3rem}
-  input[type=text],input[type=tel],input[type=email]{width:100%;font:400 1.05rem var(--font);padding:.8rem .85rem;border:2px solid #BDBDBD;border-radius:.4rem}
-  input:focus{border-color:var(--ink);outline:none}
-  fieldset{border:0;margin:0 0 1rem;padding:0;min-width:0}
-  legend{font-weight:600;margin-bottom:.4rem;padding:0}
-  .chips{display:flex;flex-wrap:wrap;gap:.5rem}
-  .chip{position:relative}
-  .chip input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
-  .chip span{display:inline-block;padding:.55rem .9rem;border:2px solid #BDBDBD;border-radius:.4rem;font-weight:600;cursor:pointer}
-  .chip input:checked + span{background:var(--ink);border-color:var(--ink);color:#fff}
-  .chip input:focus-visible + span{outline:3px solid var(--orange);outline-offset:2px}
-  .two{display:grid;gap:0 1rem}
-  @media(min-width:560px){.two{grid-template-columns:1fr 1fr}}
-  .consent{display:flex;gap:.6rem;align-items:flex-start;font-size:.85rem;line-height:1.45;color:var(--muted);margin:.25rem 0 1.1rem}
-  .consent input{margin-top:.2rem;flex:none;width:1.1rem;height:1.1rem}
-  form .btn{width:100%;font-size:1.25rem;padding:1.2rem}
+  .signup{border:4px solid var(--ink);padding:1.5rem;background:#fff;scroll-margin-top:1rem}
+  .signup h2{font-size:1.6rem;margin:0 0 .25rem}
+  .signup .sub{margin:0 0 1rem;color:var(--muted)}
+  .ghl iframe{display:block;width:100%;min-height:560px;border:0;background:#fff}
+  .ghl .ph{display:grid;place-items:center;min-height:420px;border:2px dashed #BDBDBD;border-radius:.4rem;padding:1.5rem;text-align:center;color:var(--muted)}
+  .ghl .ph strong{color:var(--ink)}
   .fine{font-size:.82rem;color:var(--muted);margin:.8rem 0 0}
-  .hp{position:absolute;left:-9999px}
 
   section{padding:3rem 0}
   .soft{background:var(--soft)}
@@ -157,29 +142,14 @@
         </div>
       </div>
 
-      <form name="begin-now" method="POST" action="/pros/thanks/" data-netlify="true" netlify-honeypot="company_site" id="form">
-        <input type="hidden" name="form-name" value="begin-now">
-        <p class="hp"><label>Leave this empty <input name="company_site" tabindex="-1" autocomplete="off"></label></p>
+      <div class="signup" id="form">
         <h2>Get my free builder link</h2>
         <p class="sub">Free for your first 5 clients. Your link shows on the next screen, and Jose calls you within one business day to load your rates.</p>
-        <div class="two">
-          <label class="f"><span>Your name</span><input type="text" name="name" autocomplete="name" required></label>
-          <label class="f"><span>Business name</span><input type="text" name="business" autocomplete="organization" required></label>
-          <label class="f"><span>Mobile phone</span><input type="tel" name="phone" autocomplete="tel" inputmode="tel" required></label>
-          <label class="f"><span>Email</span><input type="email" name="email" autocomplete="email" required></label>
-        </div>
-        <fieldset>
-          <legend>How do you quote today?</legend>
-          <div class="chips">
-            <label class="chip"><input type="radio" name="quote_tool" value="Jobber"><span>Jobber</span></label>
-            <label class="chip"><input type="radio" name="quote_tool" value="Other software"><span>Other software</span></label>
-            <label class="chip"><input type="radio" name="quote_tool" value="Paper or text"><span>Paper or text</span></label>
-          </div>
-        </fieldset>
-        <label class="consent"><input type="checkbox" name="sms_ok" value="yes"><span>Optional: text me about my account and setup call. Message and data rates may apply. Reply STOP to opt out.</span></label>
-        <button class="btn" type="submit">Send me my free link</button>
-        <p class="fine">Free for your first 5 clients. After that, $97 for 20 proposals, one-time, no subscription. Jose from Sparks Digital Co will call the number above. We never sell your info.</p>
-      </form>
+        <!-- GHL: paste the "Landscaper Builder Signup" form ID into data-form-id (see GHL-BUILD.md, section 8).
+             Until then a placeholder box shows. The page's ?utm_ params are passed through to the form. -->
+        <div class="ghl" id="ghl" data-form-id="LANDSCAPER_FORM_ID_PLACEHOLDER"></div>
+        <p class="fine">Free for your first 5 clients. After that, $97 for 20 proposals, one-time, no subscription. Jose from Sparks Digital Co will call the number you enter. We never sell your info.</p>
+      </div>
     </div>
   </section>
 
@@ -249,5 +219,30 @@
 </footer>
 
 <div class="stick"><a class="btn" href="#form">Get my free builder link</a></div>
+
+<script src="https://link.msgsndr.com/js/form_embed.js"></script>
+<script>
+(function () {
+  var box = document.getElementById('ghl');
+  var id = box.getAttribute('data-form-id');
+  if (!id || /PLACEHOLDER/.test(id)) {
+    box.innerHTML = '<div class="ph"><div><strong>GoHighLevel form goes here</strong><br>Name, business, mobile, email, how you quote today, optional text consent. See GHL-BUILD.md, section 8.</div></div>';
+    return;
+  }
+  var f = document.createElement('iframe');
+  f.src = 'https://api.leadconnectorhq.com/widget/form/' + id + location.search;
+  f.id = 'inline-' + id;
+  f.title = 'Get my free builder link';
+  f.setAttribute('data-layout', "{'id':'INLINE'}");
+  f.setAttribute('data-trigger-type', 'alwaysShow');
+  f.setAttribute('data-activation-type', 'alwaysActivated');
+  f.setAttribute('data-deactivation-type', 'neverDeactivate');
+  f.setAttribute('data-form-name', 'Landscaper Builder Signup');
+  f.setAttribute('data-height', '600');
+  f.setAttribute('data-layout-iframe-id', 'inline-' + id);
+  f.setAttribute('data-form-id', id);
+  box.appendChild(f);
+})();
+</script>
 </body>
 </html>
