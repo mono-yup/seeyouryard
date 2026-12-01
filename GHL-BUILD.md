@@ -90,3 +90,34 @@ When the landscaper's quote is approved in Jobber, move the card to Won with the
 ## 7. Facebook posts
 
 From the `share-ok` contacts, post through **Marketing > Social Planner** to the Facebook page, linking to the landing page with `?utm_source=facebook&utm_medium=organic`. If your plan has a workflow action for Social Planner, it can go at the end of Workflow B's Yes branch; otherwise post by hand.
+
+## 8. Landscaper signups for the Proposal Builder (`/pros/`)
+
+Landscapers who want a free builder link sign up on `seeyouryardreno.com/pros/`. They go in the same sub-account, but are kept apart from homeowners by their own form, tag and pipeline.
+
+**Custom fields:** add **Business Name** (single line; skip it if you use the standard Company Name field) and **Quote Tool** (radio: `Jobber`, `Other software`, `Paper or text`).
+
+**Form:** Sites > Forms > + Add Form > Start from scratch. Name it **Landscaper Builder Signup**. Add these fields, in order:
+1. **Full Name**: required.
+2. **Business Name** (or Company Name): required.
+3. **Phone**: label "Mobile phone", required.
+4. **Email**: required.
+5. **Quote Tool**: label "How do you quote today?", optional.
+6. **Checkbox (SMS consent)**: optional and unchecked. Label: "Text me about my account and setup call from Sparks Digital Co. Consent is not a condition of purchase. Message frequency varies. Message and data rates may apply. Reply STOP to opt out or HELP for help."
+7. **Submit button**: "Send me my free link". Use color #FF6831 with white text.
+
+**Form settings (gear):** On submit > **Open URL** > `https://seeyouryardreno.com/pros/thanks/`. The builder link is on that page.
+
+**Save > Integrate:** copy the form ID (the code after `/widget/form/`). Paste it into `pros/index.html` (set: `EtCfayj5i3ewXH6WG6L8`).
+
+**Pipeline:** create **Builder Pros** with these stages: New signup, Setup call booked, Rates loaded, Sending proposals, Bought pack.
+
+**Workflow PRO 1: new landscaper.**
+- **Trigger:** Form Submitted, with the filter Form is "Landscaper Builder Signup".
+- **Add Tag:** `landscaper-lead`.
+- **Create Opportunity:** pipeline Builder Pros, stage New signup, named `{{contact.company_name}} - {{contact.name}}`.
+- **Internal Notification** (SMS or email to Jose): "New landscaper: {{contact.name}}, {{contact.company_name}}, {{contact.phone}}. Quotes with {{contact.quote_tool}}. Call within 1 business day."
+- **Add Task:** "Setup call: load rates", assigned to Jose, due in 1 business day.
+- **Optional, only if the consent box is checked:** Send SMS: "Thanks {{contact.first_name}}, your builder is at seeyouryardreno.com/builder/. Jose will call you to load your rates. Reply STOP to opt out."
+
+Make sure homeowner workflows RYD 1 to 3 only fire for the "Free Yard Design" form, so landscapers never get homeowner texts. Keep PRO 1 in Draft until you've submitted one test from your own phone.
