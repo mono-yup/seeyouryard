@@ -57,7 +57,7 @@ async function blobBase64(key) {
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function draw(prompt, images, aspectRatio) {
-  const key = process.env.GEMINI_API_KEY;
+  const key = String(process.env.GEMINI_API_KEY || "").trim(); // a pasted newline makes Google call the key invalid
   if (!key) throw new Error("GEMINI_API_KEY isn't set on this Netlify site. Add it in Site configuration > Environment variables, then redeploy.");
   const body = JSON.stringify({
     contents: [{ parts: [{ text: prompt }, ...images.map((i) => ({ inlineData: i }))] }],
@@ -74,8 +74,9 @@ async function draw(prompt, images, aspectRatio) {
       const img = parts.find((p) => p.inlineData && p.inlineData.data);
       if (img) return img.inlineData;
       last = "Google didn't send a picture back. Try again, maybe with simpler instructions.";
-    } else if (res.status === 401 || res.status === 403) {
-      throw new Error("Google refused the Gemini key. Check GEMINI_API_KEY in Netlify.");
+    } else if (res.status === 401 || res.status === 403 || /API key|API_KEY/i.test(JSON.stringify(out))) {
+      const why = (out.error && out.error.message) || `error ${res.status}`;
+      throw new Error(`Google refused the Gemini key (${why.slice(0, 160)}). Paste a fresh key from aistudio.google.com/apikey into GEMINI_API_KEY in Netlify.`);
     } else if (res.status === 402 || /billing|prepayment/i.test(JSON.stringify(out))) {
       throw new Error("Gemini credits ran out. Add credits in Google AI Studio (Billing), then retry.");
     } else if (res.status === 429 || res.status >= 500) {
