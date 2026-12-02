@@ -8,7 +8,9 @@ Send the client one link (/design/?id=...) with all three designs and the ranges
 - `STUDIO_PASSCODE`: any passcode you pick. The page asks for it once per phone.
 - `GEMINI_API_KEY`: same Google key the Sparks Digital site uses (pictures).
 - `ANTHROPIC_API_KEY`: already set (plan and prices).
-Redeploy after adding them.
+Set each one for **Production and Deploy Previews**, and redeploy after adding or changing any of them
+(Netlify only gives new values to new builds). GEMINI_API_KEY is a Google AI Studio key (aistudio.google.com/apikey),
+not the Anthropic key.
 
 ## How it works
 - `netlify/functions/studio.mjs` (`/api/studio`): passcode-protected job list, create, versions; public client view by unguessable id.
