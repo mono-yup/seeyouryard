@@ -77,12 +77,16 @@ export default async (req) => {
       const { blobs } = await store().list({ prefix: "meta/" });
       const metas = (await Promise.all(blobs.map((b) => getJson(b.key)))).filter(Boolean);
       metas.sort((a, b) => (a.created < b.created ? 1 : -1));
-      const recent = metas.slice(0, 40);
-      const jobs = await Promise.all(recent.map(async (m) => {
+      // Every client stays saved (no expiry, no delete). Search by name or job title, 30 at a time.
+      const q = String(body.q || "").trim().toLowerCase().slice(0, 60);
+      const found = q ? metas.filter((m) => `${m.client} ${m.plan ? m.plan.title : ""} ${m.notes || ""}`.toLowerCase().includes(q)) : metas;
+      const offset = Math.max(0, Number(body.offset) || 0);
+      const page = found.slice(offset, offset + 30);
+      const jobs = await Promise.all(page.map(async (m) => {
         const good = await getJson(`status/${m.id}/good`);
         return { id: m.id, client: m.client, created: m.created, title: m.plan ? m.plan.title : "", thumb: good && good.current ? `/api/studio?img=${good.current}` : `/api/studio?photo=${m.id}` };
       }));
-      return json(200, { jobs });
+      return json(200, { jobs, total: found.length, all: metas.length });
     }
 
     case "get": {

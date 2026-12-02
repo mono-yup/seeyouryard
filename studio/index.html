@@ -107,8 +107,10 @@
     <div id="setupWarn"></div>
     <button class="btn" id="startNew" style="margin-bottom:14px">+ New client design</button>
     <div class="card">
-      <h2>Recent clients</h2>
+      <h2 id="jobsHead">Clients</h2>
+      <input type="search" id="jobQ" placeholder="Search by name" autocomplete="off" style="margin-bottom:8px">
       <div class="jobs" id="jobs"><p class="muted">Loading…</p></div>
+      <button class="btn ghost hidden" id="moreJobs" style="margin-top:10px">Show more</button>
     </div>
     <div class="card">
       <h2>What you'll get</h2>
@@ -265,11 +267,24 @@
       const chk = await api("check");
       const miss = [!chk.gemini && "GEMINI_API_KEY", !chk.claude && "ANTHROPIC_API_KEY"].filter(Boolean);
       $("setupWarn").innerHTML = miss.length ? `<div class="warn" style="margin-bottom:14px">Add ${miss.join(" and ")} to this site in Netlify (Site configuration → Environment variables), then redeploy. Designs won't work until then.</div>` : "";
-      const { jobs } = await api("list");
-      $("jobs").innerHTML = jobs.length ? jobs.map((j) => `<a href="#job=${j.id}"><img src="${j.thumb}" alt="" loading="lazy"><span><b>${esc(j.client)}</b><span class="muted">${esc(j.title || "Plan in progress")} · ${new Date(j.created).toLocaleDateString()}</span></span></a>`).join("")
-        : `<p class="muted" style="margin:0">No designs yet. Tap “New client design”.</p>`;
+      await listJobs(false);
     } catch (e) { $("jobs").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
   }
+  let shown = 0, qTimer = null;
+  const jobRow = (j) => `<a href="#job=${j.id}"><img src="${j.thumb}" alt="" loading="lazy"><span><b>${esc(j.client)}</b><span class="muted">${esc(j.title || "Plan in progress")} · ${new Date(j.created).toLocaleDateString()}</span></span></a>`;
+  async function listJobs(more) {
+    const q = $("jobQ").value.trim();
+    if (!more) shown = 0;
+    const { jobs, total, all } = await api("list", { q, offset: shown });
+    const html = jobs.map(jobRow).join("");
+    if (more) $("jobs").insertAdjacentHTML("beforeend", html);
+    else $("jobs").innerHTML = html || `<p class="muted" style="margin:0">${q ? "No client matches that." : "No designs yet. Tap “New client design”."}</p>`;
+    shown += jobs.length;
+    $("jobsHead").textContent = all ? `Clients (${all})` : "Clients";
+    $("moreJobs").classList.toggle("hidden", shown >= total);
+  }
+  $("moreJobs").onclick = () => listJobs(true).catch((e) => toast(e.message));
+  $("jobQ").oninput = () => { clearTimeout(qTimer); qTimer = setTimeout(() => listJobs(false).catch((e) => toast(e.message)), 300); };
 
   // ---------- new job ----------
   $("styles").innerHTML = STYLES.map((s) => `<button type="button" class="chip">${esc(s)}</button>`).join("");
