@@ -66,7 +66,7 @@ export default async (req) => {
   if (req.method !== "POST") return json(405, { error: "POST only" });
   let body;
   try { body = await req.json(); } catch { return json(400, { error: "Send JSON." }); }
-  if (!process.env.STUDIO_PASSCODE) return json(503, { error: "Set STUDIO_PASSCODE in Netlify (Site configuration > Environment variables), then redeploy." });
+  if (!String(process.env.STUDIO_PASSCODE || "").trim()) return json(503, { error: "This deploy doesn't have STUDIO_PASSCODE yet. In Netlify, give it a value for Deploy Previews (or all contexts) with Functions scope, then redeploy." });
   if (!authOk(req.headers.get("x-studio-pass"))) return json(401, { error: "Wrong passcode." });
 
   switch (body.action) {

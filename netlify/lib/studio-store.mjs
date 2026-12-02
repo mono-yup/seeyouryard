@@ -11,9 +11,10 @@ export const store = () => getStore({ name: "studio", consistency: "strong" });
 
 export const STEPS = ["plan", ...TIERS];
 
+// Trimmed on both sides: a stray space or newline pasted into Netlify shouldn't lock Jose out.
 export function authOk(pass) {
-  const want = process.env.STUDIO_PASSCODE;
-  return Boolean(want) && typeof pass === "string" && pass.length > 0 && pass === want;
+  const want = String(process.env.STUDIO_PASSCODE || "").trim();
+  return Boolean(want) && typeof pass === "string" && pass.trim().length > 0 && pass.trim() === want;
 }
 
 export async function getJson(key) {

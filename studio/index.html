@@ -221,7 +221,7 @@
   async function api(action, data) {
     const r = await fetch("/api/studio", { method: "POST", headers: { "content-type": "application/json", "x-studio-pass": pass }, body: JSON.stringify(Object.assign({ action }, data || {})) });
     let j = {}; try { j = await r.json(); } catch (e) {}
-    if (r.status === 401) { pass = ""; store.set("studioPass", ""); show("lock"); }
+    if (r.status === 401) { const wasIn = store.get("studioPass"); pass = ""; store.set("studioPass", ""); if (wasIn) show("lock"); }
     if (!r.ok) throw new Error(j.error || "Something went wrong. Try again.");
     return j;
   }
@@ -253,6 +253,7 @@
   // ---------- lock ----------
   $("unlock").onclick = async () => {
     pass = $("pass").value.trim(); $("lockErr").innerHTML = "";
+    if (!pass) { $("lockErr").innerHTML = `<div class="err">Type the passcode first.</div>`; return; }
     try { await api("check"); store.set("studioPass", pass); route(); }
     catch (e) { $("lockErr").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
   };
