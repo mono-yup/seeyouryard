@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Get Your Free Proposal Builder | Sparks Proposal Builder</title>
-<meta name="description" content="Landscapers in Reno and Sparks: get your own Good, Better, Best proposal builder free. Describe the job in one sentence and get line items and price ranges for three options. Your first 5 clients are free.">
+<title>Proposals, Quotes and a Website That Sells | Sparks Digital</title>
+<meta name="description" content="For Reno and Sparks landscapers: Good, Better, Best proposals with yard previews, quotes itemized from your price, online accept and invoices, plus a new website, landing page and Google Business Profile set up for you.">
 <meta name="robots" content="noindex, nofollow">
-<meta property="og:title" content="Stand apart from every other quote. Show them what their yard could be.">
-<meta property="og:description" content="Good, Better and Best proposals from one sentence. Your first 5 clients are free.">
+<meta property="og:title" content="Win the job before the other quotes show up.">
+<meta property="og:description" content="Proposals, quotes, online accept and invoices, plus your website, landing page and Google profile, done for you.">
 <meta property="og:image" content="assets/better.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -77,6 +77,35 @@
   .tier figcaption b{display:block;font-weight:700}
   .note{font-size:.9rem;color:var(--muted);margin:1rem 0 0}
 
+  .flow{display:grid;gap:1.25rem;margin-bottom:2rem}
+  @media(min-width:700px){.flow{grid-template-columns:repeat(2,1fr)}}
+  @media(min-width:1000px){.flow{grid-template-columns:repeat(4,1fr)}}
+  .step{border:3px solid var(--ink);background:#fff;padding:1.1rem}
+  .step i{font-style:normal;display:inline-grid;place-items:center;width:2.2rem;height:2.2rem;background:var(--ink);color:var(--lime);font-weight:800;margin-bottom:.6rem}
+  .step strong{display:block;font-size:1.2rem}
+  .step p{margin:.3rem 0 0;color:var(--muted)}
+  .quote{max-width:34rem;margin:0 auto;border:4px solid var(--ink);background:#fff}
+  .qin{background:var(--lime);padding:.8rem 1rem;border-bottom:4px solid var(--ink)}
+  .qin span{display:block;font-size:.78rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+  .qin b{font-size:1.1rem}
+  .qout{padding:1rem}
+  .qh{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin:0 0 .5rem;font-weight:700}
+  .qh span:last-child{color:var(--orange);font-size:.9rem}
+  .quote table{width:100%;border-collapse:collapse}
+  .quote td{padding:.45rem 0;border-bottom:1px solid var(--line)}
+  .quote td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;padding-left:1rem}
+  .quote .tot td{font-weight:800;border-bottom:0;font-size:1.1rem}
+  .accept{display:block;margin-top:.8rem;background:var(--ink);color:#fff;text-align:center;font-weight:700;padding:.8rem;border-radius:.4rem}
+  .dark{background:var(--ink);color:#fff}
+  .dark h2{color:#fff}
+  .dark .hl{color:var(--ink)}
+  .dark .lede{color:#D6D6D6}
+  .dfy{display:grid;gap:1.25rem}
+  @media(min-width:760px){.dfy{grid-template-columns:repeat(3,1fr)}}
+  .dfy div{border-top:4px solid var(--lime);padding-top:.9rem}
+  .dfy strong{display:block;font-size:1.2rem;margin-bottom:.35rem}
+  .dfy p{margin:0;color:#D6D6D6}
+
   .center{text-align:center;margin-top:2rem}
   .why{display:grid;gap:1.25rem}
   @media(min-width:760px){.why{grid-template-columns:repeat(2,1fr);gap:1.75rem 2.5rem}}
@@ -109,7 +138,7 @@
 <a class="skip" href="#form">Skip to the form</a>
 
 <header class="top">
-  <div class="wrap"><span class="wordmark">Sparks <b>Proposal Builder</b></span></div>
+  <div class="wrap"><span class="wordmark">Sparks <b>Digital</b></span></div>
 </header>
 
 <main>
@@ -117,13 +146,13 @@
     <div class="wrap grid">
       <div>
         <p class="tag">For landscapers in Reno &amp; Sparks</p>
-        <h1>Stand apart from every other quote. <span class="o">Show them what their yard could be.</span></h1>
-        <p class="lede">From one yard photo, get Good, Better and Best with line items, price ranges and a picture of each option on their own yard. Clients see the vision, choose a bigger option, and sign off with fewer changes. <b>Free for your first 5 clients.</b></p>
+        <h1>Win the job before the other quotes show up. <span class="o">We set the whole system up for you.</span></h1>
+        <p class="lede">Proposals with Good, Better and Best and a picture of each option on the client's own yard. Quotes itemized from the price you type. The client accepts online, and you invoice in a tap. <b>Then we build your new website, landing page and Google Business Profile around it.</b></p>
         <ul class="checks">
-          <li>The only quote they get with pictures of their own yard</li>
-          <li>Walk them through the vision in minutes, not a long description</li>
-          <li>Fewer revisions: they approve what they already saw</li>
-          <li>Bigger jobs: they see more than the patch they called about</li>
+          <li>Type your price, get a clean itemized quote</li>
+          <li>Three options with pictures of their own yard</li>
+          <li>Client accepts online, invoice goes out when you're done</li>
+          <li>New website, landing page and Google Business Profile, done for you</li>
         </ul>
 
         <!-- VSL: the owner records a screen video showing the builder. To add it, save it as pros/assets/vsl.mp4
@@ -136,17 +165,46 @@
       </div>
 
       <div class="signup" id="form">
-        <h2>Get my free builder link</h2>
-        <p class="sub">Free for your first 5 clients. Your link shows on the next screen, and we'll get in touch with you to set it up.</p>
-        <!-- GHL: paste the "Landscaper Builder Signup" form ID into data-form-id (see GHL-BUILD.md, section 8).
-             Until then a placeholder box shows. The page's ?utm_ params are passed through to the form. -->
+        <h2>Get my free demo</h2>
+        <p class="sub">See it on one of your real jobs. Your proposal builder link shows on the next screen, and we'll get in touch with you to walk through the full setup.</p>
+        <!-- GHL: "Landscaper Builder Signup" form (tag landscaper-lead, see GHL-BUILD.md, section 8).
+             The page's ?utm_ params are passed through to the form. -->
         <div class="ghl" id="ghl" data-form-id="EtCfayj5i3ewXH6WG6L8"></div>
-        <p class="fine">Free for your first 5 clients. After that, $97 for 20 proposals, one-time, no subscription. We'll get in touch with you to set it up. We never sell your info.</p>
+        <p class="fine">No cost for the demo and no card. We'll get in touch with you to go over it. We never sell your info.</p>
       </div>
     </div>
   </section>
 
   <section class="soft">
+    <div class="wrap">
+      <h2>Everything from first visit to paid. <span class="o">In one system.</span></h2>
+      <div class="flow">
+        <div class="step"><i>1</i><strong>Proposal</strong><p>Good, Better and Best, each with a picture of their own yard. They pick the level, so it's never just yes or no.</p></div>
+        <div class="step"><i>2</i><strong>Quote</strong><p>Type the price you'd charge. AI breaks it into a clean itemized list you can edit line by line.</p></div>
+        <div class="step"><i>3</i><strong>Accept online</strong><p>The client opens it on their phone, picks an option and taps Accept. No printing, no chasing a signature.</p></div>
+        <div class="step"><i>4</i><strong>Invoice</strong><p>When the job's done, the accepted quote turns into an invoice. Same line items, nothing to retype.</p></div>
+      </div>
+
+      <div class="quote" aria-label="Example: a price typed in and the itemized quote it becomes">
+        <div class="qin"><span>You type</span><b>Backyard refresh, Better option: $18,400</b></div>
+        <div class="qout">
+          <p class="qh"><span>Backyard makeover &middot; Better</span><span>Itemized by AI</span></p>
+          <table>
+            <tr><td>Remove old turf and haul away</td><td>$1,650</td></tr>
+            <tr><td>Grade, prep and sod lawn</td><td>$4,900</td></tr>
+            <tr><td>Trees, shrubs and drip zones</td><td>$4,350</td></tr>
+            <tr><td>Paver patio with base</td><td>$6,100</td></tr>
+            <tr><td>Steel edging</td><td>$1,400</td></tr>
+            <tr class="tot"><td>Total</td><td>$18,400</td></tr>
+          </table>
+          <span class="accept">Accept this option</span>
+        </div>
+      </div>
+      <p class="note">Example only, to show the layout. Your quotes use your own prices.</p>
+    </div>
+  </section>
+
+  <section>
     <div class="wrap">
       <h2>They called about an unusable backyard. <span class="o">Show them what it could be.</span></h2>
       <div class="tiers">
@@ -156,7 +214,20 @@
         <div class="tier"><figure><div class="pic"><img src="assets/best.jpg" alt="Best: the same backyard plus a stone fire pit with seat wall, boulders and path lights" width="1200" height="896" loading="lazy"><span>Best</span></div><figcaption><b>Plus a fire pit, boulders and lights</b>The dream version, priced and ready.</figcaption></figure></div>
       </div>
       <p class="note">Same yard, same photo. Good, Better and Best are AI previews made from the Today photo. They're concepts to help the client choose, not finished work.</p>
-      <div class="center"><a class="btn" href="#form">Get my free builder link</a></div>
+      <div class="center"><a class="btn" href="#form">Get my free demo</a></div>
+    </div>
+  </section>
+
+  <section class="dark">
+    <div class="wrap">
+      <h2>Then we put it to work. <span class="hl">Done for you.</span></h2>
+      <p class="lede">Great proposals only matter if people find you. We build the front end of your business around them, so new calls land on a page that sells.</p>
+      <div class="dfy">
+        <div><strong>New website</strong><p>A fast, clean site with your work, your services and your area, built to turn visits into calls.</p></div>
+        <div><strong>Landing page</strong><p>One page for your main job type, like yard makeovers or rock and drought-tolerant yards, ready for ads.</p></div>
+        <div><strong>Google Business Profile</strong><p>Set up or cleaned up: categories, services, photos and the details that help you show up on the map.</p></div>
+      </div>
+      <div class="center"><a class="btn" href="#form">Get my free demo</a></div>
     </div>
   </section>
 
@@ -164,42 +235,41 @@
     <div class="wrap">
       <h2>Why it wins you more work</h2>
       <div class="why">
-        <div><strong>You stand apart</strong><p>Every other landscaper sends a price. You send their own yard, three ways. That's the proposal they remember and the one they call back.</p></div>
-        <div><strong>The vision is easy to explain</strong><p>No more describing a patio with your hands. Sit down with the client, show the pictures, and walk through each option in a few minutes.</p></div>
-        <div><strong>Fewer revisions</strong><p>Clients approve what they already saw, with the line items next to it. Less back and forth, fewer surprises once the crew starts.</p></div>
-        <div><strong>Higher-value jobs</strong><p>Most clients call with one small goal. When they see what the whole yard could be, many choose Better or Best on their own. Upsell without upselling.</p></div>
+        <div><strong>You look like the leader</strong><p>A real website, a strong Google profile and a proposal with their own yard in it. Next to a texted price, you're the obvious pick.</p></div>
+        <div><strong>Faster from visit to yes</strong><p>Type a price, send three options the same day, and let them accept from their phone. Be the first quote they open.</p></div>
+        <div><strong>Bigger jobs</strong><p>When clients see what the whole yard could be, many choose Better or Best on their own. Upsell without upselling.</p></div>
+        <div><strong>Less paperwork</strong><p>Quote, acceptance and invoice share the same line items. Nothing retyped, nothing lost in a text thread.</p></div>
       </div>
-      <div class="center"><a class="btn" href="#form">Get my free builder link</a></div>
     </div>
   </section>
 
   <section class="faq soft">
     <div class="wrap">
       <h2>Questions</h2>
+      <details><summary>What does it cost?</summary><p>$497 to set everything up, then $397 a month for the proposals, quotes, online accept, invoices and keeping your site and Google profile running. The demo is free.</p></details>
+      <details><summary>I already have a website. Do I need a new one?</summary><p>Not always. We look at it with you, and if it's working we build the landing page and Google profile around it.</p></details>
+      <details><summary>Where do the prices come from?</summary><p>From you. You type the price you'd charge, or we load your rates, and you can change any line on any job.</p></details>
+      <details><summary>Do I have to use Jobber?</summary><p>No. If you already use Jobber, we'll talk through how it fits with what you do today.</p></details>
       <details><summary>Won't clients treat the picture as a promise?</summary><p>Each preview is labeled as a concept in the proposal. It shows the idea and the level of each option; your line items say exactly what gets built.</p></details>
-      <details><summary>Is it really free?</summary><p>Yes. Your first 5 client proposals are free, no card needed. After that it's $97 for 20 proposals, a one-time pack you can buy again when you need more.</p></details>
-      <details><summary>Where do the prices come from?</summary><p>Your own rates. We load them with you when we get in touch, and you can change any line on any job.</p></details>
-      <details><summary>Do I have to use Jobber?</summary><p>No. The proposal is a PDF you send with whatever quote you already use. If you use Jobber, it links to your Jobber quote so the client can approve there.</p></details>
-      <details><summary>Are the yard previews real photos?</summary><p>They're AI concepts of the client's own yard, labeled that way in the proposal. The finished job is whatever you quote.</p></details>
     </div>
   </section>
 
   <section class="final">
     <div class="wrap">
-      <h2>Be the landscaper who shows them the vision.</h2>
-      <p>Stand apart, explain it faster, win bigger jobs. Free for your first 5 clients.</p>
-      <a class="btn" href="#form">Get my free builder link</a>
+      <h2>Be the landscaper they find first and pick first.</h2>
+      <p>Proposals, quotes, online accept and invoices, plus your website, landing page and Google profile, set up for you.</p>
+      <a class="btn" href="#form">Get my free demo</a>
     </div>
   </section>
 </main>
 
 <footer>
   <div class="wrap">
-    <p>Sparks Proposal Builder by Sparks Digital Co LLC, Reno &amp; Sparks, NV.</p>
+    <p>Sparks Digital Co LLC, Reno &amp; Sparks, NV.</p>
   </div>
 </footer>
 
-<div class="stick"><a class="btn" href="#form">Get my free builder link</a></div>
+<div class="stick"><a class="btn" href="#form">Get my free demo</a></div>
 
 <script src="https://link.msgsndr.com/js/form_embed.js"></script>
 <script>
@@ -213,7 +283,7 @@
   var f = document.createElement('iframe');
   f.src = 'https://api.leadconnectorhq.com/widget/form/' + id + location.search;
   f.id = 'inline-' + id;
-  f.title = 'Get my free builder link';
+  f.title = 'Get my free demo';
   f.setAttribute('data-layout', "{'id':'INLINE'}");
   f.setAttribute('data-trigger-type', 'alwaysShow');
   f.setAttribute('data-activation-type', 'alwaysActivated');
