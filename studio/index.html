@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#163f22">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Design Studio</title>
+<link rel="icon" href="/assets/favicon.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+  :root { --accent:#2f7d3f; --accent-dark:#1e5a2b; --deep:#163f22; --tint:#e8f2ea; --ink:#1f2a24; --muted:#5f6b63; --line:#d5dfd8; --bg:#f3f6f3; --card:#fff; --warn:#9a5b00; --warn-bg:#fff4e0; --err:#a12a1f; --err-bg:#fdecea; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.45 -apple-system, "Segoe UI", Arial, sans-serif; color:var(--ink); background:var(--bg); -webkit-tap-highlight-color:transparent; }
+  header { position:sticky; top:0; z-index:5; background:var(--deep); color:#fff; padding:calc(10px + env(safe-area-inset-top)) 16px 10px; display:flex; align-items:center; gap:10px; }
+  header h1 { font-size:17px; margin:0; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  header button { background:rgba(255,255,255,.14); color:#fff; border:0; border-radius:8px; padding:7px 11px; font:inherit; font-size:14px; }
+  main { max-width:640px; margin:0 auto; padding:16px 16px calc(40px + env(safe-area-inset-bottom)); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:14px; }
+  h2 { font-size:18px; margin:0 0 10px; }
+  label.f { display:block; font-weight:600; font-size:14px; margin:14px 0 6px; }
+  input[type=text], input[type=password], textarea { width:100%; font:inherit; font-size:16px; padding:11px 12px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); }
+  textarea { min-height:84px; resize:vertical; }
+  .btn { display:block; width:100%; border:0; border-radius:12px; padding:14px; font:inherit; font-weight:700; font-size:17px; background:var(--accent); color:#fff; text-align:center; text-decoration:none; }
+  .btn:disabled { opacity:.5; }
+  .btn.ghost { background:var(--tint); color:var(--accent-dark); }
+  .btn.small { display:inline-block; width:auto; padding:9px 14px; font-size:15px; border-radius:10px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; }
+  .row > .btn { flex:1; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:99px; padding:8px 13px; font:inherit; font-size:15px; }
+  .chip.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .seg { display:flex; background:var(--tint); border-radius:10px; padding:3px; }
+  .seg button { flex:1; border:0; background:none; padding:9px; border-radius:8px; font:inherit; font-weight:600; color:var(--accent-dark); }
+  .seg button.on { background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.12); }
+  .photo-pick { display:flex; align-items:center; justify-content:center; flex-direction:column; gap:6px; min-height:180px; border:2px dashed var(--line); border-radius:14px; background:#fff; color:var(--muted); text-align:center; overflow:hidden; position:relative; }
+  .photo-pick img { width:100%; display:block; }
+  .photo-pick input { position:absolute; inset:0; opacity:0; }
+  .muted { color:var(--muted); font-size:14px; }
+  .err { background:var(--err-bg); color:var(--err); border-radius:10px; padding:10px 12px; font-size:14px; margin-top:10px; }
+  .warn { background:var(--warn-bg); color:var(--warn); border-radius:10px; padding:10px 12px; font-size:14px; }
+  .jobs a { display:flex; gap:12px; align-items:center; padding:10px 0; border-top:1px solid var(--line); color:inherit; text-decoration:none; }
+  .jobs a:first-child { border-top:0; }
+  .jobs img { width:64px; height:48px; object-fit:cover; border-radius:8px; background:var(--tint); flex:none; }
+  .jobs b { display:block; }
+  .tier { padding:0; overflow:hidden; }
+  .tier .head { display:flex; justify-content:space-between; align-items:baseline; padding:12px 14px 8px; gap:8px; }
+  .tier .head h3 { margin:0; font-size:19px; }
+  .tier .range { font-weight:700; color:var(--accent-dark); font-size:15px; text-align:right; }
+  .tier .range small { display:block; font-weight:400; color:var(--muted); font-size:12px; }
+  .pic { position:relative; background:#dfe7e1; aspect-ratio:4/3; display:flex; align-items:center; justify-content:center; }
+  .pic img { width:100%; height:100%; object-fit:cover; display:block; }
+  .pic .state { position:absolute; inset:auto 10px 10px 10px; background:rgba(22,63,34,.88); color:#fff; border-radius:10px; padding:8px 12px; font-size:14px; display:flex; gap:8px; align-items:center; }
+  .spin { width:16px; height:16px; border:2px solid rgba(255,255,255,.4); border-top-color:#fff; border-radius:50%; animation:sp 1s linear infinite; flex:none; }
+  .pic .spin.dark { border-color:rgba(0,0,0,.15); border-top-color:var(--accent); width:28px; height:28px; }
+  @keyframes sp { to { transform:rotate(360deg); } }
+  .tier .body { padding:10px 14px 14px; }
+  .vers { display:flex; gap:6px; align-items:center; margin-bottom:10px; flex-wrap:wrap; }
+  .vers button { border:1px solid var(--line); background:#fff; border-radius:8px; min-width:34px; padding:5px 8px; font:inherit; font-size:14px; }
+  .vers button.on { background:var(--deep); border-color:var(--deep); color:#fff; }
+  details summary { cursor:pointer; color:var(--accent-dark); font-weight:600; font-size:14px; padding:4px 0; }
+  ul.items { margin:6px 0 0; padding-left:18px; font-size:14px; }
+  .note-used { font-size:13px; color:var(--muted); margin:0 0 8px; }
+  .sheet-bg { position:fixed; inset:0; background:rgba(0,0,0,.4); z-index:20; display:none; }
+  .sheet { visibility:hidden; position:fixed; left:0; right:0; bottom:0; z-index:21; background:#fff; border-radius:18px 18px 0 0; padding:16px 16px calc(16px + env(safe-area-inset-bottom)); max-width:640px; margin:0 auto; transform:translateY(105%); transition:transform .2s; max-height:90vh; overflow:auto; }
+  .sheet.open { transform:none; visibility:visible; }
+  .sheet-bg.open { display:block; }
+  .check { display:flex; gap:10px; align-items:flex-start; margin:12px 0; font-size:15px; }
+  .check input { width:20px; height:20px; margin-top:2px; flex:none; }
+  .viewer { position:fixed; inset:0; background:#000; z-index:30; display:none; align-items:center; justify-content:center; }
+  .viewer.open { display:flex; }
+  .viewer img { max-width:100%; max-height:100%; }
+  .viewer button { position:absolute; top:calc(12px + env(safe-area-inset-top)); right:12px; background:rgba(255,255,255,.2); color:#fff; border:0; border-radius:99px; width:40px; height:40px; font-size:22px; }
+  .before { display:flex; gap:12px; align-items:center; }
+  .before img { width:96px; height:72px; object-fit:cover; border-radius:8px; flex:none; }
+  .sample-strip { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin-top:8px; }
+  .sample-strip figure { margin:0; }
+  .sample-strip img { width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:6px; display:block; }
+  .sample-strip figcaption { font-size:12px; color:var(--muted); text-align:center; }
+  .hidden { display:none !important; }
+  .toast { position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:var(--deep); color:#fff; padding:10px 16px; border-radius:99px; font-size:14px; z-index:40; }
+</style>
+</head>
+<body>
+<header>
+  <button id="backBtn" class="hidden" aria-label="Back">‹ Jobs</button>
+  <h1 id="title">Design Studio</h1>
+  <button id="newBtn" class="hidden">+ New</button>
+</header>
+<main>
+
+  <!-- Passcode -->
+  <section id="vLock" class="hidden">
+    <div class="card">
+      <h2>Design Studio</h2>
+      <p class="muted">Private page for See Your Yard Reno. Enter the studio passcode.</p>
+      <input type="password" id="pass" autocomplete="current-password" placeholder="Passcode">
+      <div style="height:12px"></div>
+      <button class="btn" id="unlock">Open</button>
+      <div id="lockErr"></div>
+    </div>
+  </section>
+
+  <!-- Jobs list -->
+  <section id="vHome" class="hidden">
+    <div id="setupWarn"></div>
+    <button class="btn" id="startNew" style="margin-bottom:14px">+ New client design</button>
+    <div class="card">
+      <h2 id="jobsHead">Clients</h2>
+      <input type="search" id="jobQ" placeholder="Search by name" autocomplete="off" style="margin-bottom:8px">
+      <div class="jobs" id="jobs"><p class="muted">Loading…</p></div>
+      <button class="btn ghost hidden" id="moreJobs" style="margin-top:10px">Show more</button>
+    </div>
+    <div class="card">
+      <h2>What you'll get</h2>
+      <p class="muted" style="margin:0">One yard photo in, three designs out: Good, Better and Best, each with an estimated price range. Example (Bob Hickman's backyard):</p>
+      <div class="sample-strip">
+        <figure><img src="sample/today.jpg" alt="Bob Hickman's backyard today"><figcaption>Today</figcaption></figure>
+        <figure><img src="sample/good.jpg" alt="Good design"><figcaption>Good</figcaption></figure>
+        <figure><img src="sample/better.jpg" alt="Better design"><figcaption>Better</figcaption></figure>
+        <figure><img src="sample/best.jpg" alt="Best design"><figcaption>Best</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- New job -->
+  <section id="vNew" class="hidden">
+    <div class="card">
+      <h2>Yard photo</h2>
+      <label class="photo-pick" id="pick">
+        <span id="pickTxt"><b style="font-size:17px;color:var(--ink)">Tap to add the client's photo</b><br>Take one or pick from your photos. Daylight, wide, from the back door or patio works best.</span>
+        <img id="pickImg" class="hidden" alt="Yard photo">
+        <input type="file" id="file" accept="image/*">
+      </label>
+
+      <label class="f" for="client">Client name</label>
+      <input type="text" id="client" placeholder="e.g. Maria Garcia" autocomplete="off">
+
+      <label class="f">Which yard</label>
+      <div class="seg" id="side"><button data-v="back" class="on">Backyard</button><button data-v="front">Front yard</button></div>
+
+      <label class="f">What they want</label>
+      <div class="chips" id="styles"></div>
+
+      <label class="f" for="notes">Notes from the client</label>
+      <textarea id="notes" placeholder="e.g. Kill the lawn, want low water, room for the dog, fire pit someday"></textarea>
+
+      <label class="f" for="budget">Budget they mentioned (optional)</label>
+      <input type="text" id="budget" placeholder="e.g. $10k–15k">
+
+      <div style="height:16px"></div>
+      <button class="btn" id="make">Make 3 designs</button>
+      <p class="muted" style="text-align:center;margin:8px 0 0">Takes about 2 to 4 minutes. You can leave this page and come back.</p>
+      <div id="newErr"></div>
+    </div>
+  </section>
+
+  <!-- Job -->
+  <section id="vJob" class="hidden">
+    <div class="card">
+      <div class="before">
+        <img id="jPhoto" alt="Yard today">
+        <div>
+          <b id="jTitle"></b>
+          <div class="muted" id="jSub"></div>
+        </div>
+      </div>
+      <div id="planState"></div>
+    </div>
+    <div id="tiers"></div>
+    <div class="card" id="shareCard">
+      <h2>Send to the client</h2>
+      <p class="muted" style="margin-top:0">One link with all three designs and the estimated ranges.</p>
+      <div class="row">
+        <button class="btn small" id="copyLink">Copy client link</button>
+        <a class="btn small ghost" id="openLink" target="_blank" rel="noopener">Preview it</a>
+        <button class="btn small ghost" id="saveImgs">Save pictures</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Change the plan</h2>
+      <p class="muted" style="margin-top:0">Changes what's in each option and its price, then redraws all three. Use Retry on a picture for picture-only fixes.</p>
+      <textarea id="changeTxt" placeholder="e.g. No lawn at all, use rock and DG. Move the fire pit to Better."></textarea>
+      <div style="height:10px"></div>
+      <button class="btn ghost" id="changeBtn">Update plan and redraw</button>
+    </div>
+    <p class="muted" style="text-align:center">Estimates, not quotes. Ranges are typical Reno/Sparks prices from the AI; the landscaper gives the real price.</p>
+  </section>
+</main>
+
+<!-- Retry sheet -->
+<div class="sheet-bg" id="sheetBg"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <h2 id="sheetTitle">Retry</h2>
+  <label class="f" for="noteTxt" style="margin-top:0">Special instructions (optional)</label>
+  <textarea id="noteTxt" placeholder="e.g. More boulders, no lawn, keep the tree on the left"></textarea>
+  <div class="chips" id="quick" style="margin-top:10px"></div>
+  <label class="check" id="cascadeRow"><input type="checkbox" id="cascade"><span id="cascadeTxt">Also redo the options after this one so they match</span></label>
+  <div class="row" style="margin-top:12px">
+    <button class="btn ghost" id="sheetCancel">Cancel</button>
+    <button class="btn" id="sheetGo">Retry</button>
+  </div>
+</div>
+
+<div class="viewer" id="viewer"><img id="viewerImg" alt=""><button id="viewerClose" aria-label="Close">×</button></div>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const TIERS = ["good", "better", "best"];
+  const LABEL = { good: "Good", better: "Better", best: "Best" };
+  const STYLES = ["Low maintenance", "Green lawn", "No lawn / rock", "Dog friendly", "Kids play space", "Parties / BBQ", "Fire pit", "Shade trees", "Privacy", "Water-wise"];
+  const QUICK = ["More boulders", "No lawn", "Add shade trees", "Less rock, more plants", "Keep it simpler", "Don't change the house", "Keep the existing trees"];
+  const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+  let pass = store.get("studioPass") || "";
+  let job = null, pollTimer = null, kickedAt = 0, sheetTier = null, photoData = null, photoSize = null;
+  const money = (n) => "$" + Math.round(n).toLocaleString("en-US");
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+  function toast(msg) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2200); }
+
+  async function api(action, data) {
+    const r = await fetch("/api/studio", { method: "POST", headers: { "content-type": "application/json", "x-studio-pass": pass }, body: JSON.stringify(Object.assign({ action }, data || {})) });
+    let j = {}; try { j = await r.json(); } catch (e) {}
+    if (r.status === 401) { const wasIn = store.get("studioPass"); pass = ""; store.set("studioPass", ""); if (wasIn) show("lock"); }
+    if (!r.ok) throw new Error(j.error || "Something went wrong. Try again.");
+    return j;
+  }
+  async function work(data) {
+    const r = await fetch("/.netlify/functions/studio-work-background", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(Object.assign({ pass }, data)) });
+    if (!r.ok && r.status !== 202) throw new Error("Couldn't start the designer (" + r.status + "). Try again.");
+    kickedAt = Date.now(); // the worker marks its steps a moment later, so keep checking until it does
+  }
+
+  // ---------- views ----------
+  function show(v) {
+    ["lock", "home", "new", "job"].forEach((x) => $("v" + x[0].toUpperCase() + x.slice(1)).classList.toggle("hidden", x !== v));
+    $("backBtn").classList.toggle("hidden", v === "home" || v === "lock");
+    $("newBtn").classList.toggle("hidden", v !== "job");
+    if (v !== "job") { $("title").textContent = v === "new" ? "New design" : "Design Studio"; stopPoll(); }
+    window.scrollTo(0, 0);
+  }
+  function route() {
+    if (!pass) return show("lock");
+    const h = location.hash.slice(1);
+    if (h === "new") { show("new"); return; }
+    if (h.startsWith("job=")) { openJob(h.slice(4)); return; }
+    show("home"); loadJobs();
+  }
+  window.addEventListener("hashchange", route);
+  $("backBtn").onclick = () => { location.hash = ""; };
+  $("newBtn").onclick = $("startNew").onclick = () => { location.hash = "new"; };
+
+  // ---------- lock ----------
+  $("unlock").onclick = async () => {
+    pass = $("pass").value.trim(); $("lockErr").innerHTML = "";
+    if (!pass) { $("lockErr").innerHTML = `<div class="err">Type the passcode first.</div>`; return; }
+    try { await api("check"); store.set("studioPass", pass); route(); }
+    catch (e) { $("lockErr").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+  };
+  $("pass").addEventListener("keydown", (e) => { if (e.key === "Enter") $("unlock").click(); });
+
+  // ---------- home ----------
+  async function loadJobs() {
+    try {
+      const chk = await api("check");
+      const miss = [!chk.gemini && "GEMINI_API_KEY", !chk.claude && "ANTHROPIC_API_KEY"].filter(Boolean);
+      $("setupWarn").innerHTML = miss.length ? `<div class="warn" style="margin-bottom:14px">Add ${miss.join(" and ")} to this site in Netlify (Site configuration → Environment variables), then redeploy. Designs won't work until then.</div>` : "";
+      await listJobs(false);
+    } catch (e) { $("jobs").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+  }
+  let shown = 0, qTimer = null;
+  const jobRow = (j) => `<a href="#job=${j.id}"><img src="${j.thumb}" alt="" loading="lazy"><span><b>${esc(j.client)}</b><span class="muted">${esc(j.title || "Plan in progress")} · ${new Date(j.created).toLocaleDateString()}</span></span></a>`;
+  async function listJobs(more) {
+    const q = $("jobQ").value.trim();
+    if (!more) shown = 0;
+    const { jobs, total, all } = await api("list", { q, offset: shown });
+    const html = jobs.map(jobRow).join("");
+    if (more) $("jobs").insertAdjacentHTML("beforeend", html);
+    else $("jobs").innerHTML = html || `<p class="muted" style="margin:0">${q ? "No client matches that." : "No designs yet. Tap “New client design”."}</p>`;
+    shown += jobs.length;
+    $("jobsHead").textContent = all ? `Clients (${all})` : "Clients";
+    $("moreJobs").classList.toggle("hidden", shown >= total);
+  }
+  $("moreJobs").onclick = () => listJobs(true).catch((e) => toast(e.message));
+  $("jobQ").oninput = () => { clearTimeout(qTimer); qTimer = setTimeout(() => listJobs(false).catch((e) => toast(e.message)), 300); };
+
+  // ---------- new job ----------
+  $("styles").innerHTML = STYLES.map((s) => `<button type="button" class="chip">${esc(s)}</button>`).join("");
+  $("styles").onclick = (e) => { if (e.target.classList.contains("chip")) e.target.classList.toggle("on"); };
+  $("side").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; [...$("side").children].forEach((x) => x.classList.toggle("on", x === b)); };
+
+  async function shrink(file) {
+    let src;
+    try { src = await createImageBitmap(file, { imageOrientation: "from-image" }); }
+    catch (e) {
+      src = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("Couldn't read that photo. Try a different one.")); i.src = URL.createObjectURL(file); });
+    }
+    const w0 = src.width, h0 = src.height, s = Math.min(1, 1600 / Math.max(w0, h0));
+    const c = document.createElement("canvas"); c.width = Math.round(w0 * s); c.height = Math.round(h0 * s);
+    c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
+    return { data: c.toDataURL("image/jpeg", 0.86), w: c.width, h: c.height };
+  }
+  $("file").onchange = async () => {
+    const f = $("file").files[0]; if (!f) return;
+    $("newErr").innerHTML = "";
+    try {
+      const r = await shrink(f); photoData = r.data; photoSize = r;
+      $("pickImg").src = r.data; $("pickImg").classList.remove("hidden"); $("pickTxt").classList.add("hidden");
+    } catch (e) { $("newErr").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+  };
+  $("make").onclick = async () => {
+    $("newErr").innerHTML = "";
+    if (!photoData) { $("newErr").innerHTML = `<div class="err">Add the yard photo first.</div>`; return; }
+    const styles = [...$("styles").querySelectorAll(".chip.on")].map((b) => b.textContent);
+    const notes = $("notes").value.trim();
+    if (!styles.length && notes.length < 3) { $("newErr").innerHTML = `<div class="err">Pick what they want or add a note, so the designs fit them.</div>`; return; }
+    $("make").disabled = true; $("make").textContent = "Starting…";
+    try {
+      const { id } = await api("create", { photo: photoData, w: photoSize.w, h: photoSize.h, client: $("client").value, side: $("side").querySelector(".on").dataset.v, styles, notes, budget: $("budget").value });
+      await work({ id, plan: "build", tiers: TIERS });
+      photoData = null; $("file").value = ""; $("pickImg").classList.add("hidden"); $("pickTxt").classList.remove("hidden");
+      ["client", "notes", "budget"].forEach((k) => ($(k).value = "")); $("styles").querySelectorAll(".on").forEach((b) => b.classList.remove("on"));
+      location.hash = "job=" + id;
+    } catch (e) { $("newErr").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+    $("make").disabled = false; $("make").textContent = "Make 3 designs";
+  };
+
+  // ---------- job ----------
+  const busy = (s) => s && (s.state === "queued" || s.state === "working");
+  const stale = (s) => busy(s) && s.at && Date.now() - new Date(s.at).getTime() > 7 * 60 * 1000;
+  function stopPoll() { clearTimeout(pollTimer); pollTimer = null; }
+
+  async function openJob(id) {
+    show("job"); $("title").textContent = "Loading…";
+    if (!job || job.id !== id) { $("tiers").innerHTML = ""; $("planState").innerHTML = ""; }
+    await refresh(id);
+  }
+  async function refresh(id) {
+    stopPoll();
+    try { job = (await api("get", { id })).job; }
+    catch (e) { $("tiers").innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
+    if (location.hash !== "#job=" + id) return;
+    render();
+    const anyBusy = ["plan", ...TIERS].some((k) => busy(job.status[k]) && !stale(job.status[k]));
+    if (anyBusy || Date.now() - kickedAt < 20000) pollTimer = setTimeout(() => refresh(id), 4000);
+  }
+
+  function render() {
+    const st = job.status, plan = job.plan;
+    $("title").textContent = job.client;
+    $("jPhoto").src = job.photo;
+    $("jTitle").textContent = plan ? plan.title || job.client : job.client;
+    $("jSub").textContent = (job.side === "front" ? "Front yard" : "Backyard") + (job.styles.length ? " · " + job.styles.join(", ") : "");
+    let ps = "";
+    if (busy(st.plan)) ps = `<div class="warn" style="margin-top:12px;display:flex;gap:8px;align-items:center"><span class="spin" style="border-color:rgba(154,91,0,.25);border-top-color:var(--warn)"></span>Writing the plan and prices…</div>`;
+    else if (st.plan.state === "error") ps = `<div class="err">${esc(st.plan.error)} <button class="btn small" data-act="replan" style="margin-top:8px">Try again</button></div>`;
+    else if (plan && plan.assumptions && plan.assumptions.length) ps = `<details style="margin-top:10px"><summary>What the AI assumed</summary><ul class="items">${plan.assumptions.map((a) => `<li>${esc(a)}</li>`).join("")}</ul></details>`;
+    $("planState").innerHTML = ps;
+
+    $("tiers").innerHTML = TIERS.map((t) => {
+      const s = st[t], img = job.images[t], r = job.ranges && job.ranges[t];
+      const items = plan ? (plan.tiers[t] || []) : [];
+      let state = "";
+      if (stale(s)) state = `<div class="state">This one seems stuck. Tap Retry.</div>`;
+      else if (s.state === "working") state = `<div class="state"><span class="spin"></span>Drawing ${LABEL[t]}… about a minute</div>`;
+      else if (s.state === "queued") state = `<div class="state"><span class="spin"></span>Waiting its turn…</div>`;
+      const vers = (s.versions || []);
+      return `<div class="card tier">
+        <div class="head"><h3>${LABEL[t]}</h3>${r ? `<div class="range">${money(r[0])}–${money(r[1])}<small>estimated range</small></div>` : ""}</div>
+        <div class="pic">${img ? `<img src="${img}" alt="${LABEL[t]} design" data-view="${img}">` : (busy(s) ? "" : `<span class="muted">No picture yet</span>`)}${state}</div>
+        <div class="body">
+          ${s.state === "error" ? `<div class="err" style="margin:0 0 10px">${esc(s.error)}</div>` : ""}
+          ${vers.length > 1 ? `<div class="vers"><span class="muted">Versions:</span>${vers.map((v) => `<button data-act="pick" data-tier="${t}" data-v="${v.v}" class="${v.key === s.current ? "on" : ""}">${v.v}</button>`).join("")}</div>` : ""}
+          ${(() => { const cur = vers.find((v) => v.key === s.current); return cur && cur.note ? `<p class="note-used">Your note: “${esc(cur.note)}”</p>` : ""; })()}
+          ${plan && plan.pitch && plan.pitch[t] ? `<p style="margin:0 0 6px;font-size:15px">${esc(plan.pitch[t])}</p>` : ""}
+          ${items.length ? `<details><summary>${t === "good" ? "What's included" : "What it adds"} (${items.length})</summary><ul class="items">${items.map((l) => `<li>${esc(l.name)}${l.qty > 1 ? ` · ${l.qty} ${esc(l.unit)}` : ""}</li>`).join("")}</ul></details>` : ""}
+          <div style="height:10px"></div>
+          <button class="btn ghost" data-act="retry" data-tier="${t}" ${(busy(s) && !stale(s)) || !plan ? "disabled" : ""}>Retry ${LABEL[t]}</button>
+        </div>
+      </div>`;
+    }).join("");
+
+    const ready = TIERS.every((t) => job.images[t]);
+    $("shareCard").classList.toggle("hidden", !ready);
+    $("openLink").href = "/design/?id=" + job.id;
+    $("changeBtn").disabled = !plan || ["plan", ...TIERS].some((k) => busy(job.status[k]) && !stale(job.status[k]));
+  }
+
+  document.addEventListener("click", async (e) => {
+    const v = e.target.closest("[data-view]");
+    if (v) { $("viewerImg").src = v.dataset.view; $("viewer").classList.add("open"); return; }
+    const b = e.target.closest("[data-act]"); if (!b || !job) return;
+    const act = b.dataset.act;
+    try {
+      if (act === "retry") openSheet(b.dataset.tier);
+      if (act === "pick") { await api("pick", { id: job.id, tier: b.dataset.tier, v: Number(b.dataset.v) }); refresh(job.id); }
+      if (act === "replan") { await work({ id: job.id, plan: "build", tiers: TIERS }); setTimeout(() => refresh(job.id), 1200); }
+    } catch (err) { toast(err.message); }
+  });
+  $("viewerClose").onclick = $("viewer").onclick = (e) => { if (e.target !== $("viewerImg")) $("viewer").classList.remove("open"); };
+
+  // ---------- retry sheet ----------
+  $("quick").innerHTML = QUICK.map((q) => `<button type="button" class="chip">${esc(q)}</button>`).join("");
+  $("quick").onclick = (e) => {
+    if (!e.target.classList.contains("chip")) return;
+    const t = $("noteTxt"); t.value = (t.value.trim() ? t.value.trim().replace(/[.,]?$/, ". ") : "") + e.target.textContent + ".";
+  };
+  function openSheet(tier) {
+    sheetTier = tier;
+    $("sheetTitle").textContent = "Retry " + LABEL[tier];
+    $("noteTxt").value = "";
+    const after = TIERS.slice(TIERS.indexOf(tier) + 1);
+    $("cascadeRow").classList.toggle("hidden", !after.length);
+    $("cascade").checked = false;
+    $("cascadeTxt").textContent = `Also redo ${after.map((t) => LABEL[t]).join(" and ")} so ${after.length > 1 ? "they build" : "it builds"} on the new ${LABEL[tier]}`;
+    $("sheet").classList.add("open"); $("sheetBg").classList.add("open");
+    setTimeout(() => $("noteTxt").focus(), 250);
+  }
+  function closeSheet() { $("sheet").classList.remove("open"); $("sheetBg").classList.remove("open"); }
+  $("sheetCancel").onclick = $("sheetBg").onclick = closeSheet;
+  $("sheetGo").onclick = async () => {
+    const tier = sheetTier;
+    const tiers = $("cascade").checked ? TIERS.slice(TIERS.indexOf(tier)) : [tier];
+    closeSheet();
+    try { await work({ id: job.id, tiers, note: $("noteTxt").value.trim() }); toast("Redrawing " + LABEL[tier] + "…"); setTimeout(() => refresh(job.id), 1200); }
+    catch (e) { toast(e.message); }
+  };
+
+  // ---------- change plan ----------
+  $("changeBtn").onclick = async () => {
+    const req = $("changeTxt").value.trim();
+    if (req.length < 3) { toast("Type what to change first."); return; }
+    $("changeBtn").disabled = true;
+    try { await work({ id: job.id, plan: "change", request: req, tiers: TIERS }); $("changeTxt").value = ""; toast("Updating the plan…"); setTimeout(() => refresh(job.id), 1200); }
+    catch (e) { toast(e.message); $("changeBtn").disabled = false; }
+  };
+
+  // ---------- share ----------
+  const link = () => location.origin + "/design/?id=" + job.id;
+  $("copyLink").onclick = async () => {
+    try { await navigator.clipboard.writeText(link()); toast("Link copied. Paste it in your text to " + job.client.split(" ")[0] + "."); }
+    catch (e) { prompt("Copy this link:", link()); }
+  };
+  $("saveImgs").onclick = async () => {
+    try {
+      const files = await Promise.all(TIERS.map(async (t) => {
+        const blob = await (await fetch(job.images[t])).blob();
+        const ext = blob.type.includes("png") ? "png" : "jpg";
+        return new File([blob], `${job.client.replace(/[^a-z0-9]+/gi, "-")}-${t}.${ext}`, { type: blob.type });
+      }));
+      if (navigator.canShare && navigator.canShare({ files })) await navigator.share({ files, title: job.client + " yard designs" });
+      else files.forEach((f) => { const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); });
+    } catch (e) { if (e.name !== "AbortError") toast("Couldn't save the pictures. Long-press each one instead."); }
+  };
+
+  route();
+})();
+</script>
+</body>
+</html>

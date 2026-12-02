@@ -1,0 +1,122 @@
+// Picture prompts for the phone design studio (/studio/).
+// Ported from proposal-builder/make_previews.py so phone designs follow the same rules:
+// Good is drawn from the yard photo, Better from the Good picture, Best from the Better picture,
+// each adding only its own items. Jose's "special instructions" on a retry are added on top.
+
+export const TIERS = ["good", "better", "best"];
+export const LABEL = { good: "Good", better: "Better", best: "Best" };
+
+// Where things go when the item doesn't say (same defaults as catalog.js).
+const DEFAULT_WHERE = {
+  paver_patio: "attached to the existing patio nearest the camera (or to the house if there is none), same pavers, keeping the lawn one open shape",
+  paver_path: "connecting the patio to the feature it leads to",
+  flagstone_path: "from the patio edge to a seating area or gate",
+  retaining_wall: "along the back bed, in front of the fence",
+  fire_pit: "on the outer edge of the patio, seat wall facing the yard",
+  pergola: "over part of the patio, on the side nearest the house",
+  grill_counter: "on the patio, under the pergola if there is one",
+  water_feature: "in a planting bed where it can be seen from the patio, never in the middle of the lawn",
+  boulders: "in the planting beds, in small groups",
+  dry_creek: "through a side planting bed",
+  lights: "along the patio edge and paths",
+  trees: "in the planting beds along the fence, spaced out",
+};
+const PAVING = new Set(["paver_patio", "paver_path", "flagstone_path", "dg"]);
+
+function footprint(sqft) {
+  const short = Math.max(4, Math.round(Math.sqrt(sqft / 2)));
+  return `${short} x ${Math.round(sqft / short)} feet`;
+}
+
+export function describe(line) {
+  const look = line.look, qty = Number(line.qty) || 0, unit = line.unit || "";
+  if (!look) return null;
+  let text = look;
+  if ((unit === "sq ft" || unit === "face sq ft") && qty >= 20) {
+    text += `, about ${qty} square feet` + (PAVING.has(line.id) ? ` (roughly ${footprint(qty)})` : "");
+  } else if (unit === "ft" && qty >= 10) text += `, about ${qty} linear feet`;
+  else if (unit === "each" && qty > 1) text += `, ${qty} of them`;
+  const where = line.where || DEFAULT_WHERE[line.id];
+  if (where) text += `. Placed: ${where}`;
+  return text;
+}
+
+export const bullets = (lines) => (lines || []).map(describe).filter(Boolean);
+const hasPlaced = (lines) => (lines || []).some((l) => l.look && DEFAULT_WHERE[l.id]);
+
+const LAYOUT_RULES =
+  "Placement rules: put each item where its 'Placed' note says. New paving attaches to the existing patio or " +
+  "the house and uses simple straight or gently curved edges, sized close to the numbers given. Paving never " +
+  "floats on its own in the lawn and never runs edge to edge across the yard. The lawn stays one open, usable " +
+  "shape with no thin leftover strips. Features sit on or beside the patio, or in planting beds, never in the " +
+  "middle of the lawn.\n\n";
+
+function special(note) {
+  const n = String(note || "").trim().slice(0, 600);
+  return n
+    ? `\n\nSPECIAL INSTRUCTIONS from the designer for this picture (follow these exactly; where they conflict with the list above, these win):\n${n}`
+    : "";
+}
+
+export function generationPrompt({ side, tiers, tier, note }) {
+  const yard = side === "front" ? "front yard" : "backyard";
+  const lines = tiers[tier] || [];
+  const list = bullets(lines);
+  const items = list.length ? list.map((b) => `- ${b}`).join("\n") : "- (no new visible items; only follow the special instructions below)";
+  const layout = hasPlaced(lines) ? LAYOUT_RULES : "";
+  if (tier === "good") {
+    const removal = lines.some((l) => l.id === "remove_grade")
+      ? "The existing lawn, artificial turf or bare dirt in the work area is removed and replaced by the items above.\n\n"
+      : "";
+    return (
+      `IMAGE 1 is a real photo of a residential ${yard} in Reno/Sparks, Nevada (semi-arid high desert).\n\n` +
+      `Generate a hyper-realistic photograph of the SAME ${yard} after this landscaping work is installed:\n${items}\n\n` +
+      removal + layout +
+      "Keep the house walls, roofline, windows, doors, fence, existing trees, existing concrete and pavers, and the camera angle " +
+      "and framing exactly as in IMAGE 1. Same daylight and season. Fit the work to the yard's real size. " +
+      "Planting beds and any soil left uncovered are raked clean, with no weeds or dry grass.\n\n" +
+      "Add nothing that is not on the list: no patio, fire pit, pergola, fountain, lights, furniture or other " +
+      "features unless listed. This picture shows a priced option, so anything extra is a critical error." +
+      special(note)
+    );
+  }
+  const prev = LABEL[TIERS[TIERS.indexOf(tier) - 1]];
+  return (
+    `IMAGE 1 is an approved design picture of a ${yard} (the ${prev} option). IMAGE 2 is the original photo of ` +
+    "the same yard, for reference only.\n\n" +
+    "Generate a hyper-realistic photograph that keeps EVERYTHING in IMAGE 1 exactly as it is (same camera angle " +
+    "and framing, same house, same fence, same lawn or turf shape, same borders, same plants, same materials) and " +
+    `adds ONLY these items, fitted into the existing yard:\n${items}\n\n` +
+    layout +
+    "Do not remove, move, resize or restyle anything already in IMAGE 1, and add nothing else. If you find yourself " +
+    "redesigning the yard instead of adding to it, you have made a critical error." +
+    special(note)
+  );
+}
+
+const RATIOS = ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9"];
+export function nearestRatio(w, h) {
+  const r = w / h;
+  return RATIOS.reduce((best, x) => {
+    const [a, b] = x.split(":").map(Number);
+    const [c, d] = best.split(":").map(Number);
+    return Math.abs(a / b - r) < Math.abs(c / d - r) ? x : best;
+  }, "4:3");
+}
+
+// Estimate range per option, cumulative (Better includes Good, Best includes both), rounded to $100.
+export function ranges(tiers) {
+  const sum = (lines) => (lines || []).reduce((acc, l) => {
+    const p = Number(l.price) || 0;
+    const [lo, hi] = Array.isArray(l.range) ? l.range : [p * 0.85, p * 1.15];
+    return [acc[0] + lo, acc[1] + hi];
+  }, [0, 0]);
+  const out = {};
+  let run = [0, 0];
+  for (const t of TIERS) {
+    const s = sum(tiers[t]);
+    run = [run[0] + s[0], run[1] + s[1]];
+    out[t] = [Math.floor(run[0] / 100) * 100, Math.ceil(run[1] / 100) * 100];
+  }
+  return out;
+}

@@ -1,0 +1,151 @@
+// Background worker for the phone design studio (runs up to 15 minutes; the page polls /api/studio for progress).
+// POST /.netlify/functions/studio-work-background
+//   { pass, id, plan: "build" | "change" | undefined, request, tiers: ["good","better","best"], note }
+// 1. Plan: Claude turns the client's wishes into Good / Better / Best line items with typical price ranges
+//    (same prompt and model as /api/quote and the builder).
+// 2. Pictures: Gemini draws each option, chained like make_previews.py: Good from the yard photo,
+//    Better from the current Good picture, Best from the current Better picture.
+//    "note" (Jose's special instructions) applies to the first picture in the list; the ones after it build on that.
+// Needs in Netlify: ANTHROPIC_API_KEY, GEMINI_API_KEY, STUDIO_PASSCODE.
+import Anthropic from "@anthropic-ai/sdk";
+import { z } from "zod";
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import CATALOG from "../../builder/catalog.js";
+import AIQUOTE from "../../builder/ai-quote.js";
+import { store, getJson, setJson, patchStatus, authOk, validId } from "../lib/studio-store.mjs";
+import { TIERS, LABEL, generationPrompt, nearestRatio } from "../lib/studio-prompts.mjs";
+
+const PLAN_MODEL = "claude-opus-5-5";
+const IMAGE_MODEL = process.env.GEMINI_IMAGE_MODEL || "gemini-3-pro-image-preview";
+const AREA = "Reno / Sparks, Nevada";
+
+const Item = z.object({ id: z.string().nullable(), name: z.string(), qty: z.number(), unit: z.string(), unit_price: z.number(), low: z.number(), high: z.number(), look: z.string().nullable() });
+const Tier = z.object({ pitch: z.string(), items: z.array(Item) });
+const Quote = z.object({ title: z.string(), area_sqft: z.number().nullable(), assumptions: z.array(z.string()), tiers: z.object({ good: Tier, better: Tier, best: Tier }) });
+
+const RATES = Object.fromEntries(CATALOG.items.map((i) => [i.id, i.rate]));
+
+function describeJob(meta) {
+  const parts = [`${meta.side === "front" ? "Front" : "Back"} yard, homeowner in Reno/Sparks.`];
+  if (meta.styles && meta.styles.length) parts.push(`They want: ${meta.styles.join(", ")}.`);
+  if (meta.budget) parts.push(`Budget they mentioned: ${meta.budget}.`);
+  if (meta.notes) parts.push(`Notes: ${meta.notes}`);
+  return parts.join(" ");
+}
+
+async function makePlan(meta, request) {
+  const client = new Anthropic();
+  const prompt = request && meta.plan
+    ? AIQUOTE.editPrompt({ request, current: meta.plan.tiers, catalog: CATALOG, rates: RATES, area: AREA })
+    : AIQUOTE.buildPrompt({ description: describeJob(meta), catalog: CATALOG, rates: RATES, area: AREA });
+  const res = await client.messages.parse({
+    model: PLAN_MODEL,
+    max_tokens: 16000,
+    output_config: { effort: "low", format: zodOutputFormat(Quote) },
+    messages: [{ role: "user", content: prompt }],
+  });
+  if (!res.parsed_output) throw new Error("The AI couldn't build a plan from those notes. Add a little more detail and try again.");
+  return AIQUOTE.toTiers(res.parsed_output, CATALOG, RATES);
+}
+
+async function blobBase64(key) {
+  const res = await store().getWithMetadata(key, { type: "arrayBuffer" });
+  if (!res || !res.data) return null;
+  return { data: Buffer.from(res.data).toString("base64"), mimeType: (res.metadata && res.metadata.type) || "image/jpeg" };
+}
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function draw(prompt, images, aspectRatio) {
+  const key = String(process.env.GEMINI_API_KEY || "").trim(); // a pasted newline makes Google call the key invalid
+  if (!key) throw new Error("GEMINI_API_KEY isn't set on this Netlify site. Add it in Site configuration > Environment variables, then redeploy.");
+  const body = JSON.stringify({
+    contents: [{ parts: [{ text: prompt }, ...images.map((i) => ({ inlineData: i }))] }],
+    generationConfig: { responseModalities: ["TEXT", "IMAGE"], imageConfig: { aspectRatio } },
+  });
+  let last = "No picture came back.";
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${IMAGE_MODEL}:generateContent`, {
+      method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": key }, body,
+    });
+    const out = await res.json().catch(() => ({}));
+    if (res.ok) {
+      const parts = (out.candidates && out.candidates[0] && out.candidates[0].content && out.candidates[0].content.parts) || [];
+      const img = parts.find((p) => p.inlineData && p.inlineData.data);
+      if (img) return img.inlineData;
+      last = "Google didn't send a picture back. Try again, maybe with simpler instructions.";
+    } else if (res.status === 401 || res.status === 403 || /API key|API_KEY/i.test(JSON.stringify(out))) {
+      const why = (out.error && out.error.message) || `error ${res.status}`;
+      throw new Error(`Google refused the Gemini key (${why.slice(0, 160)}). Paste a fresh key from aistudio.google.com/apikey into GEMINI_API_KEY in Netlify.`);
+    } else if (res.status === 402 || /billing|prepayment/i.test(JSON.stringify(out))) {
+      throw new Error("Gemini credits ran out. Add credits in Google AI Studio (Billing), then retry.");
+    } else if (res.status === 429 || res.status >= 500) {
+      last = "Google is busy right now. Try again in a minute.";
+    } else {
+      throw new Error(`Google said: ${(out.error && out.error.message) || res.status}`.slice(0, 200));
+    }
+    await wait(4000 * attempt);
+  }
+  throw new Error(last);
+}
+
+export default async (req) => {
+  let body;
+  try { body = await req.json(); } catch { return; }
+  if (!authOk(body.pass) || !validId(body.id)) return;
+  const id = body.id;
+  const metaKey = `meta/${id}`;
+  let meta = await getJson(metaKey);
+  if (!meta) return;
+
+  let tiers = (Array.isArray(body.tiers) ? body.tiers : []).filter((t) => TIERS.includes(t));
+  const needPlan = body.plan === "build" || body.plan === "change" || !meta.plan;
+  if (body.plan === "change") tiers = [...TIERS]; // new items mean new pictures
+  tiers = TIERS.filter((t) => tiers.includes(t)); // always in Good -> Better -> Best order
+
+  for (const t of tiers) await patchStatus(id, t, { state: "queued", error: null });
+
+  if (needPlan) {
+    await patchStatus(id, "plan", { state: "working", error: null });
+    try {
+      meta.plan = await makePlan(meta, body.plan === "change" ? String(body.request || "").slice(0, 1000) : "");
+      if (body.plan === "change") meta.planChanges = [...(meta.planChanges || []), String(body.request || "").slice(0, 200)];
+      await setJson(metaKey, meta);
+      await patchStatus(id, "plan", { state: "done" });
+    } catch (e) {
+      const msg = e instanceof Anthropic.APIError ? "The AI service had a problem writing the plan. Try again." : e.message;
+      await patchStatus(id, "plan", { state: "error", error: msg });
+      for (const t of tiers) await patchStatus(id, t, { state: "error", error: "Plan failed, so no picture." });
+      return;
+    }
+  }
+
+  const photo = await blobBase64(`photo/${id}`);
+  const aspect = nearestRatio(meta.photoW, meta.photoH);
+  for (let i = 0; i < tiers.length; i++) {
+    const tier = tiers[i];
+    const note = i === 0 ? String(body.note || "").slice(0, 600) : "";
+    await patchStatus(id, tier, { state: "working", error: null, note });
+    try {
+      let images = [photo];
+      if (tier !== "good") {
+        const prevTier = TIERS[TIERS.indexOf(tier) - 1];
+        const prev = await getJson(`status/${id}/${prevTier}`);
+        if (!prev || !prev.current) throw new Error(`Make the ${LABEL[prevTier]} picture first.`);
+        images = [await blobBase64(`img/${prev.current}`), photo];
+      }
+      const prompt = generationPrompt({ side: meta.side, tiers: meta.plan.tiers, tier, note });
+      const img = await draw(prompt, images, aspect);
+      const cur = (await getJson(`status/${id}/${tier}`)) || { versions: [] };
+      const v = (cur.versions || []).reduce((m, x) => Math.max(m, x.v), 0) + 1;
+      const key = `${id}/${tier}-${v}`;
+      await store().set(`img/${key}`, Buffer.from(img.data, "base64"), { metadata: { type: img.mimeType || "image/png" } });
+      await patchStatus(id, tier, { state: "done", current: key, versions: [...(cur.versions || []), { v, key, note, at: new Date().toISOString() }] });
+    } catch (e) {
+      await patchStatus(id, tier, { state: "error", error: e.message || "Something went wrong." });
+      // Later pictures build on this one, so stop here.
+      for (const t of tiers.slice(i + 1)) await patchStatus(id, t, { state: "error", error: `Waiting on ${LABEL[tier]}. Retry it first.` });
+      return;
+    }
+  }
+};
