@@ -1,0 +1,45 @@
+// Shared storage helpers for the phone design studio (/studio/ and the client page /design/).
+// Everything lives in the Netlify Blobs store "studio":
+//   meta/<id>           job: client, side, notes, plan (line items), photo size
+//   photo/<id>          the yard photo (JPEG)
+//   img/<id>/<tier>-<v> each generated picture, every version kept
+//   status/<id>/<step>  progress of "plan", "good", "better", "best"
+import { getStore } from "@netlify/blobs";
+import { TIERS } from "./studio-prompts.mjs";
+
+export const store = () => getStore({ name: "studio", consistency: "strong" });
+
+export const STEPS = ["plan", ...TIERS];
+
+export function authOk(pass) {
+  const want = process.env.STUDIO_PASSCODE;
+  return Boolean(want) && typeof pass === "string" && pass.length > 0 && pass === want;
+}
+
+export async function getJson(key) {
+  return (await store().get(key, { type: "json" })) || null;
+}
+export async function setJson(key, value) {
+  await store().setJSON(key, value);
+}
+
+export async function readStatus(id) {
+  const out = {};
+  await Promise.all(STEPS.map(async (s) => { out[s] = (await getJson(`status/${id}/${s}`)) || { state: "idle", versions: [] }; }));
+  return out;
+}
+
+export async function patchStatus(id, step, patch) {
+  const cur = (await getJson(`status/${id}/${step}`)) || { state: "idle", versions: [] };
+  const next = { ...cur, ...patch, at: new Date().toISOString() };
+  await setJson(`status/${id}/${step}`, next);
+  return next;
+}
+
+// Job ids are random and long, so a job's client link and pictures can't be guessed.
+export function newId() {
+  const a = new Uint8Array(12);
+  crypto.getRandomValues(a);
+  return Array.from(a, (b) => b.toString(36).padStart(2, "0")).join("").slice(0, 20);
+}
+export const validId = (id) => typeof id === "string" && /^[a-z0-9]{12,24}$/.test(id);
