@@ -109,6 +109,8 @@ export default async (req) => {
         side: body.side === "front" ? "front" : "back",
         styles: (Array.isArray(body.styles) ? body.styles : []).map((s) => String(s).slice(0, 40)).slice(0, 8),
         notes: String(body.notes || "").slice(0, 1500),
+        likes: (Array.isArray(body.likes) ? body.likes : []).map((s) => String(s).slice(0, 40)).slice(0, 6),
+        dislikes: (Array.isArray(body.dislikes) ? body.dislikes : []).map((s) => String(s).slice(0, 40)).slice(0, 6),
         budget: String(body.budget || "").slice(0, 40),
         photoW: Number(body.w) || 1600,
         photoH: Number(body.h) || 1200,

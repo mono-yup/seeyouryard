@@ -6,6 +6,29 @@
 export const TIERS = ["good", "better", "best"];
 export const LABEL = { good: "Good", better: "Better", best: "Best" };
 
+// The 6 looks homeowners vote on in the site form (Love it / Not me). Same names as the form and GHL
+// (yard_likes, yard_dislikes), each with what the look means so the plan and pictures can follow it.
+export const LOOKS = {
+  "Modern desert": "clean straight lines, gray and tan crushed rock, a few medium boulders, hardy yucca, red yucca, blue fescue and feather reed grass, black steel edging, concrete pavers",
+  "Mountain natural": "Sierra feel: weathered granite boulders, irregular flagstone, native bunch grasses and sage, spruce and aspen, a river-rock dry creek, relaxed organic shapes",
+  "Clean and simple": "simple geometric layout, large square pavers in gravel, a tidy rectangle of turf or DG, few plants in neat rows, uncluttered",
+  "Cottage flowers": "curvy beds full of flowering perennials (lavender, salvia, roses, coneflower, yarrow), stepping stones, bark mulch, soft and colorful",
+  "Green and lush": "green lawn with curved edges, full shrub borders, shade trees, layered green planting",
+  "Outdoor living": "a big usable patio with a pergola, grill counter, fire pit seating and string lights",
+};
+const lookList = (names) => (names || []).filter((n) => LOOKS[n]);
+export function tasteText(meta, forPicture) {
+  const likes = lookList(meta && meta.likes), dislikes = lookList(meta && meta.dislikes);
+  const parts = [];
+  if (likes.length) parts.push(forPicture
+    ? `Overall look the homeowner likes, so the listed items' materials, plants and edges should match it (style only: add no features that are not on the list): ${likes.map((n) => `${n} (${LOOKS[n]})`).join("; ")}.`
+    : `Looks they like: ${likes.map((n) => `${n} (${LOOKS[n]})`).join("; ")}. Pick materials and plants in that style.`);
+  if (dislikes.length) parts.push(forPicture
+    ? `Looks they do NOT like, so avoid them: ${dislikes.join(", ")}.`
+    : `Looks they do NOT like (avoid): ${dislikes.map((n) => `${n} (${LOOKS[n]})`).join("; ")}.`);
+  return parts.join(" ");
+}
+
 // Where things go when the item doesn't say (same defaults as catalog.js).
 const DEFAULT_WHERE = {
   paver_patio: "attached to the existing patio nearest the camera (or to the house if there is none), same pavers, keeping the lawn one open shape",
@@ -58,7 +81,7 @@ function special(note) {
     : "";
 }
 
-export function generationPrompt({ side, tiers, tier, note }) {
+export function generationPrompt({ side, tiers, tier, note, taste }) {
   const yard = side === "front" ? "front yard" : "backyard";
   const lines = tiers[tier] || [];
   const list = bullets(lines);
@@ -72,6 +95,7 @@ export function generationPrompt({ side, tiers, tier, note }) {
       `IMAGE 1 is a real photo of a residential ${yard} in Reno/Sparks, Nevada (semi-arid high desert).\n\n` +
       `Generate a hyper-realistic photograph of the SAME ${yard} after this landscaping work is installed:\n${items}\n\n` +
       removal + layout +
+      (taste ? `${taste}\n\n` : "") +
       "Keep the house walls, roofline, windows, doors, fence, existing trees, existing concrete and pavers, and the camera angle " +
       "and framing exactly as in IMAGE 1. Same daylight and season. Fit the work to the yard's real size. " +
       "Planting beds and any soil left uncovered are raked clean, with no weeds or dry grass.\n\n" +

@@ -13,7 +13,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import CATALOG from "../../builder/catalog.js";
 import AIQUOTE from "../../builder/ai-quote.js";
 import { store, getJson, setJson, patchStatus, authOk, validId } from "../lib/studio-store.mjs";
-import { TIERS, LABEL, generationPrompt, nearestRatio } from "../lib/studio-prompts.mjs";
+import { TIERS, LABEL, generationPrompt as basePrompt, nearestRatio, tasteText } from "../lib/studio-prompts.mjs";
 
 const PLAN_MODEL = "claude-opus-5-5";
 const IMAGE_MODEL = process.env.GEMINI_IMAGE_MODEL || "gemini-3-pro-image-preview";
@@ -28,6 +28,8 @@ const RATES = Object.fromEntries(CATALOG.items.map((i) => [i.id, i.rate]));
 function describeJob(meta) {
   const parts = [`${meta.side === "front" ? "Front" : "Back"} yard, homeowner in Reno/Sparks.`];
   if (meta.styles && meta.styles.length) parts.push(`They want: ${meta.styles.join(", ")}.`);
+  const taste = tasteText(meta, false);
+  if (taste) parts.push(taste);
   if (meta.budget) parts.push(`Budget they mentioned: ${meta.budget}.`);
   if (meta.notes) parts.push(`Notes: ${meta.notes}`);
   return parts.join(" ");
@@ -97,6 +99,8 @@ export default async (req) => {
   const metaKey = `meta/${id}`;
   let meta = await getJson(metaKey);
   if (!meta) return;
+  // Every picture also follows the looks the homeowner liked / didn't like on the form.
+  const generationPrompt = (o) => basePrompt({ ...o, taste: tasteText(meta, true) });
 
   let tiers = (Array.isArray(body.tiers) ? body.tiers : []).filter((t) => TIERS.includes(t));
   const needPlan = body.plan === "build" || body.plan === "change" || !meta.plan;
