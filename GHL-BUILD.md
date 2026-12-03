@@ -15,6 +15,17 @@ Create 4 fields, type **Single Line**, in a folder "Yard Design":
 | Yard Budget | `yard_budget` |
 | Yard Timeline | `yard_timeline` |
 
+Added later (also Single Line, same folder, each also added to the form as a Hidden field with the same Query Key):
+
+| Name | Key | What it holds |
+| --- | --- | --- |
+| Yard Style | `yard_style` | dream-yard chips (step 2) |
+| Yard Notes | `yard_notes` | their own words (step 2) |
+| Yard Likes | `yard_likes` | looks they tapped Like on (step 3), e.g. `Modern desert, Cottage flowers` |
+| Yard Dislikes | `yard_dislikes` | looks they tapped No on (step 3) |
+
+The 6 looks are Modern desert, Mountain natural, Clean and simple, Cottage flowers, Green and lush, Outdoor living. The Design Studio (/studio/) has the same 6 as tap chips (once = likes, twice = doesn't like), so copy them over when making the design.
+
 If GoHighLevel shows the key as `contact.yard_area`, the part after the dot is what matters.
 
 ## 2. Pipeline (Opportunities > Pipelines > Create)

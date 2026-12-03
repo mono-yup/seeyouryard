@@ -114,6 +114,18 @@ fbq('track', 'PageView');
   .chip span{display:flex;align-items:center;min-height:3rem;padding:.6rem .8rem;border:2px solid var(--line);border-radius:.45rem;font-weight:600;line-height:1.25;cursor:pointer;background:#fff}
   .chip input:checked + span{border-color:var(--slate);background:var(--slate);color:#fff}
   .chip input:focus-visible + span{outline:3px solid var(--gold);outline-offset:2px}
+  .looks{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+  @media(min-width:640px){.looks{grid-template-columns:repeat(3,1fr)}}
+  .look{min-width:0;border:2px solid var(--line);border-radius:.45rem;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+  .look img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
+  .look b{display:block;padding:.4rem .5rem .3rem;font-size:.95rem;line-height:1.2}
+  .vote{display:grid;grid-template-columns:1fr 1fr;gap:.3rem;padding:0 .35rem .4rem;margin-top:auto}
+  .vote label{position:relative;min-width:0}
+  .vote input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+  .vote span{display:flex;align-items:center;justify-content:center;min-height:2.6rem;padding:.2rem;border:2px solid var(--line);border-radius:.4rem;font-size:.85rem;font-weight:700;line-height:1.1;text-align:center;cursor:pointer}
+  .vote input:checked + span{border-color:var(--slate);background:var(--slate);color:#fff}
+  .vote label:last-child input:checked + span{border-color:#9B2C1F;background:#9B2C1F}
+  .vote input:focus-visible + span{outline:3px solid var(--gold);outline-offset:2px}
   .nav{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-top:1.1rem}
   .btn{font:700 1.05rem/1 var(--body);padding:.95rem 1.3rem;border:0;border-radius:.45rem;background:var(--gold);color:var(--slate);cursor:pointer}
   .btn[disabled]{opacity:.45;cursor:not-allowed}
@@ -179,12 +191,12 @@ fbq('track', 'PageView');
       <div id="start">
         <div class="vf">
           <div class="card">
-            <div class="progress" aria-hidden="true"><span class="on"></span><span></span><span></span><span></span><span></span><span></span></div>
+            <div class="progress" aria-hidden="true"><span class="on"></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
 
             <form id="qs" novalidate>
               <fieldset class="q" data-step="1">
                 <legend>Which part of the yard?</legend>
-                <p class="hint">Step 1 of 6</p>
+                <p class="hint">Step 1 of 7</p>
                 <div class="chips">
                   <label class="chip"><input type="radio" name="area" value="Front yard"><span>Front yard</span></label>
                   <label class="chip"><input type="radio" name="area" value="Backyard"><span>Backyard</span></label>
@@ -195,7 +207,7 @@ fbq('track', 'PageView');
 
               <fieldset class="q" data-step="2" data-optional hidden>
                 <legend>What's your dream yard?</legend>
-                <p class="hint">Step 2 of 6 &middot; tap any that fit, and tell us in your own words</p>
+                <p class="hint">Step 2 of 7 &middot; tap any that fit, and tell us in your own words</p>
                 <div class="chips">
                   <label class="chip"><input type="checkbox" name="style" value="Green and lush"><span>Green and lush</span></label>
                   <label class="chip"><input type="checkbox" name="style" value="Low-maintenance"><span>Low-maintenance</span></label>
@@ -207,9 +219,64 @@ fbq('track', 'PageView');
                 <textarea id="notes" name="notes" rows="3" maxlength="500" placeholder="Example: shade over the patio, a fire pit, room for the dog to run, less water bill"></textarea>
               </fieldset>
 
-              <fieldset class="q" data-step="3" hidden>
+              <fieldset class="q" data-step="3" data-optional hidden>
+                <legend>Which looks do you like?</legend>
+                <p class="hint">Step 3 of 7 &middot; tap Like or No on any, or skip</p>
+                <div class="looks">
+                  <div class="look">
+                    <img src="assets/styles/modern-desert.jpg" width="480" height="360" alt="Modern desert yard example" loading="lazy">
+                    <b>Modern desert</b>
+                    <div class="vote">
+                      <label><input type="checkbox" name="likes" value="Modern desert"><span>&#9829; Like</span></label>
+                      <label><input type="checkbox" name="dislikes" value="Modern desert"><span>&#10005; No</span></label>
+                    </div>
+                  </div>
+                  <div class="look">
+                    <img src="assets/styles/mountain-natural.jpg" width="480" height="360" alt="Mountain natural yard example" loading="lazy">
+                    <b>Mountain natural</b>
+                    <div class="vote">
+                      <label><input type="checkbox" name="likes" value="Mountain natural"><span>&#9829; Like</span></label>
+                      <label><input type="checkbox" name="dislikes" value="Mountain natural"><span>&#10005; No</span></label>
+                    </div>
+                  </div>
+                  <div class="look">
+                    <img src="assets/styles/clean-minimal.jpg" width="480" height="360" alt="Clean and simple yard example" loading="lazy">
+                    <b>Clean and simple</b>
+                    <div class="vote">
+                      <label><input type="checkbox" name="likes" value="Clean and simple"><span>&#9829; Like</span></label>
+                      <label><input type="checkbox" name="dislikes" value="Clean and simple"><span>&#10005; No</span></label>
+                    </div>
+                  </div>
+                  <div class="look">
+                    <img src="assets/styles/cottage-colorful.jpg" width="480" height="360" alt="Cottage flowers yard example" loading="lazy">
+                    <b>Cottage flowers</b>
+                    <div class="vote">
+                      <label><input type="checkbox" name="likes" value="Cottage flowers"><span>&#9829; Like</span></label>
+                      <label><input type="checkbox" name="dislikes" value="Cottage flowers"><span>&#10005; No</span></label>
+                    </div>
+                  </div>
+                  <div class="look">
+                    <img src="assets/styles/green-lush.jpg" width="480" height="360" alt="Green and lush yard example" loading="lazy">
+                    <b>Green and lush</b>
+                    <div class="vote">
+                      <label><input type="checkbox" name="likes" value="Green and lush"><span>&#9829; Like</span></label>
+                      <label><input type="checkbox" name="dislikes" value="Green and lush"><span>&#10005; No</span></label>
+                    </div>
+                  </div>
+                  <div class="look">
+                    <img src="assets/styles/outdoor-living.jpg" width="480" height="360" alt="Outdoor living yard example" loading="lazy">
+                    <b>Outdoor living</b>
+                    <div class="vote">
+                      <label><input type="checkbox" name="likes" value="Outdoor living"><span>&#9829; Like</span></label>
+                      <label><input type="checkbox" name="dislikes" value="Outdoor living"><span>&#10005; No</span></label>
+                    </div>
+                  </div>
+                </div>
+              </fieldset>
+
+              <fieldset class="q" data-step="4" hidden>
                 <legend>What would you like?</legend>
-                <p class="hint">Step 3 of 6 &middot; pick any</p>
+                <p class="hint">Step 4 of 7 &middot; pick any</p>
                 <div class="chips">
                   <label class="chip"><input type="checkbox" name="wants" value="Rock and boulders"><span>Rock and boulders</span></label>
                   <label class="chip"><input type="checkbox" name="wants" value="Decomposed granite (DG)"><span>Decomposed granite (DG)</span></label>
@@ -221,9 +288,9 @@ fbq('track', 'PageView');
                 </div>
               </fieldset>
 
-              <fieldset class="q" data-step="4" hidden>
+              <fieldset class="q" data-step="5" hidden>
                 <legend>If you loved the design, about what would you spend?</legend>
-                <p class="hint">Step 4 of 6 &middot; it helps us design something you'd actually build</p>
+                <p class="hint">Step 5 of 7 &middot; it helps us design something you'd actually build</p>
                 <div class="chips one">
                   <label class="chip"><input type="radio" name="budget" value="Under $5,000"><span>Under $5,000</span></label>
                   <label class="chip"><input type="radio" name="budget" value="$5,000 to $15,000"><span>$5,000 to $15,000</span></label>
@@ -233,9 +300,9 @@ fbq('track', 'PageView');
                 </div>
               </fieldset>
 
-              <fieldset class="q" data-step="5" hidden>
+              <fieldset class="q" data-step="6" hidden>
                 <legend>When would you want it done?</legend>
-                <p class="hint">Step 5 of 6</p>
+                <p class="hint">Step 6 of 7</p>
                 <div class="chips one">
                   <label class="chip"><input type="radio" name="timeline" value="This spring"><span>This spring</span></label>
                   <label class="chip"><input type="radio" name="timeline" value="Later this year"><span>Later this year</span></label>
@@ -251,7 +318,7 @@ fbq('track', 'PageView');
             </form>
 
             <div id="photo" hidden>
-              <p class="hint" style="margin:0 0 .3rem">Step 6 of 6</p>
+              <p class="hint" style="margin:0 0 .3rem">Step 7 of 7</p>
               <p class="tip">Last step: your photo and where to text the design. Stand back so the whole area and part of the house are in the shot. Daylight works best.</p>
               <p class="summary" id="summary"></p>
               <!-- GHL: paste the new form's ID into data-form-id below. Until then a placeholder box shows.
@@ -343,7 +410,7 @@ fbq('track', 'PageView');
   var i = 0;
 
   // GHL custom field keys the answers are passed to. Must match the keys of the fields in the GHL form.
-  var KEYS = { area: 'yard_area', style: 'yard_style', notes: 'yard_notes', wants: 'yard_wants', budget: 'yard_budget', timeline: 'yard_timeline' };
+  var KEYS = { area: 'yard_area', style: 'yard_style', notes: 'yard_notes', likes: 'yard_likes', dislikes: 'yard_dislikes', wants: 'yard_wants', budget: 'yard_budget', timeline: 'yard_timeline' };
 
   function answers() {
     var a = {};
@@ -351,7 +418,7 @@ fbq('track', 'PageView');
       var c = form.querySelector('input[name="' + n + '"]:checked');
       a[n] = c ? c.value : '';
     });
-    ['wants', 'style'].forEach(function (n) {
+    ['wants', 'style', 'likes', 'dislikes'].forEach(function (n) {
       a[n] = Array.prototype.map.call(form.querySelectorAll('input[name="' + n + '"]:checked'), function (c) { return c.value; }).join(', ');
     });
     a.notes = document.getElementById('notes').value.trim().slice(0, 500);
@@ -377,7 +444,7 @@ fbq('track', 'PageView');
     form.hidden = true;
     photo.hidden = false;
     for (var b = 0; b < bars.length; b++) bars[b].className = 'on';
-    document.getElementById('summary').textContent = [a.area, a.style, a.wants, a.budget, a.timeline].filter(Boolean).join(' · ');
+    document.getElementById('summary').textContent = [a.area, a.style, a.likes && 'Likes: ' + a.likes, a.dislikes && 'Not: ' + a.dislikes, a.wants, a.budget, a.timeline].filter(Boolean).join(' · ');
     mountForm(a);
     photo.scrollIntoView({ block: 'start' });
   }
@@ -421,6 +488,11 @@ fbq('track', 'PageView');
   // Single-choice steps move on by themselves after a tap.
   form.addEventListener('change', function (e) {
     err.hidden = true;
+    // Like / No on the same look can't both be on.
+    if (e.target.checked && (e.target.name === 'likes' || e.target.name === 'dislikes')) {
+      var other = form.querySelector('input[name="' + (e.target.name === 'likes' ? 'dislikes' : 'likes') + '"][value="' + e.target.value + '"]');
+      if (other) other.checked = false;
+    }
     if (e.target.type === 'radio') setTimeout(function () { form.requestSubmit ? form.requestSubmit() : next.click(); }, 180);
   });
 

@@ -13,7 +13,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import CATALOG from "../../builder/catalog.js";
 import AIQUOTE from "../../builder/ai-quote.js";
 import { store, getJson, setJson, patchStatus, authOk, validId } from "../lib/studio-store.mjs";
-import { TIERS, LABEL, generationPrompt, nearestRatio } from "../lib/studio-prompts.mjs";
+import { TIERS, LABEL, generationPrompt, nearestRatio, tasteText } from "../lib/studio-prompts.mjs";
 
 const PLAN_MODEL = "claude-opus-5-5";
 const IMAGE_MODEL = process.env.GEMINI_IMAGE_MODEL || "gemini-3-pro-image-preview";
@@ -28,6 +28,8 @@ const RATES = Object.fromEntries(CATALOG.items.map((i) => [i.id, i.rate]));
 function describeJob(meta) {
   const parts = [`${meta.side === "front" ? "Front" : "Back"} yard, homeowner in Reno/Sparks.`];
   if (meta.styles && meta.styles.length) parts.push(`They want: ${meta.styles.join(", ")}.`);
+  const taste = tasteText(meta, false);
+  if (taste) parts.push(taste);
   if (meta.budget) parts.push(`Budget they mentioned: ${meta.budget}.`);
   if (meta.notes) parts.push(`Notes: ${meta.notes}`);
   return parts.join(" ");
@@ -134,7 +136,7 @@ export default async (req) => {
         if (!prev || !prev.current) throw new Error(`Make the ${LABEL[prevTier]} picture first.`);
         images = [await blobBase64(`img/${prev.current}`), photo];
       }
-      const prompt = generationPrompt({ side: meta.side, tiers: meta.plan.tiers, tier, note });
+      const prompt = generationPrompt({ side: meta.side, tiers: meta.plan.tiers, tier, note, taste: tasteText(meta, true) });
       const img = await draw(prompt, images, aspect);
       const cur = (await getJson(`status/${id}/${tier}`)) || { versions: [] };
       const v = (cur.versions || []).reduce((m, x) => Math.max(m, x.v), 0) + 1;
