@@ -31,6 +31,14 @@
   ul { margin:8px 0 0; padding-left:20px; color:var(--muted); font-size:15px; }
   .note { background:#fff; border-left:4px solid var(--gold); padding:12px 14px; border-radius:8px; font-size:15px; color:var(--muted); }
   .msg { text-align:center; color:var(--muted); padding:60px 0; }
+  .pickbtn { display:block; width:100%; margin-top:14px; border:2px solid var(--slate); background:#fff; color:var(--slate); border-radius:12px; padding:14px; font:800 17px var(--head); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .pickbtn:disabled { opacity:.6; }
+  .card.fav { border:3px solid var(--gold); }
+  .card.fav .pickbtn { background:var(--gold); border-color:var(--gold); }
+  .favtag { display:inline-block; background:var(--gold); color:var(--slate); font:800 12px var(--body); text-transform:uppercase; letter-spacing:.06em; border-radius:99px; padding:3px 10px; margin-left:6px; vertical-align:middle; }
+  .done { background:var(--slate); color:#fff; border-radius:14px; padding:16px; margin-bottom:18px; }
+  .done b { color:var(--gold); }
+  .err { color:#a12a1f; font-size:14px; margin:8px 0 0; }
 </style>
 </head>
 <body>
@@ -40,7 +48,6 @@
 (async function () {
   const app = document.getElementById("app");
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const money = (n) => "$" + Math.round(n).toLocaleString("en-US");
   const id = new URLSearchParams(location.search).get("id") || "";
   let d;
   try {
@@ -52,23 +59,48 @@
     return;
   }
   const T = [["good", "Good", "What you asked for, done right"], ["better", "Better", "Everything in Good, plus"], ["best", "Best", "Everything in Better, plus"]];
-  app.innerHTML = `
-    <div class="tag">Your free yard design</div>
-    <h1>${d.client ? esc(d.client) + ", here" : "Here"}'s your ${d.side === "front" ? "front yard" : "backyard"}, three ways</h1>
-    <p class="lead">Pick the level that fits. Each option builds on the one before it.</p>
-    <div class="card"><img src="${d.photo}" alt="Your yard today"><div class="b"><h2>Today</h2></div></div>
-    ${T.map(([k, name, sub]) => `
-      <div class="card">
-        <img src="${d.images[k]}" alt="${name} design" loading="lazy">
-        <div class="b">
-          <div class="top"><div><h2>${name}</h2><div class="tag">${sub}</div></div>
-            ${d.ranges ? `<div class="range">${money(d.ranges[k][0])}–${money(d.ranges[k][1])}<small>estimated range</small></div>` : ""}</div>
-          ${d.pitch[k] ? `<p style="margin:10px 0 0">${esc(d.pitch[k])}</p>` : ""}
-          ${(d.items[k] || []).length ? `<ul>${d.items[k].map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
-        </div>
-      </div>`).join("")}
-    <p class="note"><b>Estimates, not quotes.</b> Ranges are typical Reno/Sparks prices for this kind of work. Your exact price comes from the landscaper after they see the yard. Pictures are AI previews to show the idea.</p>
-    <p class="lead" style="text-align:center;margin-top:20px">Questions or want a real price? Just reply to our text.</p>`;
+  const NAME = { good: "Good", better: "Better", best: "Best" };
+  let fav = d.favorite || null;
+  let busy = false, err = "";
+
+  function draw() {
+    app.innerHTML = `
+      <div class="tag">Your free yard design</div>
+      <h1>${d.client ? esc(d.client) + ", here" : "Here"}'s your ${d.side === "front" ? "front yard" : "backyard"}, three ways</h1>
+      <p class="lead">Each option builds on the one before it. Tap your favorite and we'll text you its estimated price range.</p>
+      ${fav ? `<div class="done" role="status"><b>Got it: ${NAME[fav]}.</b> We'll text you the estimated price range for ${NAME[fav]} shortly. Changed your mind? Tap a different one.</div>` : ""}
+      <div class="card"><img src="${d.photo}" alt="Your yard today"><div class="b"><h2>Today</h2></div></div>
+      ${T.map(([k, name, sub]) => `
+        <div class="card${fav === k ? " fav" : ""}">
+          <img src="${d.images[k]}" alt="${name} design" loading="lazy">
+          <div class="b">
+            <div class="top"><div><h2>${name}${fav === k ? `<span class="favtag">Your pick</span>` : ""}</h2><div class="tag">${sub}</div></div></div>
+            ${d.pitch[k] ? `<p style="margin:10px 0 0">${esc(d.pitch[k])}</p>` : ""}
+            ${(d.items[k] || []).length ? `<ul>${d.items[k].map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
+            <button class="pickbtn" data-tier="${k}" ${busy ? "disabled" : ""}>${fav === k ? `★ ${name} is my favorite` : `This one's my favorite: get my price`}</button>
+            ${err && err === k ? `<p class="err">That didn't go through. Check your signal and tap again.</p>` : ""}
+          </div>
+        </div>`).join("")}
+      <p class="note"><b>Estimates, not quotes.</b> The range we text you is typical Reno/Sparks pricing for this kind of work. Your exact price comes from the landscaper after they see the yard. Pictures are AI previews to show the idea.</p>
+      <p class="lead" style="text-align:center;margin-top:20px">Questions? Just reply to our text.</p>`;
+  }
+
+  app.addEventListener("click", async (e) => {
+    const b = e.target.closest(".pickbtn");
+    if (!b || busy) return;
+    const tier = b.dataset.tier;
+    if (tier === fav) return;
+    busy = true; err = ""; b.textContent = "Sending…"; b.disabled = true;
+    try {
+      const r = await fetch("/api/studio", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "favorite", id, tier }) });
+      if (!r.ok) throw new Error();
+      fav = tier;
+      busy = false; draw();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (x) { busy = false; err = tier; draw(); }
+  });
+
+  draw();
 })();
 </script>
 </body>
