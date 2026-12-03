@@ -13,7 +13,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import CATALOG from "../../builder/catalog.js";
 import AIQUOTE from "../../builder/ai-quote.js";
 import { store, getJson, setJson, patchStatus, authOk, validId } from "../lib/studio-store.mjs";
-import { TIERS, LABEL, generationPrompt, nearestRatio, tasteText } from "../lib/studio-prompts.mjs";
+import { TIERS, LABEL, generationPrompt as basePrompt, nearestRatio, tasteText } from "../lib/studio-prompts.mjs";
 
 const PLAN_MODEL = "claude-opus-5-5";
 const IMAGE_MODEL = process.env.GEMINI_IMAGE_MODEL || "gemini-3-pro-image-preview";
@@ -99,6 +99,8 @@ export default async (req) => {
   const metaKey = `meta/${id}`;
   let meta = await getJson(metaKey);
   if (!meta) return;
+  // Every picture also follows the looks the homeowner liked / didn't like on the form.
+  const generationPrompt = (o) => basePrompt({ ...o, taste: tasteText(meta, true) });
 
   let tiers = (Array.isArray(body.tiers) ? body.tiers : []).filter((t) => TIERS.includes(t));
   const needPlan = body.plan === "build" || body.plan === "change" || !meta.plan;
@@ -136,7 +138,7 @@ export default async (req) => {
         if (!prev || !prev.current) throw new Error(`Make the ${LABEL[prevTier]} picture first.`);
         images = [await blobBase64(`img/${prev.current}`), photo];
       }
-      const prompt = generationPrompt({ side: meta.side, tiers: meta.plan.tiers, tier, note, taste: tasteText(meta, true) });
+      const prompt = generationPrompt({ side: meta.side, tiers: meta.plan.tiers, tier, note });
       const img = await draw(prompt, images, aspect);
       const cur = (await getJson(`status/${id}/${tier}`)) || { versions: [] };
       const v = (cur.versions || []).reduce((m, x) => Math.max(m, x.v), 0) + 1;
