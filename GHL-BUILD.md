@@ -15,7 +15,7 @@ Create 4 fields, type **Single Line**, in a folder "Yard Design":
 | Yard Budget | `yard_budget` |
 | Yard Timeline | `yard_timeline` |
 
-Added later (also Single Line, same folder, each also added to the form as a Hidden field with the same Query Key):
+Added later in the "Additional Info" folder (Single Line, each on the form as a Hidden field with the same Query Key; Yard Likes and Yard Dislikes added 2026-12-03):
 
 | Name | Key | What it holds |
 | --- | --- | --- |

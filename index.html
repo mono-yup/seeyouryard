@@ -224,7 +224,7 @@ fbq('track', 'PageView');
                 <p class="hint">Step 3 of 7 &middot; tap Like or No on any, or skip</p>
                 <div class="looks">
                   <div class="look">
-                    <img src="assets/styles/modern-desert.jpg" width="480" height="360" alt="Modern desert yard example" loading="lazy">
+                    <img data-look="modern-desert" src="data:," width="480" height="360" alt="Modern desert yard example">
                     <b>Modern desert</b>
                     <div class="vote">
                       <label><input type="checkbox" name="likes" value="Modern desert"><span>&#9829; Like</span></label>
@@ -232,7 +232,7 @@ fbq('track', 'PageView');
                     </div>
                   </div>
                   <div class="look">
-                    <img src="assets/styles/mountain-natural.jpg" width="480" height="360" alt="Mountain natural yard example" loading="lazy">
+                    <img data-look="mountain-natural" src="data:," width="480" height="360" alt="Mountain natural yard example">
                     <b>Mountain natural</b>
                     <div class="vote">
                       <label><input type="checkbox" name="likes" value="Mountain natural"><span>&#9829; Like</span></label>
@@ -240,7 +240,7 @@ fbq('track', 'PageView');
                     </div>
                   </div>
                   <div class="look">
-                    <img src="assets/styles/clean-minimal.jpg" width="480" height="360" alt="Clean and simple yard example" loading="lazy">
+                    <img data-look="clean-minimal" src="data:," width="480" height="360" alt="Clean and simple yard example">
                     <b>Clean and simple</b>
                     <div class="vote">
                       <label><input type="checkbox" name="likes" value="Clean and simple"><span>&#9829; Like</span></label>
@@ -248,7 +248,7 @@ fbq('track', 'PageView');
                     </div>
                   </div>
                   <div class="look">
-                    <img src="assets/styles/cottage-colorful.jpg" width="480" height="360" alt="Cottage flowers yard example" loading="lazy">
+                    <img data-look="cottage-colorful" src="data:," width="480" height="360" alt="Cottage flowers yard example">
                     <b>Cottage flowers</b>
                     <div class="vote">
                       <label><input type="checkbox" name="likes" value="Cottage flowers"><span>&#9829; Like</span></label>
@@ -256,7 +256,7 @@ fbq('track', 'PageView');
                     </div>
                   </div>
                   <div class="look">
-                    <img src="assets/styles/green-lush.jpg" width="480" height="360" alt="Green and lush yard example" loading="lazy">
+                    <img data-look="green-lush" src="data:," width="480" height="360" alt="Green and lush yard example">
                     <b>Green and lush</b>
                     <div class="vote">
                       <label><input type="checkbox" name="likes" value="Green and lush"><span>&#9829; Like</span></label>
@@ -264,7 +264,7 @@ fbq('track', 'PageView');
                     </div>
                   </div>
                   <div class="look">
-                    <img src="assets/styles/outdoor-living.jpg" width="480" height="360" alt="Outdoor living yard example" loading="lazy">
+                    <img data-look="outdoor-living" src="data:," width="480" height="360" alt="Outdoor living yard example">
                     <b>Outdoor living</b>
                     <div class="vote">
                       <label><input type="checkbox" name="likes" value="Outdoor living"><span>&#9829; Like</span></label>
@@ -425,8 +425,18 @@ fbq('track', 'PageView');
     return a;
   }
 
+  // Look pictures match the yard they picked: front-yard photos for front, backyard photos otherwise.
+  function setLooks() {
+    var area = form.querySelector('input[name="area"]:checked');
+    var side = area && /^Front/.test(area.value) ? 'front' : 'back';
+    Array.prototype.forEach.call(form.querySelectorAll('img[data-look]'), function (im) {
+      im.src = 'assets/styles/' + side + '-' + im.getAttribute('data-look') + '.jpg';
+    });
+  }
+
   function show(n) {
     i = n;
+    if (steps[n].querySelector('img[data-look]')) setLooks();
     for (var k = 0; k < steps.length; k++) steps[k].hidden = k !== n;
     for (var b = 0; b < bars.length; b++) bars[b].className = b <= n ? 'on' : '';
     back.hidden = n === 0;
@@ -488,6 +498,7 @@ fbq('track', 'PageView');
   // Single-choice steps move on by themselves after a tap.
   form.addEventListener('change', function (e) {
     err.hidden = true;
+    if (e.target.name === 'area') setLooks(); // starts loading the right pictures before step 3
     // Like / No on the same look can't both be on.
     if (e.target.checked && (e.target.name === 'likes' || e.target.name === 'dislikes')) {
       var other = form.querySelector('input[name="' + (e.target.name === 'likes' ? 'dislikes' : 'likes') + '"][value="' + e.target.value + '"]');

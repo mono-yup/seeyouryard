@@ -9,7 +9,7 @@ export const LABEL = { good: "Good", better: "Better", best: "Best" };
 // The 6 looks homeowners vote on in the site form (Love it / Not me). Same names as the form and GHL
 // (yard_likes, yard_dislikes), each with what the look means so the plan and pictures can follow it.
 export const LOOKS = {
-  "Modern desert": "clean straight lines, gray and tan crushed rock, large smooth boulders, agave, yucca and ornamental grasses, black steel edging, concrete pavers",
+  "Modern desert": "clean straight lines, gray and tan crushed rock, a few medium boulders, hardy yucca, red yucca, blue fescue and feather reed grass, black steel edging, concrete pavers",
   "Mountain natural": "Sierra feel: weathered granite boulders, irregular flagstone, native bunch grasses and sage, spruce and aspen, a river-rock dry creek, relaxed organic shapes",
   "Clean and simple": "simple geometric layout, large square pavers in gravel, a tidy rectangle of turf or DG, few plants in neat rows, uncluttered",
   "Cottage flowers": "curvy beds full of flowering perennials (lavender, salvia, roses, coneflower, yarrow), stepping stones, bark mulch, soft and colorful",
