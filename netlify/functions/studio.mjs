@@ -1,5 +1,5 @@
 // /api/studio : the phone design studio's data API.
-// Private actions (POST, need the STUDIO_PASSCODE set in Netlify): check, list, get, create, import, pick.
+// Private actions (POST, need the STUDIO_PASSCODE set in Netlify): check, list, get, create, import, replan, pick.
 // Public reads (GET, by unguessable job id, used by the client page /design/): ?share=, ?img=, ?photo=
 // The slow work (AI plan + pictures) runs in studio-work-background.mjs.
 import { store, getJson, setJson, readStatus, patchStatus, authOk, newId, validId } from "../lib/studio-store.mjs";
@@ -32,6 +32,25 @@ async function serveBlob(key) {
     headers: { "content-type": (res.metadata && res.metadata.type) || "image/jpeg", "cache-control": "public, max-age=31536000, immutable" },
   });
 }
+
+function cleanPlan(p) {
+  p = p || {};
+  const num = (v) => Math.max(0, Math.round(Number(v) || 0));
+  const tiers = Object.fromEntries(TIERS.map((t) => [t, (Array.isArray(p.tiers && p.tiers[t]) ? p.tiers[t] : []).slice(0, 20).map((l) => {
+    const range = Array.isArray(l.range) && l.range.length === 2 ? [num(l.range[0]), num(l.range[1])] : null;
+    return {
+      id: null, name: String(l.name || "Item").slice(0, 80), unit: String(l.unit || "job").slice(0, 16), group: "Custom",
+      qty: num(l.qty) || 1, rate: num(l.rate), price: num(l.price) || (range ? Math.round((range[0] + range[1]) / 2) : 0),
+      range, look: l.look ? String(l.look).slice(0, 400) : null,
+    };
+  })]));
+  return {
+    tiers, title: String(p.title || "").slice(0, 60), area: null,
+    assumptions: (Array.isArray(p.assumptions) ? p.assumptions : []).slice(0, 6).map((s) => String(s).slice(0, 160)),
+    pitch: Object.fromEntries(TIERS.map((t) => [t, String((p.pitch && p.pitch[t]) || "").slice(0, 160)])),
+  };
+}
+const cleanNotes = (n) => Object.fromEntries(TIERS.map((t) => [t, String((n && n[t]) || "").slice(0, 1500)]));
 
 export default async (req) => {
   const url = new URL(req.url);
@@ -118,8 +137,8 @@ export default async (req) => {
       return json(200, { id });
     }
 
-    // Add a finished client in one go: photo, plan (line items + ranges) and the three pictures,
-    // made outside the studio. It then opens and works like any studio client (retry, client link).
+    // Add a client in one go with a hand-written plan (line items + ranges + per-option picture notes),
+    // and optionally the three finished pictures. It then works like any studio client (retry, client link).
     case "import": {
       const decode = (d) => {
         const m = /^data:image\/(jpeg|png|webp);base64,(.+)$/.exec(String(d || ""));
@@ -127,21 +146,14 @@ export default async (req) => {
       };
       const photo = decode(body.photo);
       const imgs = Object.fromEntries(TIERS.map((t) => [t, decode(body.images && body.images[t])]));
-      if (!photo || !TIERS.every((t) => imgs[t])) return json(400, { error: "Send the photo and all three pictures." });
-      const p = body.plan || {};
-      const num = (v) => Math.max(0, Math.round(Number(v) || 0));
-      const tiers = Object.fromEntries(TIERS.map((t) => [t, (Array.isArray(p.tiers && p.tiers[t]) ? p.tiers[t] : []).slice(0, 20).map((l) => {
-        const range = Array.isArray(l.range) && l.range.length === 2 ? [num(l.range[0]), num(l.range[1])] : null;
-        return {
-          id: null, name: String(l.name || "Item").slice(0, 80), unit: String(l.unit || "job").slice(0, 16), group: "Custom",
-          qty: num(l.qty) || 1, rate: num(l.rate), price: num(l.price) || (range ? Math.round((range[0] + range[1]) / 2) : 0),
-          range, look: l.look ? String(l.look).slice(0, 200) : null,
-        };
-      })]));
+      // Pictures are optional: without them the studio draws them from the plan (start the worker after this).
+      const withPictures = TIERS.every((t) => imgs[t]);
+      if (!photo) return json(400, { error: "Send the yard photo." });
       const id = newId();
       await store().set(`photo/${id}`, photo.bytes, { metadata: { type: photo.type } });
       const at = new Date().toISOString();
       for (const t of TIERS) {
+        if (!withPictures) { await setJson(`status/${id}/${t}`, { state: "idle", versions: [], at }); continue; }
         const key = `${id}/${t}-1`;
         await store().set(`img/${key}`, imgs[t].bytes, { metadata: { type: imgs[t].type } });
         await setJson(`status/${id}/${t}`, { state: "done", current: key, versions: [{ v: 1, key, note: "Imported", at }], at });
@@ -155,13 +167,25 @@ export default async (req) => {
         notes: String(body.notes || "").slice(0, 1500),
         budget: String(body.budget || "").slice(0, 40),
         photoW: Number(body.w) || 1600, photoH: Number(body.h) || 1200,
-        plan: {
-          tiers, title: String(p.title || "").slice(0, 60), area: null,
-          assumptions: (Array.isArray(p.assumptions) ? p.assumptions : []).slice(0, 6).map((s) => String(s).slice(0, 160)),
-          pitch: Object.fromEntries(TIERS.map((t) => [t, String((p.pitch && p.pitch[t]) || "").slice(0, 160)])),
-        },
+        // Standing picture instructions per option, used on every draw of that option (retry notes add on top).
+        tierNotes: cleanNotes(body.tierNotes),
+        plan: cleanPlan(body.plan),
       });
       return json(200, { id });
+    }
+
+    // Swap an existing client's plan for a hand-written one (line items + ranges + per-option picture notes).
+    // The old plan is kept in meta.oldPlans and every picture version stays. Then start the worker for new pictures.
+    case "replan": {
+      if (!validId(body.id)) return json(400, { error: "Bad job id." });
+      const meta = await getJson(`meta/${body.id}`);
+      if (!meta) return json(404, { error: "Job not found." });
+      if (meta.plan) meta.oldPlans = [...(meta.oldPlans || []), meta.plan].slice(-10);
+      meta.plan = cleanPlan(body.plan);
+      meta.tierNotes = cleanNotes(body.tierNotes);
+      await setJson(`meta/${body.id}`, meta);
+      await patchStatus(body.id, "plan", { state: "done", error: null });
+      return json(200, { ok: true });
     }
 
     // Go back to an earlier version of one picture (every version is kept).

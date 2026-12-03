@@ -125,6 +125,7 @@ export default async (req) => {
   for (let i = 0; i < tiers.length; i++) {
     const tier = tiers[i];
     const note = i === 0 ? String(body.note || "").slice(0, 600) : "";
+    const standing = (meta.tierNotes && meta.tierNotes[tier]) || "";
     await patchStatus(id, tier, { state: "working", error: null, note });
     try {
       let images = [photo];
@@ -134,7 +135,7 @@ export default async (req) => {
         if (!prev || !prev.current) throw new Error(`Make the ${LABEL[prevTier]} picture first.`);
         images = [await blobBase64(`img/${prev.current}`), photo];
       }
-      const prompt = generationPrompt({ side: meta.side, tiers: meta.plan.tiers, tier, note });
+      const prompt = generationPrompt({ side: meta.side, tiers: meta.plan.tiers, tier, note: [standing, note].filter(Boolean).join("\n") });
       const img = await draw(prompt, images, aspect);
       const cur = (await getJson(`status/${id}/${tier}`)) || { versions: [] };
       const v = (cur.versions || []).reduce((m, x) => Math.max(m, x.v), 0) + 1;

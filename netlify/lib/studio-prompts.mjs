@@ -52,7 +52,7 @@ const LAYOUT_RULES =
   "middle of the lawn.\n\n";
 
 function special(note) {
-  const n = String(note || "").trim().slice(0, 600);
+  const n = String(note || "").trim().slice(0, 2100);
   return n
     ? `\n\nSPECIAL INSTRUCTIONS from the designer for this picture (follow these exactly; where they conflict with the list above, these win):\n${n}`
     : "";
