@@ -1,5 +1,5 @@
 // /api/studio : the phone design studio's data API.
-// Private actions (POST, need the STUDIO_PASSCODE set in Netlify): check, list, get, create, pick.
+// Private actions (POST, need the STUDIO_PASSCODE set in Netlify): check, list, get, create, import, pick.
 // Public reads (GET, by unguessable job id, used by the client page /design/): ?share=, ?img=, ?photo=
 // The slow work (AI plan + pictures) runs in studio-work-background.mjs.
 import { store, getJson, setJson, readStatus, patchStatus, authOk, newId, validId } from "../lib/studio-store.mjs";
@@ -115,6 +115,52 @@ export default async (req) => {
         plan: null,
       };
       await setJson(`meta/${id}`, meta);
+      return json(200, { id });
+    }
+
+    // Add a finished client in one go: photo, plan (line items + ranges) and the three pictures,
+    // made outside the studio. It then opens and works like any studio client (retry, client link).
+    case "import": {
+      const decode = (d) => {
+        const m = /^data:image\/(jpeg|png|webp);base64,(.+)$/.exec(String(d || ""));
+        return m ? { type: `image/${m[1]}`, bytes: Buffer.from(m[2], "base64") } : null;
+      };
+      const photo = decode(body.photo);
+      const imgs = Object.fromEntries(TIERS.map((t) => [t, decode(body.images && body.images[t])]));
+      if (!photo || !TIERS.every((t) => imgs[t])) return json(400, { error: "Send the photo and all three pictures." });
+      const p = body.plan || {};
+      const num = (v) => Math.max(0, Math.round(Number(v) || 0));
+      const tiers = Object.fromEntries(TIERS.map((t) => [t, (Array.isArray(p.tiers && p.tiers[t]) ? p.tiers[t] : []).slice(0, 20).map((l) => {
+        const range = Array.isArray(l.range) && l.range.length === 2 ? [num(l.range[0]), num(l.range[1])] : null;
+        return {
+          id: null, name: String(l.name || "Item").slice(0, 80), unit: String(l.unit || "job").slice(0, 16), group: "Custom",
+          qty: num(l.qty) || 1, rate: num(l.rate), price: num(l.price) || (range ? Math.round((range[0] + range[1]) / 2) : 0),
+          range, look: l.look ? String(l.look).slice(0, 200) : null,
+        };
+      })]));
+      const id = newId();
+      await store().set(`photo/${id}`, photo.bytes, { metadata: { type: photo.type } });
+      const at = new Date().toISOString();
+      for (const t of TIERS) {
+        const key = `${id}/${t}-1`;
+        await store().set(`img/${key}`, imgs[t].bytes, { metadata: { type: imgs[t].type } });
+        await setJson(`status/${id}/${t}`, { state: "done", current: key, versions: [{ v: 1, key, note: "Imported", at }], at });
+      }
+      await setJson(`status/${id}/plan`, { state: "done", versions: [], at });
+      await setJson(`meta/${id}`, {
+        id, created: at,
+        client: String(body.client || "").trim().slice(0, 60) || "New client",
+        side: body.side === "front" ? "front" : "back",
+        styles: (Array.isArray(body.styles) ? body.styles : []).map((s) => String(s).slice(0, 40)).slice(0, 8),
+        notes: String(body.notes || "").slice(0, 1500),
+        budget: String(body.budget || "").slice(0, 40),
+        photoW: Number(body.w) || 1600, photoH: Number(body.h) || 1200,
+        plan: {
+          tiers, title: String(p.title || "").slice(0, 60), area: null,
+          assumptions: (Array.isArray(p.assumptions) ? p.assumptions : []).slice(0, 6).map((s) => String(s).slice(0, 160)),
+          pitch: Object.fromEntries(TIERS.map((t) => [t, String((p.pitch && p.pitch[t]) || "").slice(0, 160)])),
+        },
+      });
       return json(200, { id });
     }
 
