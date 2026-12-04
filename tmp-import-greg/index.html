@@ -4,10 +4,10 @@
 <input id="p" type="password" placeholder="Studio passcode"><button id="go">Add Greg</button><div id="out"></div>
 <script>
 const P={tiers:{
- good:[{name:"Flagstone stepping-stone path (to shed and back fence)",unit:"job",range:[2000,3500]},{name:"Pet turf patch off the patio, with edging (~700-800 sq ft)",unit:"job",range:[7500,10000]},{name:"Refresh and compact DG on the rest",unit:"job",range:[1500,2000]}],
- better:[{name:"Remove/grade, base and drainage layer",unit:"job",range:[3000,4500]},{name:"Pet-grade artificial turf, antimicrobial infill (~1,600 sq ft)",unit:"job",range:[13000,19500]}],
- best:[{name:"Flagstone stepping-stone path (to shed and back fence)",unit:"job",range:[2500,4000]},{name:"Pet turf on the open side, with edging (~1,000 sq ft)",unit:"job",range:[10000,15000]},{name:"Pea gravel dog area by the shed, with metal edging",unit:"job",range:[1500,2500]},{name:"DG bands around flagstones",unit:"job",range:[1000,1500]}]},
- title:"Low-maintenance dog-friendly backyard",assumptions:["Open area estimated at ~1,600 sq ft from the photo; measure on site","Reno pet turf ~$10-15/sq ft installed","Estimates, not quotes"],
+ good:[{name:"Flagstone stepping-stone path",unit:"job",range:[2000,3000]},{name:"Pet turf patch off the patio, with edging",unit:"job",range:[7000,9000]},{name:"Refresh and compact DG on the rest",unit:"job",range:[1500,2000]}],
+ better:[{name:"Upgrade to pet turf over the whole open area (no path or DG)",unit:"job",range:[3500,4000]}],
+ best:[{name:"Flagstone path through the turf",unit:"job",range:[1500,2000]},{name:"Pea gravel dog area by the shed, with metal edging",unit:"job",range:[1500,2000]},{name:"DG bands around the flagstones",unit:"job",range:[500,500]}]},
+ title:"Low-maintenance dog-friendly backyard",assumptions:["Open area estimated at ~1,600 sq ft from the photo; measure on site","Estimates, not quotes"],
  pitch:{good:"Flagstone path and DG with a turf patch for the dogs",better:"Full green pet turf, no mowing",best:"Flagstone, pea gravel dog area and turf together"}};
 const d=u=>fetch(u).then(r=>r.blob()).then(b=>new Promise(res=>{const f=new FileReader();f.onload=()=>res(f.result);f.readAsDataURL(b)}));
 const out=document.getElementById("out");
