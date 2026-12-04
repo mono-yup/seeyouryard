@@ -4,11 +4,11 @@
 <input id="p" type="password" placeholder="Studio passcode"><button id="go">Add Greg</button><div id="out"></div>
 <script>
 const P={tiers:{
- good:[{name:"Flagstone stepping-stone path",unit:"job",range:[2000,3000]},{name:"Pet turf patch off the patio, with edging",unit:"job",range:[7000,9000]},{name:"Refresh and compact DG on the rest",unit:"job",range:[1500,2000]}],
- better:[{name:"Upgrade to pet turf over the whole open area (no path or DG)",unit:"job",range:[3500,4000]}],
- best:[{name:"Flagstone path through the turf",unit:"job",range:[1500,2000]},{name:"Pea gravel dog area by the shed, with metal edging",unit:"job",range:[1500,2000]},{name:"DG bands around the flagstones",unit:"job",range:[500,500]}]},
- title:"Low-maintenance dog-friendly backyard",assumptions:["Open area estimated at ~1,600 sq ft from the photo; measure on site","Estimates, not quotes"],
- pitch:{good:"Flagstone path and DG with a turf patch for the dogs",better:"Full green pet turf, no mowing",best:"Flagstone, pea gravel dog area and turf together"}};
+ good:[{name:"Flagstone stepping-stone path (about 40 ft long, ~120 sq ft of stone)",unit:"job",range:[2000,3000]},{name:"Pet turf patch off the patio, with edging (about 750 sq ft)",unit:"job",range:[7000,9000]},{name:"Refresh and compact DG on the rest (about 850 sq ft)",unit:"job",range:[1500,2000]}],
+ better:[{name:"Pet turf over the whole open area, about 1,600 sq ft total (adds ~850 sq ft; no path or DG)",unit:"job",range:[3500,4000]}],
+ best:[{name:"Flagstone path through the turf (about 40 ft long)",unit:"job",range:[1500,2000]},{name:"Pea gravel dog area by the shed, with metal edging (about 350 sq ft)",unit:"job",range:[1500,2000]},{name:"DG bands around the flagstones; turf stays about 1,000 sq ft",unit:"job",range:[500,500]}]},
+ title:"Low-maintenance dog-friendly backyard",assumptions:["Open area estimated at ~1,600 sq ft from the photo; the real price moves with the measured square feet","Estimates, not quotes"],
+ pitch:{good:"Flagstone path and DG with about 750 sq ft of turf for the dogs",better:"Full pet turf, about 1,600 sq ft, no mowing",best:"Flagstone, about 350 sq ft of pea gravel dog area and about 1,000 sq ft of turf"}};
 const d=u=>fetch(u).then(r=>r.blob()).then(b=>new Promise(res=>{const f=new FileReader();f.onload=()=>res(f.result);f.readAsDataURL(b)}));
 const out=document.getElementById("out");
 document.getElementById("go").onclick=async()=>{out.textContent="Adding...";try{
