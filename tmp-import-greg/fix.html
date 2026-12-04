@@ -1,0 +1,23 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fix Greg's prices and sizes</title>
+<style>body{font:17px system-ui;margin:24px 16px;max-width:520px}input,button{font:inherit;padding:12px;width:100%;box-sizing:border-box;margin:8px 0}button{background:#2f6b3a;color:#fff;border:0;border-radius:8px}#out{margin-top:16px;word-break:break-all}</style></head>
+<body><h2>Fix Greg's prices and square feet</h2><p>Sets Good about $10.5k to $14k, Better about $14k to $18k, Best about $17.5k to $22.5k. Each item now shows its estimated square feet. Pictures stay the same.</p>
+<input id="p" type="password" placeholder="Studio passcode"><button id="go">Fix prices</button><div id="out"></div>
+<script>
+// The studio adds each option on top of the one before (Better = Good + its lines), so Better and Best list only what they add.
+const P={tiers:{
+ good:[{name:"Flagstone stepping-stone path (about 40 ft long, ~120 sq ft of stone)",unit:"job",range:[2000,3000]},{name:"Pet turf patch off the patio, with edging (about 750 sq ft)",unit:"job",range:[7000,9000]},{name:"Refresh and compact DG on the rest (about 850 sq ft)",unit:"job",range:[1500,2000]}],
+ better:[{name:"Pet turf over the whole open area, about 1,600 sq ft total (adds ~850 sq ft; no path or DG)",unit:"job",range:[3500,4000]}],
+ best:[{name:"Flagstone path through the turf (about 40 ft long)",unit:"job",range:[1500,2000]},{name:"Pea gravel dog area by the shed, with metal edging (about 350 sq ft)",unit:"job",range:[1500,2000]},{name:"DG bands around the flagstones; turf stays about 1,000 sq ft",unit:"job",range:[500,500]}]},
+ title:"Low-maintenance dog-friendly backyard",assumptions:["Open area estimated at ~1,600 sq ft from the photo; the real price moves with the measured square feet","Estimates, not quotes"],
+ pitch:{good:"Flagstone path and DG with about 750 sq ft of turf for the dogs",better:"Full pet turf, about 1,600 sq ft, no mowing",best:"Flagstone, about 350 sq ft of pea gravel dog area and about 1,000 sq ft of turf"}};
+const out=document.getElementById("out");
+document.getElementById("go").onclick=async()=>{out.textContent="Fixing...";try{
+ const pass=document.getElementById("p").value;
+ const api=(b)=>fetch("/api/studio",{method:"POST",headers:{"content-type":"application/json","x-studio-pass":pass},body:JSON.stringify(b)}).then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||r.status);return j});
+ const l=await api({action:"list",q:"greg"});
+ const greg=l.jobs.filter(j=>j.client==="Greg");
+ if(!greg.length){out.textContent="Couldn't find Greg in the studio.";return}
+ for(const g of greg) await api({action:"replan",id:g.id,plan:P,tierNotes:{}});
+ out.innerHTML="Done. Fixed "+greg.length+" Greg entr"+(greg.length>1?"ies":"y")+".<br><br>"+greg.map(g=>{const u="https://seeyouryardreno.com/design/?id="+g.id;return '<a href="'+u+'">'+u+'</a>'}).join("<br>");
+}catch(e){out.textContent="Didn't work: "+e.message}};
+</script></body></html>
