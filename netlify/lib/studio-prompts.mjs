@@ -92,20 +92,41 @@ function special(note) {
     : "";
 }
 
-export function generationPrompt({ side, tiers, tier, note, taste, lessons }) {
+// Standing rules learned from Jose's ratings (lawn replacement test, 2026-12-07, rated 4/10 without them).
+const FIT_RULES =
+  "New rock, gravel and stone use colors taken from this house (its stone veneer, trim and roof), so they look " +
+  "like they belong with it and with the existing beds, never brighter or off-color. Keep the porch and anything on " +
+  "it (decorations, pots, signs), cars and neighboring houses exactly as in the photo.\n\n";
+const LAWN_EDGE_RULES =
+  "Where the lawn is replaced, the old lawn edging (any thin metal, plastic or concrete strip that bordered the lawn) " +
+  "is pulled out: the ground runs continuously across where it was, and showing that strip is a critical error. New rock meets the planting beds with a natural, irregular edge " +
+  "(rock tucks around plants, a few small half-buried boulders), never a hard straight border. New decomposed granite " +
+  "(DG) next to existing DG of the same color flows into it as one continuous surface with no border or color line.\n\n";
+
+// Which picture each option is drawn from. Default is the chain good <- photo, better <- good, best <- better.
+// A plan can set e.g. { better: "photo", best: "good" } when Better is a different material instead of an add-on.
+export function baseOf(tier, tierFrom) {
+  const want = tierFrom && tierFrom[tier];
+  if (tier === "good") return "photo";
+  if (want === "photo" || (TIERS.includes(want) && TIERS.indexOf(want) < TIERS.indexOf(tier))) return want;
+  return TIERS[TIERS.indexOf(tier) - 1];
+}
+
+export function generationPrompt({ side, tiers, tier, note, taste, lessons, tierFrom }) {
   const yard = side === "front" ? "front yard" : "backyard";
   const lines = tiers[tier] || [];
   const list = bullets(lines);
   const items = list.length ? list.map((b) => `- ${b}`).join("\n") : "- (no new visible items; only follow the special instructions below)";
   const layout = hasPlaced(lines) ? LAYOUT_RULES : "";
-  if (tier === "good") {
+  const base = baseOf(tier, tierFrom);
+  if (base === "photo") {
     const removal = lines.some((l) => l.id === "remove_grade")
       ? "The existing lawn, artificial turf or bare dirt in the work area is removed and replaced by the items above.\n\n"
       : "";
     return (
       `IMAGE 1 is a real photo of a residential ${yard} in Reno/Sparks, Nevada (semi-arid high desert).\n\n` +
       `Generate a hyper-realistic photograph of the SAME ${yard} after this landscaping work is installed:\n${items}\n\n` +
-      removal + layout +
+      removal + (removal ? LAWN_EDGE_RULES : "") + FIT_RULES + layout +
       (taste ? `${taste}\n\n` : "") +
       lessonsText(lessons, tier) +
       "Keep the house walls, roofline, windows, doors, fence, existing trees, existing concrete and pavers, and the camera angle " +
@@ -116,14 +137,14 @@ export function generationPrompt({ side, tiers, tier, note, taste, lessons }) {
       special(note)
     );
   }
-  const prev = LABEL[TIERS[TIERS.indexOf(tier) - 1]];
+  const prev = LABEL[base];
   return (
     `IMAGE 1 is an approved design picture of a ${yard} (the ${prev} option). IMAGE 2 is the original photo of ` +
     "the same yard, for reference only.\n\n" +
     "Generate a hyper-realistic photograph that keeps EVERYTHING in IMAGE 1 exactly as it is (same camera angle " +
     "and framing, same house, same fence, same lawn or turf shape, same borders, same plants, same materials) and " +
     `adds ONLY these items, fitted into the existing yard:\n${items}\n\n` +
-    layout +
+    layout + FIT_RULES +
     lessonsText(lessons, tier) +
     "Do not remove, move, resize or restyle anything already in IMAGE 1, and add nothing else. If you find yourself " +
     "redesigning the yard instead of adding to it, you have made a critical error." +
