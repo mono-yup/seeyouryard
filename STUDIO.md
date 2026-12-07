@@ -18,3 +18,12 @@ not the Anthropic key.
   (same prompt and model as /api/quote), then Gemini draws Good from the photo, Better from Good, Best from Better
   (same rules as proposal-builder/make_previews.py, in `netlify/lib/studio-prompts.mjs`).
 - Jobs, photos and pictures are stored in Netlify Blobs (store "studio").
+
+## Learning from ratings (1-10)
+
+Under each picture in a client's page, tap 1-10 (1 = wrong, 10 = ready to send) and optionally say what's right or wrong, then Save.
+
+- The rating, the note and the prompt that drew the picture are saved in Blobs at `ratings/<id>/<tier>-<v>`.
+- Saving starts `studio-learn-background`, which shows Claude the ratings (plus the best and worst pictures) and rewrites the lessons in `learn/lessons` (older versions in `learn/history/`).
+- Every new picture prompt includes those lessons (`lessonsText` in `netlify/lib/studio-prompts.mjs`). The plan list and Jose's retry notes still win over a lesson.
+- The home screen shows "What the Studio has learned". A Claude session can read them with action `lessons` and hand-edit them with action `setLessons`.

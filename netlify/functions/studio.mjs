@@ -1,5 +1,6 @@
 // /api/studio : the phone design studio's data API.
-// Private actions (POST, need the STUDIO_PASSCODE set in Netlify): check, list, get, create, import, replan, pick.
+// Private actions (POST, need the STUDIO_PASSCODE set in Netlify): check, list, get, create, import, replan, pick,
+// rate, lessons, setLessons (the 1-10 rating loop; studio-learn-background.mjs turns ratings into lessons).
 // Public reads (GET, by unguessable job id, used by the client page /design/): ?share=, ?img=, ?photo=
 // The slow work (AI plan + pictures) runs in studio-work-background.mjs.
 import { store, getJson, setJson, readStatus, patchStatus, authOk, newId, validId } from "../lib/studio-store.mjs";
@@ -198,6 +199,47 @@ export default async (req) => {
       if (!s || !(s.versions || []).some((v) => v.key === want)) return json(404, { error: "That version isn't there." });
       await patchStatus(body.id, body.tier, { current: want });
       return json(200, { ok: true });
+    }
+
+    // Jose rates one picture version 1-10 (+ optional note). Saved on the version and in ratings/<id>/<tier>-<v>
+    // with the prompt that drew it, so studio-learn-background.mjs can learn what scores high and low.
+    case "rate": {
+      if (!validId(body.id) || !TIERS.includes(body.tier)) return json(400, { error: "Bad request." });
+      const score = Math.round(Number(body.score));
+      if (!(score >= 1 && score <= 10)) return json(400, { error: "Pick a score from 1 to 10." });
+      const note = String(body.note || "").trim().slice(0, 500);
+      const s = await getJson(`status/${body.id}/${body.tier}`);
+      const v = Number(body.v);
+      const ver = s && (s.versions || []).find((x) => x.v === v);
+      if (!ver) return json(404, { error: "That version isn't there." });
+      const meta = await getJson(`meta/${body.id}`);
+      const at = new Date().toISOString();
+      await patchStatus(body.id, body.tier, { versions: s.versions.map((x) => (x.v === v ? { ...x, score, rating: note } : x)) });
+      await setJson(`ratings/${body.id}/${body.tier}-${v}`, {
+        id: body.id, tier: body.tier, v, score, note, at,
+        client: meta ? meta.client : "", side: meta ? meta.side : "",
+        likes: (meta && meta.likes) || [], dislikes: (meta && meta.dislikes) || [],
+        items: meta && meta.plan ? (meta.plan.tiers[body.tier] || []).map((l) => l.look || l.name).slice(0, 20) : [],
+        retryNote: ver.note || "", prompt: ver.prompt || "",
+      });
+      return json(200, { ok: true });
+    }
+
+    // What the studio has learned so far, plus how many ratings it learned from.
+    case "lessons": {
+      const { blobs } = await store().list({ prefix: "ratings/" });
+      return json(200, { lessons: (await getJson("learn/lessons")) || null, ratings: blobs.length });
+    }
+
+    // Hand-edit the lessons (from the studio page or a Claude session). Old ones are kept in learn/history/.
+    case "setLessons": {
+      const clean = (a) => (Array.isArray(a) ? a : []).map((x) => String(x).trim().slice(0, 240)).filter(Boolean).slice(0, 10);
+      const l = body.lessons || {};
+      const old = await getJson("learn/lessons");
+      if (old) await setJson(`learn/history/${old.at || Date.now()}`, old);
+      const next = { all: clean(l.all), good: clean(l.good), better: clean(l.better), best: clean(l.best), at: new Date().toISOString(), by: "hand", from: old ? old.from || 0 : 0 };
+      await setJson("learn/lessons", next);
+      return json(200, { lessons: next });
     }
 
     default:

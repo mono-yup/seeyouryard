@@ -60,6 +60,12 @@
   .vers { display:flex; gap:6px; align-items:center; margin-bottom:10px; flex-wrap:wrap; }
   .vers button { border:1px solid var(--line); background:#fff; border-radius:8px; min-width:34px; padding:5px 8px; font:inherit; font-size:14px; }
   .vers button.on { background:var(--deep); border-color:var(--deep); color:#fff; }
+  .rate { border-top:1px solid var(--line); padding-top:10px; margin-bottom:10px; }
+  .rate .nums { display:grid; grid-template-columns:repeat(10, 1fr); gap:4px; margin:6px 0; }
+  .rate .nums button { border:1px solid var(--line); background:#fff; border-radius:8px; padding:8px 0; font:inherit; font-size:15px; font-weight:600; color:var(--ink); }
+  .rate .nums button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .rate input[type=text] { margin-bottom:8px; }
+  .lessons li { margin-bottom:4px; font-size:14px; }
   details summary { cursor:pointer; color:var(--accent-dark); font-weight:600; font-size:14px; padding:4px 0; }
   ul.items { margin:6px 0 0; padding-left:18px; font-size:14px; }
   .note-used { font-size:13px; color:var(--muted); margin:0 0 8px; }
@@ -112,6 +118,10 @@
       <input type="search" id="jobQ" placeholder="Search by name" autocomplete="off" style="margin-bottom:8px">
       <div class="jobs" id="jobs"><p class="muted">Loading…</p></div>
       <button class="btn ghost hidden" id="moreJobs" style="margin-top:10px">Show more</button>
+    </div>
+    <div class="card">
+      <h2>What the Studio has learned</h2>
+      <div id="lessons"><p class="muted" style="margin:0">Loading…</p></div>
     </div>
     <div class="card">
       <h2>What you'll get</h2>
@@ -273,6 +283,7 @@
       const miss = [!chk.gemini && "GEMINI_API_KEY", !chk.claude && "ANTHROPIC_API_KEY"].filter(Boolean);
       $("setupWarn").innerHTML = miss.length ? `<div class="warn" style="margin-bottom:14px">Add ${miss.join(" and ")} to this site in Netlify (Site configuration → Environment variables), then redeploy. Designs won't work until then.</div>` : "";
       await listJobs(false);
+      loadLessons();
     } catch (e) { $("jobs").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
   }
   let shown = 0, qTimer = null;
@@ -390,6 +401,7 @@
           ${s.state === "error" ? `<div class="err" style="margin:0 0 10px">${esc(s.error)}</div>` : ""}
           ${vers.length > 1 ? `<div class="vers"><span class="muted">Versions:</span>${vers.map((v) => `<button data-act="pick" data-tier="${t}" data-v="${v.v}" class="${v.key === s.current ? "on" : ""}">${v.v}</button>`).join("")}</div>` : ""}
           ${(() => { const cur = vers.find((v) => v.key === s.current); return cur && cur.note ? `<p class="note-used">Your note: “${esc(cur.note)}”</p>` : ""; })()}
+          ${rateRow(t, vers.find((v) => v.key === s.current))}
           ${plan && plan.pitch && plan.pitch[t] ? `<p style="margin:0 0 6px;font-size:15px">${esc(plan.pitch[t])}</p>` : ""}
           ${items.length ? `<details><summary>${t === "good" ? "What's included" : "What it adds"} (${items.length})</summary><ul class="items">${items.map((l) => `<li>${esc(l.name)}${l.qty > 1 ? ` · ${l.qty} ${esc(l.unit)}` : ""}</li>`).join("")}</ul></details>` : ""}
           <div style="height:10px"></div>
@@ -404,6 +416,40 @@
     $("changeBtn").disabled = !plan || ["plan", ...TIERS].some((k) => busy(job.status[k]) && !stale(job.status[k]));
   }
 
+  // ---------- 1-10 rating (teaches the Studio what good pictures look like) ----------
+  const rateDraft = {}; // tier -> { key, score, note } while Jose is rating, so a refresh doesn't wipe it
+  function rateRow(t, cur) {
+    if (!cur) return "";
+    const d = rateDraft[t] && rateDraft[t].key === cur.key ? rateDraft[t] : null;
+    const shown = d ? d.score : cur.score;
+    const nums = Array.from({ length: 10 }, (_, i) => i + 1).map((n) => `<button data-act="score" data-tier="${t}" data-n="${n}" class="${n === shown ? "on" : ""}">${n}</button>`).join("");
+    return `<div class="rate">
+      <span class="muted">${cur.score && !d ? `You rated this ${cur.score}/10${cur.rating ? `: “${esc(cur.rating)}”` : ""}. Tap to change.` : "Rate this picture (1 = wrong, 10 = ready to send)"}</span>
+      <div class="nums">${nums}</div>
+      ${d ? `<input type="text" data-rnote="${t}" placeholder="What's right or wrong? (optional)" value="${esc(d.note)}" maxlength="500">
+        <button class="btn small" data-act="saveRate" data-tier="${t}">Save ${d.score}/10</button>` : ""}
+    </div>`;
+  }
+  document.addEventListener("input", (e) => { const t = e.target.dataset && e.target.dataset.rnote; if (t && rateDraft[t]) rateDraft[t].note = e.target.value; });
+  async function saveRate(t) {
+    const d = rateDraft[t], s = job.status[t];
+    const cur = (s.versions || []).find((v) => v.key === d.key);
+    await api("rate", { id: job.id, tier: t, v: cur.v, score: d.score, note: d.note });
+    delete rateDraft[t];
+    toast("Saved. The Studio is learning from it.");
+    fetch("/.netlify/functions/studio-learn-background", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pass }) }).catch(() => {});
+    refresh(job.id);
+  }
+  async function loadLessons() {
+    try {
+      const { lessons, ratings } = await api("lessons");
+      const all = lessons ? [["Every option", lessons.all], ["Good", lessons.good], ["Better", lessons.better], ["Best", lessons.best]].filter(([, l]) => l && l.length) : [];
+      $("lessons").innerHTML = !all.length
+        ? `<p class="muted" style="margin:0">Nothing yet. Rate pictures 1-10 under each design and new pictures will follow what you rated high and avoid what you rated low. (${ratings} rated so far)</p>`
+        : `${lessons.summary ? `<p style="margin:0 0 8px;font-size:15px">${esc(lessons.summary)}</p>` : ""}${all.map(([h, l]) => `<p style="margin:8px 0 2px;font-weight:700">${h}</p><ul class="lessons" style="margin:0;padding-left:18px">${l.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`).join("")}<p class="muted" style="margin:8px 0 0">Learned from ${ratings} rating${ratings === 1 ? "" : "s"}. Every new picture follows these.</p>`;
+    } catch (e) { $("lessons").innerHTML = `<p class="muted" style="margin:0">${esc(e.message)}</p>`; }
+  }
+
   document.addEventListener("click", async (e) => {
     const v = e.target.closest("[data-view]");
     if (v) { $("viewerImg").src = v.dataset.view; $("viewer").classList.add("open"); return; }
@@ -411,6 +457,8 @@
     const act = b.dataset.act;
     try {
       if (act === "retry") openSheet(b.dataset.tier);
+      if (act === "score") { const t = b.dataset.tier; rateDraft[t] = { key: job.status[t].current, score: Number(b.dataset.n), note: (rateDraft[t] && rateDraft[t].note) || "" }; render(); const i = document.querySelector(`[data-rnote="${t}"]`); if (i) i.focus(); }
+      if (act === "saveRate") { b.disabled = true; await saveRate(b.dataset.tier); }
       if (act === "pick") { await api("pick", { id: job.id, tier: b.dataset.tier, v: Number(b.dataset.v) }); refresh(job.id); }
       if (act === "replan") { await work({ id: job.id, plan: "build", tiers: TIERS }); setTimeout(() => refresh(job.id), 1200); }
     } catch (err) { toast(err.message); }

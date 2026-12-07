@@ -74,6 +74,17 @@ const LAYOUT_RULES =
   "shape with no thin leftover strips. Features sit on or beside the patio, or in planting beds, never in the " +
   "middle of the lawn.\n\n";
 
+// Lessons learned from Jose's 1-10 ratings (written by studio-learn-background.mjs, stored in learn/lessons).
+// { all: [..], good: [..], better: [..], best: [..] }, each a short "Do ..." or "Avoid ..." line.
+export function lessonsText(lessons, tier) {
+  if (!lessons) return "";
+  const list = [...(lessons.all || []), ...(lessons[tier] || [])].map((x) => String(x).trim()).filter(Boolean).slice(0, 16);
+  return list.length
+    ? "Lessons from earlier designs the designer rated (follow them unless the list above or the special instructions say otherwise):\n" +
+      list.map((x) => `- ${x}`).join("\n") + "\n\n"
+    : "";
+}
+
 function special(note) {
   const n = String(note || "").trim().slice(0, 2100);
   return n
@@ -81,7 +92,7 @@ function special(note) {
     : "";
 }
 
-export function generationPrompt({ side, tiers, tier, note, taste }) {
+export function generationPrompt({ side, tiers, tier, note, taste, lessons }) {
   const yard = side === "front" ? "front yard" : "backyard";
   const lines = tiers[tier] || [];
   const list = bullets(lines);
@@ -96,6 +107,7 @@ export function generationPrompt({ side, tiers, tier, note, taste }) {
       `Generate a hyper-realistic photograph of the SAME ${yard} after this landscaping work is installed:\n${items}\n\n` +
       removal + layout +
       (taste ? `${taste}\n\n` : "") +
+      lessonsText(lessons, tier) +
       "Keep the house walls, roofline, windows, doors, fence, existing trees, existing concrete and pavers, and the camera angle " +
       "and framing exactly as in IMAGE 1. Same daylight and season. Fit the work to the yard's real size. " +
       "Planting beds and any soil left uncovered are raked clean, with no weeds or dry grass.\n\n" +
@@ -112,6 +124,7 @@ export function generationPrompt({ side, tiers, tier, note, taste }) {
     "and framing, same house, same fence, same lawn or turf shape, same borders, same plants, same materials) and " +
     `adds ONLY these items, fitted into the existing yard:\n${items}\n\n` +
     layout +
+    lessonsText(lessons, tier) +
     "Do not remove, move, resize or restyle anything already in IMAGE 1, and add nothing else. If you find yourself " +
     "redesigning the yard instead of adding to it, you have made a critical error." +
     special(note)
