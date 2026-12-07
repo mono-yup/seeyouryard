@@ -114,7 +114,7 @@ export function baseOf(tier, tierFrom) {
   return TIERS[TIERS.indexOf(tier) - 1];
 }
 
-export function generationPrompt({ side, tiers, tier, note, taste, lessons, tierFrom }) {
+export function generationPrompt({ side, tiers, tier, note, taste, lessons, tierFrom, scene }) {
   const yard = side === "front" ? "front yard" : "backyard";
   const lines = tiers[tier] || [];
   const list = bullets(lines);
@@ -122,11 +122,12 @@ export function generationPrompt({ side, tiers, tier, note, taste, lessons, tier
   const layout = hasPlaced(lines) ? LAYOUT_RULES : "";
   const base = baseOf(tier, tierFrom);
   if (base === "photo") {
-    const removal = lines.some((l) => l.id === "remove_grade")
+    const removal = lines.some((l) => l.id === "remove_grade" || (/remov|replac/i.test(l.name) && /lawn|grass|turf|sod/i.test(l.name)))
       ? "The existing lawn, artificial turf or bare dirt in the work area is removed and replaced by the items above.\n\n"
       : "";
     return (
       `IMAGE 1 is a real photo of a residential ${yard} in Reno/Sparks, Nevada (semi-arid high desert).\n\n` +
+      (scene ? `What is where in IMAGE 1: ${scene}\n\n` : "") +
       `Generate a hyper-realistic photograph of the SAME ${yard} after this landscaping work is installed:\n${items}\n\n` +
       removal + (removal ? LAWN_EDGE_RULES : "") + FIT_RULES + layout +
       (taste ? `${taste}\n\n` : "") +
@@ -165,18 +166,18 @@ export function nearestRatio(w, h) {
 }
 
 // Estimate range per option, cumulative (Better includes Good, Best includes both), rounded to $100.
-export function ranges(tiers) {
+export function ranges(tiers, tierFrom) {
   const sum = (lines) => (lines || []).reduce((acc, l) => {
     const p = Number(l.price) || 0;
     const [lo, hi] = Array.isArray(l.range) ? l.range : [p * 0.85, p * 1.15];
     return [acc[0] + lo, acc[1] + hi];
   }, [0, 0]);
-  const out = {};
-  let run = [0, 0];
+  // An add-on option costs what it builds on plus its own items; an alternative (drawn from the photo) stands alone.
+  const raw = {};
   for (const t of TIERS) {
     const s = sum(tiers[t]);
-    run = [run[0] + s[0], run[1] + s[1]];
-    out[t] = [Math.floor(run[0] / 100) * 100, Math.ceil(run[1] / 100) * 100];
+    const base = baseOf(t, tierFrom);
+    raw[t] = base === "photo" ? s : [raw[base][0] + s[0], raw[base][1] + s[1]];
   }
-  return out;
+  return Object.fromEntries(TIERS.map((t) => [t, [Math.floor(raw[t][0] / 100) * 100, Math.ceil(raw[t][1] / 100) * 100]]));
 }
