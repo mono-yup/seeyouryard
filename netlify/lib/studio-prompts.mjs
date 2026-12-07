@@ -96,11 +96,13 @@ function special(note) {
 const FIT_RULES =
   "New rock, gravel and stone use colors taken from this house (its stone veneer, trim and roof), so they look " +
   "like they belong with it and with the existing beds, never brighter or off-color. Keep the porch and anything on " +
-  "it (decorations, pots, signs), cars and neighboring houses exactly as in the photo.\n\n";
+  "it (decorations, pots, signs), cars and neighboring houses exactly as in the photo. Add no boulders unless the " +
+  "list includes them. When the designer names an existing material in the photo (\"the same rock as along the sidewalk\"), " +
+  "match its color, size and shape exactly.\n\n";
 const LAWN_EDGE_RULES =
   "Where the lawn is replaced, the old lawn edging (any thin metal, plastic or concrete strip that bordered the lawn) " +
   "is pulled out: the ground runs continuously across where it was, and showing that strip is a critical error. New rock meets the planting beds with a natural, irregular edge " +
-  "(rock tucks around plants, a few small half-buried boulders), never a hard straight border. New decomposed granite " +
+  "(rock tucks around plants), never a hard straight border. No boulders anywhere unless the list above includes them. New decomposed granite " +
   "(DG) next to existing DG of the same color flows into it as one continuous surface with no border or color line.\n\n";
 
 // Which picture each option is drawn from. Default is the chain good <- photo, better <- good, best <- better.
