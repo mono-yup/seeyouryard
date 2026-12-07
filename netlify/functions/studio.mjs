@@ -34,6 +34,15 @@ async function serveBlob(key) {
   });
 }
 
+// Client-link item text with the estimated size, so a different measured size explains a different price.
+function itemText(l) {
+  const q = Number(l.qty) || 0, u = String(l.unit || "");
+  if (/sq ?ft|square f/i.test(l.name) || q < 10) return l.name;
+  if (/sq ft/.test(u)) return `${l.name} (about ${q.toLocaleString("en-US")} sq ft)`;
+  if (u === "ft") return `${l.name} (about ${q.toLocaleString("en-US")} linear ft)`;
+  return l.name;
+}
+
 function cleanPlan(p) {
   p = p || {};
   const num = (v) => Math.max(0, Math.round(Number(v) || 0));
@@ -77,7 +86,7 @@ export default async (req) => {
         images: job.images,
         ranges: job.ranges,
         pitch: job.plan.pitch || {},
-        items: Object.fromEntries(TIERS.map((t) => [t, (job.plan.tiers[t] || []).map((l) => l.name)])),
+        items: Object.fromEntries(TIERS.map((t) => [t, (job.plan.tiers[t] || []).map(itemText)])),
       });
     }
     return json(400, { error: "Nothing asked." });
