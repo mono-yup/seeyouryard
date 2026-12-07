@@ -51,6 +51,8 @@ function cleanPlan(p) {
     pitch: Object.fromEntries(TIERS.map((t) => [t, String((p.pitch && p.pitch[t]) || "").slice(0, 160)])),
   };
 }
+// Which picture each option is drawn from, e.g. { better: "photo", best: "good" } (see baseOf in studio-prompts.mjs).
+const cleanFrom = (f) => Object.fromEntries(["better", "best"].filter((t) => f && ["photo", ...TIERS].includes(f[t])).map((t) => [t, f[t]]));
 const cleanNotes = (n) => Object.fromEntries(TIERS.map((t) => [t, String((n && n[t]) || "").slice(0, 1500)]));
 
 export default async (req) => {
@@ -172,6 +174,7 @@ export default async (req) => {
         photoW: Number(body.w) || 1600, photoH: Number(body.h) || 1200,
         // Standing picture instructions per option, used on every draw of that option (retry notes add on top).
         tierNotes: cleanNotes(body.tierNotes),
+        tierFrom: cleanFrom(body.tierFrom),
         plan: cleanPlan(body.plan),
       });
       return json(200, { id });
@@ -186,6 +189,7 @@ export default async (req) => {
       if (meta.plan) meta.oldPlans = [...(meta.oldPlans || []), meta.plan].slice(-10);
       meta.plan = cleanPlan(body.plan);
       meta.tierNotes = cleanNotes(body.tierNotes);
+      meta.tierFrom = cleanFrom(body.tierFrom);
       await setJson(`meta/${body.id}`, meta);
       await patchStatus(body.id, "plan", { state: "done", error: null });
       return json(200, { ok: true });

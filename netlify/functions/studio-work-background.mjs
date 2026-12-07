@@ -13,7 +13,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import CATALOG from "../../builder/catalog.js";
 import AIQUOTE from "../../builder/ai-quote.js";
 import { store, getJson, setJson, patchStatus, authOk, validId } from "../lib/studio-store.mjs";
-import { TIERS, LABEL, generationPrompt as basePrompt, nearestRatio, tasteText } from "../lib/studio-prompts.mjs";
+import { TIERS, LABEL, generationPrompt as basePrompt, nearestRatio, tasteText, baseOf } from "../lib/studio-prompts.mjs";
 
 const PLAN_MODEL = "claude-opus-5-5";
 const IMAGE_MODEL = process.env.GEMINI_IMAGE_MODEL || "gemini-3-pro-image-preview";
@@ -102,7 +102,7 @@ export default async (req) => {
   // Every picture also follows the looks the homeowner liked / didn't like on the form,
   // and the lessons learned from Jose's 1-10 ratings of earlier pictures.
   const lessons = await getJson("learn/lessons");
-  const generationPrompt = (o) => basePrompt({ ...o, taste: tasteText(meta, true), lessons });
+  const generationPrompt = (o) => basePrompt({ ...o, taste: tasteText(meta, true), lessons, tierFrom: meta.tierFrom });
 
   let tiers = (Array.isArray(body.tiers) ? body.tiers : []).filter((t) => TIERS.includes(t));
   const needPlan = body.plan === "build" || body.plan === "change" || !meta.plan;
@@ -135,8 +135,9 @@ export default async (req) => {
     await patchStatus(id, tier, { state: "working", error: null, note });
     try {
       let images = [photo];
-      if (tier !== "good") {
-        const prevTier = TIERS[TIERS.indexOf(tier) - 1];
+      const base = baseOf(tier, meta.tierFrom);
+      if (base !== "photo") {
+        const prevTier = base;
         const prev = await getJson(`status/${id}/${prevTier}`);
         if (!prev || !prev.current) throw new Error(`Make the ${LABEL[prevTier]} picture first.`);
         images = [await blobBase64(`img/${prev.current}`), photo];

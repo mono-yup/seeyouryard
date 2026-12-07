@@ -27,3 +27,7 @@ Under each picture in a client's page, tap 1-10 (1 = wrong, 10 = ready to send) 
 - Saving starts `studio-learn-background`, which shows Claude the ratings (plus the best and worst pictures) and rewrites the lessons in `learn/lessons` (older versions in `learn/history/`).
 - Every new picture prompt includes those lessons (`lessonsText` in `netlify/lib/studio-prompts.mjs`). The plan list and Jose's retry notes still win over a lesson.
 - The home screen shows "What the Studio has learned". A Claude session can read them with action `lessons` and hand-edit them with action `setLessons`.
+
+### Standing picture rules and option order
+- `FIT_RULES` (every picture) and `LAWN_EDGE_RULES` (when the lawn is removed) in `studio-prompts.mjs` come from Jose's ratings of the 2026-12-07 lawn replacement test: remove old lawn edging; rock gets a natural irregular edge; DG flows into existing DG with no border; rock and stone colors come from the house; porch decorations stay.
+- `tierFrom` on `import`/`replan` picks which picture an option is drawn from. Default is a chain (Good from photo, Better from Good, Best from Better). When Better is a different material, not an add-on, send `tierFrom: { better: "photo", best: "good" }`.
