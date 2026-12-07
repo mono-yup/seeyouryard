@@ -158,8 +158,8 @@
       <p class="muted" style="margin:0 0 6px">From the form (Yard Likes / Yard Dislikes). Tap once = likes, twice = doesn't like, again = clear.</p>
       <div class="chips" id="looks"></div>
 
-      <label class="f" for="notes">Notes from the client</label>
-      <textarea id="notes" placeholder="e.g. Kill the lawn, want low water, room for the dog, fire pit someday"></textarea>
+      <label class="f" for="notes">Notes and directions</label>
+      <textarea id="notes" placeholder="e.g. Replace the lawn. Good = DG, Better = rock like along the sidewalk, Best = rock + flagstone path to the door"></textarea>
 
       <label class="f" for="budget">Budget they mentioned (optional)</label>
       <input type="text" id="budget" placeholder="e.g. $10k–15k">
@@ -403,7 +403,7 @@
           ${(() => { const cur = vers.find((v) => v.key === s.current); return cur && cur.note ? `<p class="note-used">Your note: “${esc(cur.note)}”</p>` : ""; })()}
           ${rateRow(t, vers.find((v) => v.key === s.current))}
           ${plan && plan.pitch && plan.pitch[t] ? `<p style="margin:0 0 6px;font-size:15px">${esc(plan.pitch[t])}</p>` : ""}
-          ${items.length ? `<details><summary>${t === "good" ? "What's included" : "What it adds"} (${items.length})</summary><ul class="items">${items.map((l) => `<li>${esc(l.name)}${l.qty > 1 ? ` · ${l.qty} ${esc(l.unit)}` : ""}</li>`).join("")}</ul></details>` : ""}
+          ${items.length ? `<details><summary>${t === "good" || (job.tierFrom && job.tierFrom[t] === "photo") ? "What's included" : "What it adds"} (${items.length})</summary><ul class="items">${items.map((l) => `<li>${esc(l.name)}${l.qty > 1 ? ` · ${l.qty} ${esc(l.unit)}` : ""}</li>`).join("")}</ul></details>` : ""}
           <div style="height:10px"></div>
           <button class="btn ghost" data-act="retry" data-tier="${t}" ${(busy(s) && !stale(s)) || !plan ? "disabled" : ""}>Retry ${LABEL[t]}</button>
         </div>

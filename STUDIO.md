@@ -14,9 +14,12 @@ not the Anthropic key.
 
 ## How it works
 - `netlify/functions/studio.mjs` (`/api/studio`): passcode-protected job list, create, versions; public client view by unguessable id.
-- `netlify/functions/studio-work-background.mjs`: background function (up to 15 min). Claude writes the plan
-  (same prompt and model as /api/quote), then Gemini draws Good from the photo, Better from Good, Best from Better
-  (same rules as proposal-builder/make_previews.py, in `netlify/lib/studio-prompts.mjs`).
+- `netlify/functions/studio-work-background.mjs`: background function (up to 15 min). Claude LOOKS AT THE PHOTO and
+  writes the plan (`netlify/lib/studio-plan.mjs`): a scene note (where the lawn, door and existing materials are),
+  per option its items with this yard's look and place, whether it adds to the option before it or replaces it
+  (`tierFrom`), and picture instructions. Jose's notes ("Good = DG, Better = rock...") are followed as directions.
+  Then Gemini draws each option from the photo or from the option it builds on (`netlify/lib/studio-prompts.mjs`).
+  Price ranges add up only for add-on options; an alternative is priced on its own.
 - Jobs, photos and pictures are stored in Netlify Blobs (store "studio").
 
 ## Learning from ratings (1-10)

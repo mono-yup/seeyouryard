@@ -20,7 +20,7 @@ async function fullJob(id) {
   return {
     ...meta,
     photo: `/api/studio?photo=${id}`,
-    ranges: meta.plan ? ranges(meta.plan.tiers) : null,
+    ranges: meta.plan ? ranges(meta.plan.tiers, meta.tierFrom) : null,
     status,
     images: Object.fromEntries(TIERS.map((t) => [t, current(status, t)])),
   };
@@ -42,13 +42,15 @@ function cleanPlan(p) {
     return {
       id: null, name: String(l.name || "Item").slice(0, 80), unit: String(l.unit || "job").slice(0, 16), group: "Custom",
       qty: num(l.qty) || 1, rate: num(l.rate), price: num(l.price) || (range ? Math.round((range[0] + range[1]) / 2) : 0),
-      range, look: l.look ? String(l.look).slice(0, 400) : null,
+      range, look: l.look ? String(l.look).slice(0, 400) : null, where: l.where ? String(l.where).slice(0, 300) : undefined,
     };
   })]));
   return {
     tiers, title: String(p.title || "").slice(0, 60), area: null,
     assumptions: (Array.isArray(p.assumptions) ? p.assumptions : []).slice(0, 6).map((s) => String(s).slice(0, 160)),
     pitch: Object.fromEntries(TIERS.map((t) => [t, String((p.pitch && p.pitch[t]) || "").slice(0, 160)])),
+    picture: Object.fromEntries(TIERS.map((t) => [t, String((p.picture && p.picture[t]) || "").slice(0, 1200)])),
+    scene: String(p.scene || "").slice(0, 800),
   };
 }
 // Which picture each option is drawn from, e.g. { better: "photo", best: "good" } (see baseOf in studio-prompts.mjs).
