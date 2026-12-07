@@ -99,8 +99,10 @@ export default async (req) => {
   const metaKey = `meta/${id}`;
   let meta = await getJson(metaKey);
   if (!meta) return;
-  // Every picture also follows the looks the homeowner liked / didn't like on the form.
-  const generationPrompt = (o) => basePrompt({ ...o, taste: tasteText(meta, true) });
+  // Every picture also follows the looks the homeowner liked / didn't like on the form,
+  // and the lessons learned from Jose's 1-10 ratings of earlier pictures.
+  const lessons = await getJson("learn/lessons");
+  const generationPrompt = (o) => basePrompt({ ...o, taste: tasteText(meta, true), lessons });
 
   let tiers = (Array.isArray(body.tiers) ? body.tiers : []).filter((t) => TIERS.includes(t));
   const needPlan = body.plan === "build" || body.plan === "change" || !meta.plan;
@@ -145,7 +147,7 @@ export default async (req) => {
       const v = (cur.versions || []).reduce((m, x) => Math.max(m, x.v), 0) + 1;
       const key = `${id}/${tier}-${v}`;
       await store().set(`img/${key}`, Buffer.from(img.data, "base64"), { metadata: { type: img.mimeType || "image/png" } });
-      await patchStatus(id, tier, { state: "done", current: key, versions: [...(cur.versions || []), { v, key, note, at: new Date().toISOString() }] });
+      await patchStatus(id, tier, { state: "done", current: key, versions: [...(cur.versions || []), { v, key, note, prompt: prompt.slice(0, 6000), lessonsAt: (lessons && lessons.at) || null, at: new Date().toISOString() }] });
     } catch (e) {
       await patchStatus(id, tier, { state: "error", error: e.message || "Something went wrong." });
       // Later pictures build on this one, so stop here.
