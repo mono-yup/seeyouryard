@@ -4,9 +4,13 @@
 // Public reads (GET, by unguessable job id, used by the client page /design/): ?share=, ?img=, ?photo=
 // Public write (POST action "favorite", by unguessable job id): the homeowner taps the design they like
 // to ask for its price, then can star it (1-5) and leave a comment on it. Saved in choice/<id> and sent to GHL_FAVORITE_WEBHOOK (a GHL Inbound Webhook) if set.
+// Public write (POST action "opened"): the client page counts each open in views/<id> and alerts Jose on the first open
+// (and again after 12+ quiet hours). Private action "sent": "Copy client link" marks the link sent (sent/<id>), which starts
+// the 24-hour checks in studio-nudges.mjs. Jose's own "Open client page" link adds &me=1 and isn't counted.
 // The slow work (AI plan + pictures) runs in studio-work-background.mjs.
 import { store, getJson, setJson, readStatus, patchStatus, authOk, newId, validId } from "../lib/studio-store.mjs";
 import { TIERS, LABEL, ranges } from "../lib/studio-prompts.mjs";
+import { sendAlert, money, firstName } from "../lib/studio-alerts.mjs";
 
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
@@ -24,6 +28,8 @@ async function fullJob(id) {
     photo: `/api/studio?photo=${id}`,
     ranges: meta.plan ? ranges(meta.plan.tiers, meta.tierFrom) : null,
     favorite: await getJson(`choice/${id}`),
+    views: await getJson(`views/${id}`),
+    sent: await getJson(`sent/${id}`),
     status,
     images: Object.fromEntries(TIERS.map((t) => [t, current(status, t)])),
   };
@@ -96,6 +102,7 @@ export default async (req) => {
   let body;
   try { body = await req.json(); } catch { return json(400, { error: "Send JSON." }); }
   if (body.action === "favorite") return favorite(req, body);
+  if (body.action === "opened") return opened(req, body);
   if (!String(process.env.STUDIO_PASSCODE || "").trim()) return json(503, { error: "This deploy doesn't have STUDIO_PASSCODE yet. In Netlify, give it a value for Deploy Previews (or all contexts) with Functions scope, then redeploy." });
   if (!authOk(req.headers.get("x-studio-pass"))) return json(401, { error: "Wrong passcode." });
 
@@ -203,6 +210,16 @@ export default async (req) => {
       return json(200, { ok: true });
     }
 
+    // Jose copied the client link to text it: this starts the 24-hour checks (the first copy's time counts).
+    case "sent": {
+      if (!validId(body.id) || !(await getJson(`meta/${body.id}`))) return json(400, { error: "Bad request." });
+      const prev = await getJson(`sent/${body.id}`);
+      const now = new Date().toISOString();
+      const next = prev ? { ...prev, last: now, copies: (prev.copies || 1) + 1 } : { at: now, last: now, copies: 1 };
+      await setJson(`sent/${body.id}`, next);
+      return json(200, { ok: true, sent: next });
+    }
+
     // Go back to an earlier version of one picture (every version is kept).
     case "pick": {
       if (!validId(body.id) || !TIERS.includes(body.tier)) return json(400, { error: "Bad request." });
@@ -274,38 +291,31 @@ async function favorite(req, body) {
   const history = same ? prev.history || [] : [...((prev && prev.history) || []), { tier: body.tier, at }].slice(-20);
   await setJson(`choice/${body.id}`, { tier: body.tier, at, stars, comment, history });
 
-  const hook = String(process.env.GHL_FAVORITE_WEBHOOK || "").trim();
-  if (/^https:\/\//.test(hook)) {
-    const origin = new URL(req.url).origin;
-    const r = job.ranges ? job.ranges[body.tier] : null;
-    const money = (n) => "$" + Math.round(n).toLocaleString("en-US");
-    try {
-      await fetch(hook, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          event: same ? "design_comment" : "design_favorite",
-          client: job.client,
-          first_name: (job.client || "").split(" ")[0],
-          favorite: LABEL[body.tier],
-          changed_from: prev && !same ? LABEL[prev.tier] : "",
-          stars,
-          comment,
-          range_low: r ? r[0] : null,
-          range_high: r ? r[1] : null,
-          range_text: r ? `${money(r[0])}–${money(r[1])}` : "",
-          design_title: job.plan.title || "",
-          design_link: `${origin}/design/?id=${job.id}`,
-          studio_link: `${origin}/studio/#job=${job.id}`,
-          at,
-        }),
-        signal: AbortSignal.timeout(5000),
-      });
-    } catch (e) {
-      console.log("favorite webhook failed", e && e.message);
-    }
-  }
+  const first = firstName(job);
+  job.favorite = { tier: body.tier, stars, comment };
+  const r = job.ranges ? job.ranges[body.tier] : null;
+  const msg = same
+    ? `${first} ${stars ? `gave ${LABEL[body.tier]} ${stars}/5 stars` : `updated their note on ${LABEL[body.tier]}`}${comment ? `: "${comment}"` : ""}`
+    : `${first} picked ${LABEL[body.tier]}${r ? ` (est. ${money(r[0])}–${money(r[1])})` : ""}${prev ? `, changed from ${LABEL[prev.tier]}` : ""}. Send the price text.`;
+  await sendAlert(new URL(req.url).origin, job, same ? "design_comment" : "design_favorite", msg, { changed_from: prev && !same ? LABEL[prev.tier] : "" });
   return json(200, { ok: true, tier: body.tier, stars, comment });
+}
+
+// The client page was opened (not by Jose: his preview link has &me=1). Counts every open; alerts on the first one,
+// and again when they come back after 12+ quiet hours.
+async function opened(req, body) {
+  if (!validId(body.id)) return json(400, { error: "Bad request." });
+  const job = await fullJob(body.id);
+  if (!job || !job.plan) return json(404, { error: "Not found." });
+  const now = new Date();
+  const prev = job.views;
+  const quietHours = prev ? (now - new Date(prev.last)) / 36e5 : Infinity;
+  await setJson(`views/${body.id}`, { first: prev ? prev.first : now.toISOString(), last: now.toISOString(), count: ((prev && prev.count) || 0) + 1 });
+  const first = firstName(job);
+  const origin = new URL(req.url).origin;
+  if (!prev) await sendAlert(origin, job, "design_opened", `${first} just opened their yard designs.`);
+  else if (quietHours >= 12) await sendAlert(origin, job, "design_reopened", `${first} came back to their yard designs (opened ${prev.count + 1} times)${job.favorite ? `, picked ${LABEL[job.favorite.tier]}` : ", no pick yet"}.`);
+  return json(200, { ok: true });
 }
 
 export const config = { path: "/api/studio" };

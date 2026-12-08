@@ -67,6 +67,10 @@
     app.innerHTML = `<p class="msg">This design isn't ready yet, or the link is incomplete. Reply to our text and we'll sort it out.</p>`;
     return;
   }
+  // Tell the studio the client opened it (Jose's own preview link has &me=1 and isn't counted).
+  if (!new URLSearchParams(location.search).has("me")) {
+    fetch("/api/studio", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "opened", id }), keepalive: true }).catch(() => {});
+  }
   const T = [["good", "Good", "What you asked for, done right"], ["better", "Better", "Everything in Good, plus"], ["best", "Best", "Everything in Better, plus"]];
   const NAME = { good: "Good", better: "Better", best: "Best" };
   let fav = d.favorite || null;

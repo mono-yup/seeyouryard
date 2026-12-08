@@ -14,6 +14,11 @@ the pick shows on the client in the studio (with a Copy price text button that w
   leave a note), `favorite` (Good/Better/Best), `changed_from`, `stars` (0-5), `comment`, `range_text`
   (e.g. $15,300–$20,700), `range_low`, `range_high`, `design_title`, `design_link`, `studio_link`, `at`. In the workflow,
   add Send Internal Notification (SMS or email to you) using those fields. Without it, picks still save and show in the studio.
+  The same webhook also gets link alerts, each with a ready-to-read `message`: `design_opened` (first open of the client
+  link), `design_reopened` (back after 12+ quiet hours), `design_not_opened_24h` and `design_no_pick_24h`. The 24-hour
+  ones start when you tap **Copy client link** (that marks the link sent) and come from the hourly scheduled function
+  `studio-nudges` (production deploy only), once each per client. "Preview it" in the studio adds `&me=1`, so your own
+  opens don't count. One workflow is enough: Inbound Webhook trigger, then Internal Notification with the `message` field.
 Set each one for **Production and Deploy Previews**, and redeploy after adding or changing any of them
 (Netlify only gives new values to new builds). GEMINI_API_KEY is a Google AI Studio key (aistudio.google.com/apikey),
 not the Anthropic key.
