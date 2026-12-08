@@ -4,6 +4,7 @@
 //   photo/<id>          the yard photo (JPEG)
 //   img/<id>/<tier>-<v> each generated picture, every version kept
 //   status/<id>/<step>  progress of "plan", "good", "better", "best"
+//   choice/<id>         the homeowner's favorite from /design/ (tier, when, every change)
 import { getStore } from "@netlify/blobs";
 import { TIERS } from "./studio-prompts.mjs";
 

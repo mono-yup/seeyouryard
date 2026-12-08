@@ -2,9 +2,11 @@
 // Private actions (POST, need the STUDIO_PASSCODE set in Netlify): check, list, get, create, import, replan, pick,
 // rate, lessons, setLessons (the 1-10 rating loop; studio-learn-background.mjs turns ratings into lessons).
 // Public reads (GET, by unguessable job id, used by the client page /design/): ?share=, ?img=, ?photo=
+// Public write (POST action "favorite", by unguessable job id): the homeowner taps the design they like
+// to ask for its price, then can star it (1-5) and leave a comment on it. Saved in choice/<id> and sent to GHL_FAVORITE_WEBHOOK (a GHL Inbound Webhook) if set.
 // The slow work (AI plan + pictures) runs in studio-work-background.mjs.
 import { store, getJson, setJson, readStatus, patchStatus, authOk, newId, validId } from "../lib/studio-store.mjs";
-import { TIERS, ranges } from "../lib/studio-prompts.mjs";
+import { TIERS, LABEL, ranges } from "../lib/studio-prompts.mjs";
 
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
@@ -21,6 +23,7 @@ async function fullJob(id) {
     ...meta,
     photo: `/api/studio?photo=${id}`,
     ranges: meta.plan ? ranges(meta.plan.tiers, meta.tierFrom) : null,
+    favorite: await getJson(`choice/${id}`),
     status,
     images: Object.fromEntries(TIERS.map((t) => [t, current(status, t)])),
   };
@@ -73,13 +76,15 @@ export default async (req) => {
     if (share && validId(share)) {
       const job = await fullJob(share);
       if (!job || !job.plan || !TIERS.every((t) => job.images[t])) return json(404, { error: "This design isn't ready yet." });
-      // Only what the homeowner should see: no notes, no prices per line.
+      // Only what the homeowner should see: no notes and no prices. They pick a favorite to ask for its price.
       return json(200, {
         client: (job.client || "").split(" ")[0],
         side: job.side,
         photo: job.photo,
         images: job.images,
-        ranges: job.ranges,
+        favorite: job.favorite ? job.favorite.tier : null,
+        stars: job.favorite ? job.favorite.stars || 0 : 0,
+        comment: job.favorite ? job.favorite.comment || "" : "",
         pitch: job.plan.pitch || {},
         items: Object.fromEntries(TIERS.map((t) => [t, (job.plan.tiers[t] || []).map((l) => l.name)])),
       });
@@ -90,6 +95,7 @@ export default async (req) => {
   if (req.method !== "POST") return json(405, { error: "POST only" });
   let body;
   try { body = await req.json(); } catch { return json(400, { error: "Send JSON." }); }
+  if (body.action === "favorite") return favorite(req, body);
   if (!String(process.env.STUDIO_PASSCODE || "").trim()) return json(503, { error: "This deploy doesn't have STUDIO_PASSCODE yet. In Netlify, give it a value for Deploy Previews (or all contexts) with Functions scope, then redeploy." });
   if (!authOk(req.headers.get("x-studio-pass"))) return json(401, { error: "Wrong passcode." });
 
@@ -107,8 +113,8 @@ export default async (req) => {
       const offset = Math.max(0, Number(body.offset) || 0);
       const page = found.slice(offset, offset + 30);
       const jobs = await Promise.all(page.map(async (m) => {
-        const good = await getJson(`status/${m.id}/good`);
-        return { id: m.id, client: m.client, created: m.created, title: m.plan ? m.plan.title : "", thumb: good && good.current ? `/api/studio?img=${good.current}` : `/api/studio?photo=${m.id}` };
+        const [good, fav] = await Promise.all([getJson(`status/${m.id}/good`), getJson(`choice/${m.id}`)]);
+        return { favorite: fav ? fav.tier : null, favNote: Boolean(fav && fav.comment), id: m.id, client: m.client, created: m.created, title: m.plan ? m.plan.title : "", thumb: good && good.current ? `/api/studio?img=${good.current}` : `/api/studio?photo=${m.id}` };
       }));
       return json(200, { jobs, total: found.length, all: metas.length });
     }
@@ -252,5 +258,54 @@ export default async (req) => {
       return json(400, { error: "Unknown action." });
   }
 };
+
+// The homeowner's pick on /design/. No passcode: the long random job id is the key, same as the page itself.
+async function favorite(req, body) {
+  if (!validId(body.id) || !TIERS.includes(body.tier)) return json(400, { error: "Bad request." });
+  const job = await fullJob(body.id);
+  if (!job || !job.plan || !TIERS.every((t) => job.images[t])) return json(404, { error: "This design isn't ready yet." });
+  const prev = job.favorite;
+  const same = Boolean(prev && prev.tier === body.tier);
+  // Stars and comment belong to the design they picked; switching designs starts them fresh.
+  const stars = "stars" in body ? Math.max(0, Math.min(5, Math.round(Number(body.stars) || 0))) : same ? prev.stars || 0 : 0;
+  const comment = "comment" in body ? String(body.comment || "").replace(/\s+$/, "").slice(0, 800) : same ? prev.comment || "" : "";
+  if (same && stars === (prev.stars || 0) && comment === (prev.comment || "")) return json(200, { ok: true, tier: body.tier, stars, comment });
+  const at = new Date().toISOString();
+  const history = same ? prev.history || [] : [...((prev && prev.history) || []), { tier: body.tier, at }].slice(-20);
+  await setJson(`choice/${body.id}`, { tier: body.tier, at, stars, comment, history });
+
+  const hook = String(process.env.GHL_FAVORITE_WEBHOOK || "").trim();
+  if (/^https:\/\//.test(hook)) {
+    const origin = new URL(req.url).origin;
+    const r = job.ranges ? job.ranges[body.tier] : null;
+    const money = (n) => "$" + Math.round(n).toLocaleString("en-US");
+    try {
+      await fetch(hook, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          event: same ? "design_comment" : "design_favorite",
+          client: job.client,
+          first_name: (job.client || "").split(" ")[0],
+          favorite: LABEL[body.tier],
+          changed_from: prev && !same ? LABEL[prev.tier] : "",
+          stars,
+          comment,
+          range_low: r ? r[0] : null,
+          range_high: r ? r[1] : null,
+          range_text: r ? `${money(r[0])}–${money(r[1])}` : "",
+          design_title: job.plan.title || "",
+          design_link: `${origin}/design/?id=${job.id}`,
+          studio_link: `${origin}/studio/#job=${job.id}`,
+          at,
+        }),
+        signal: AbortSignal.timeout(5000),
+      });
+    } catch (e) {
+      console.log("favorite webhook failed", e && e.message);
+    }
+  }
+  return json(200, { ok: true, tier: body.tier, stars, comment });
+}
 
 export const config = { path: "/api/studio" };

@@ -39,6 +39,10 @@
   .photo-pick img { width:100%; display:block; }
   .photo-pick input { position:absolute; inset:0; opacity:0; }
   .muted { color:var(--muted); font-size:14px; }
+  .favpill { display:inline-block; background:#fbefc6; color:#6b4f00; border-radius:99px; padding:1px 8px; font-size:12px; font-weight:700; vertical-align:middle; }
+  #favCard { border:2px solid #e0b22e; background:#fffbea; }
+  .favstars { color:#e0b22e; font-size:22px; letter-spacing:2px; margin:0 0 8px; } .favstars span { color:#d9d3bd; }
+  .favnote { margin:0 0 12px; padding:10px 12px; background:#fff; border-left:4px solid #e0b22e; border-radius:8px; white-space:pre-wrap; }
   .err { background:var(--err-bg); color:var(--err); border-radius:10px; padding:10px 12px; font-size:14px; margin-top:10px; }
   .warn { background:var(--warn-bg); color:var(--warn); border-radius:10px; padding:10px 12px; font-size:14px; }
   .jobs a { display:flex; gap:12px; align-items:center; padding:10px 0; border-top:1px solid var(--line); color:inherit; text-decoration:none; }
@@ -183,10 +187,11 @@
       </div>
       <div id="planState"></div>
     </div>
+    <div class="card hidden" id="favCard"></div>
     <div id="tiers"></div>
     <div class="card" id="shareCard">
       <h2>Send to the client</h2>
-      <p class="muted" style="margin-top:0">One link with all three designs and the estimated ranges.</p>
+      <p class="muted" style="margin-top:0">One link with all three designs and no prices. The client taps a favorite to ask for its price, and it shows up here.</p>
       <div class="row">
         <button class="btn small" id="copyLink">Copy client link</button>
         <a class="btn small ghost" id="openLink" target="_blank" rel="noopener">Preview it</a>
@@ -287,7 +292,7 @@
     } catch (e) { $("jobs").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
   }
   let shown = 0, qTimer = null;
-  const jobRow = (j) => `<a href="#job=${j.id}"><img src="${j.thumb}" alt="" loading="lazy"><span><b>${esc(j.client)}</b><span class="muted">${esc(j.title || "Plan in progress")} · ${new Date(j.created).toLocaleDateString()}</span></span></a>`;
+  const jobRow = (j) => `<a href="#job=${j.id}"><img src="${j.thumb}" alt="" loading="lazy"><span><b>${esc(j.client)}</b>${j.favorite ? ` <span class="favpill">★ ${LABEL[j.favorite]}${j.favNote ? " · note" : ""}</span>` : ""}<span class="muted">${esc(j.title || "Plan in progress")} · ${new Date(j.created).toLocaleDateString()}</span></span></a>`;
   async function listJobs(more) {
     const q = $("jobQ").value.trim();
     if (!more) shown = 0;
@@ -410,6 +415,24 @@
       </div>`;
     }).join("");
 
+    const f = job.favorite, fr = f && job.ranges && job.ranges[f.tier];
+    $("favCard").classList.toggle("hidden", !f);
+    if (f) {
+      const when = new Date(f.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+      const before = (f.history || []).slice(0, -1).map((h) => LABEL[h.tier]);
+      $("favCard").innerHTML = `<h2 style="margin-top:0">★ ${esc(job.client.split(" ")[0])} picked ${LABEL[f.tier]}</h2>
+        <p class="muted" style="margin:0 0 10px">${esc(when)}${before.length ? ` · before that: ${esc(before.join(", "))}` : ""}${fr ? ` · estimated ${money(fr[0])}–${money(fr[1])}` : ""}</p>
+        ${f.stars ? `<div class="favstars" aria-label="${f.stars} of 5 stars">${"★".repeat(f.stars)}<span>${"★".repeat(5 - f.stars)}</span></div>` : ""}
+        ${f.comment ? `<blockquote class="favnote">“${esc(f.comment)}”</blockquote>` : ""}
+        ${fr ? `<button class="btn small" id="copyPrice">Copy price text</button>` : ""}`;
+      const cp = $("copyPrice");
+      if (cp) cp.onclick = async () => {
+        const txt = priceText(f.tier, fr);
+        try { await navigator.clipboard.writeText(txt); toast("Price text copied. Paste it in your text."); }
+        catch (e) { prompt("Copy this text:", txt); }
+      };
+    }
+
     const ready = TIERS.every((t) => job.images[t]);
     $("shareCard").classList.toggle("hidden", !ready);
     $("openLink").href = "/design/?id=" + job.id;
@@ -502,6 +525,7 @@
   };
 
   // ---------- share ----------
+  const priceText = (tier, r) => `Hi ${job.client.split(" ")[0]}, great pick! The ${LABEL[tier]} design runs an estimated ${money(r[0])}–${money(r[1])} for typical Reno/Sparks pricing. That's an estimate, not a quote: the landscaper gives the exact price after seeing the yard. Want me to set that up?`;
   const link = () => location.origin + "/design/?id=" + job.id;
   $("copyLink").onclick = async () => {
     try { await navigator.clipboard.writeText(link()); toast("Link copied. Paste it in your text to " + job.client.split(" ")[0] + "."); }
