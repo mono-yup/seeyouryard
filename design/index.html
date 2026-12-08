@@ -39,6 +39,15 @@
   .done { background:var(--slate); color:#fff; border-radius:14px; padding:16px; margin-bottom:18px; }
   .done b { color:var(--gold); }
   .err { color:#a12a1f; font-size:14px; margin:8px 0 0; }
+  .fb { margin-top:14px; padding-top:14px; border-top:1px solid var(--line); }
+  .fb label { display:block; font:700 15px var(--body); margin-bottom:6px; }
+  .stars { display:flex; gap:4px; margin-bottom:12px; }
+  .stars button { border:0; background:none; padding:2px; font-size:34px; line-height:1; color:#cfd6d2; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .stars button.on { color:var(--gold); }
+  .fb textarea { width:100%; min-height:84px; font:16px/1.4 var(--body); padding:10px 12px; border:1px solid var(--line); border-radius:10px; color:var(--slate); resize:vertical; }
+  .sendbtn { display:block; width:100%; margin-top:10px; border:0; background:var(--slate); color:#fff; border-radius:12px; padding:13px; font:800 16px var(--head); cursor:pointer; }
+  .sendbtn:disabled { opacity:.6; }
+  .sent { color:var(--sage); font-weight:600; font-size:15px; margin:8px 0 0; }
 </style>
 </head>
 <body>
@@ -62,13 +71,19 @@
   const NAME = { good: "Good", better: "Better", best: "Best" };
   let fav = d.favorite || null;
   let busy = false, err = "";
+  // Stars and note on the picked design. Drafts live here so a redraw doesn't wipe what they typed.
+  let stars = d.stars || 0, note = d.comment || "", saved = { stars: d.stars || 0, note: d.comment || "" }, fbMsg = "";
+  const fbDirty = () => stars !== saved.stars || note.trim() !== saved.note.trim();
+
+  // Redraw without the page jumping (star taps, sending notes).
+  const keepScroll = (fn) => { const y = window.scrollY; fn(); window.scrollTo(0, y); };
 
   function draw() {
     app.innerHTML = `
       <div class="tag">Your free yard design</div>
       <h1>${d.client ? esc(d.client) + ", here" : "Here"}'s your ${d.side === "front" ? "front yard" : "backyard"}, three ways</h1>
       <p class="lead">Each option builds on the one before it. Tap your favorite and we'll text you its estimated price range.</p>
-      ${fav ? `<div class="done" role="status"><b>Got it: ${NAME[fav]}.</b> We'll text you the estimated price range for ${NAME[fav]} shortly. Changed your mind? Tap a different one.</div>` : ""}
+      ${fav ? `<div class="done" role="status"><b>Got it: ${NAME[fav]}.</b> We'll text you the estimated price range for ${NAME[fav]} shortly. Star it or add a note below if you'd change anything. Changed your mind? Tap a different one.</div>` : ""}
       <div class="card"><img src="${d.photo}" alt="Your yard today"><div class="b"><h2>Today</h2></div></div>
       ${T.map(([k, name, sub]) => `
         <div class="card${fav === k ? " fav" : ""}">
@@ -79,24 +94,50 @@
             ${(d.items[k] || []).length ? `<ul>${d.items[k].map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
             <button class="pickbtn" data-tier="${k}" ${busy ? "disabled" : ""}>${fav === k ? `★ ${name} is my favorite` : `This one's my favorite: get my price`}</button>
             ${err && err === k ? `<p class="err">That didn't go through. Check your signal and tap again.</p>` : ""}
+            ${fav === k ? `<div class="fb">
+              <label>How much do you love it?</label>
+              <div class="stars" role="radiogroup" aria-label="Stars">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-star="${n}" class="${n <= stars ? "on" : ""}" aria-label="${n} star${n > 1 ? "s" : ""}" aria-checked="${n === stars}" role="radio">★</button>`).join("")}</div>
+              <label for="note">Anything you'd change or add? <span style="font-weight:400;color:var(--muted)">(optional)</span></label>
+              <textarea id="note" maxlength="800" placeholder="e.g. Love the patio, but less lawn and a spot for the dog">${esc(note)}</textarea>
+              <button type="button" class="sendbtn" id="sendFb" ${busy || !fbDirty() ? "disabled" : ""}>${saved.stars || saved.note ? "Update my notes" : "Send my notes"}</button>
+              ${fbMsg ? `<p class="${fbMsg === "fail" ? "err" : "sent"}">${fbMsg === "fail" ? "That didn't go through. Check your signal and tap again." : "Thanks! We got your notes."}</p>` : ""}
+            </div>` : ""}
           </div>
         </div>`).join("")}
       <p class="note"><b>Estimates, not quotes.</b> The range we text you is typical Reno/Sparks pricing for this kind of work. Your exact price comes from the landscaper after they see the yard. Pictures are AI previews to show the idea.</p>
       <p class="lead" style="text-align:center;margin-top:20px">Questions? Just reply to our text.</p>`;
   }
 
+  app.addEventListener("input", (e) => {
+    if (e.target.id !== "note") return;
+    note = e.target.value; fbMsg = "";
+    const sb = document.getElementById("sendFb"); if (sb) sb.disabled = busy || !fbDirty();
+  });
+
+  const post = (data) => fetch("/api/studio", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "favorite", id, ...data }) })
+    .then((r) => { if (!r.ok) throw new Error(); return r.json(); });
+
   app.addEventListener("click", async (e) => {
+    const st = e.target.closest("[data-star]");
+    if (st) { stars = Number(st.dataset.star); fbMsg = ""; keepScroll(draw); return; }
+    if (e.target.id === "sendFb") {
+      if (busy) return;
+      busy = true; e.target.textContent = "Sending…"; e.target.disabled = true;
+      try { const r = await post({ tier: fav, stars, comment: note.trim() }); saved = { stars: r.stars, note: r.comment }; note = r.comment; fbMsg = "ok"; }
+      catch (x) { fbMsg = "fail"; }
+      busy = false; keepScroll(draw); return;
+    }
     const b = e.target.closest(".pickbtn");
     if (!b || busy) return;
     const tier = b.dataset.tier;
     if (tier === fav) return;
     busy = true; err = ""; b.textContent = "Sending…"; b.disabled = true;
     try {
-      const r = await fetch("/api/studio", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "favorite", id, tier }) });
-      if (!r.ok) throw new Error();
-      fav = tier;
+      const r = await post({ tier });
+      fav = tier; stars = r.stars || 0; note = r.comment || ""; saved = { stars, note }; fbMsg = "";
       busy = false; draw();
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      const fb = document.querySelector(".card.fav .fb");
+      if (fb) fb.scrollIntoView({ behavior: "smooth", block: "center" });
     } catch (x) { busy = false; err = tier; draw(); }
   });
 

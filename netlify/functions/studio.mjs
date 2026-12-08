@@ -1,8 +1,9 @@
 // /api/studio : the phone design studio's data API.
-// Private actions (POST, need the STUDIO_PASSCODE set in Netlify): check, list, get, create, pick.
+// Private actions (POST, need the STUDIO_PASSCODE set in Netlify): check, list, get, create, import, replan, pick,
+// rate, lessons, setLessons (the 1-10 rating loop; studio-learn-background.mjs turns ratings into lessons).
 // Public reads (GET, by unguessable job id, used by the client page /design/): ?share=, ?img=, ?photo=
 // Public write (POST action "favorite", by unguessable job id): the homeowner taps the design they like
-// to ask for its price. Saved in choice/<id> and sent to GHL_FAVORITE_WEBHOOK (a GHL Inbound Webhook) if set.
+// to ask for its price, then can star it (1-5) and leave a comment on it. Saved in choice/<id> and sent to GHL_FAVORITE_WEBHOOK (a GHL Inbound Webhook) if set.
 // The slow work (AI plan + pictures) runs in studio-work-background.mjs.
 import { store, getJson, setJson, readStatus, patchStatus, authOk, newId, validId } from "../lib/studio-store.mjs";
 import { TIERS, LABEL, ranges } from "../lib/studio-prompts.mjs";
@@ -21,7 +22,7 @@ async function fullJob(id) {
   return {
     ...meta,
     photo: `/api/studio?photo=${id}`,
-    ranges: meta.plan ? ranges(meta.plan.tiers) : null,
+    ranges: meta.plan ? ranges(meta.plan.tiers, meta.tierFrom) : null,
     favorite: await getJson(`choice/${id}`),
     status,
     images: Object.fromEntries(TIERS.map((t) => [t, current(status, t)])),
@@ -35,6 +36,29 @@ async function serveBlob(key) {
     headers: { "content-type": (res.metadata && res.metadata.type) || "image/jpeg", "cache-control": "public, max-age=31536000, immutable" },
   });
 }
+
+function cleanPlan(p) {
+  p = p || {};
+  const num = (v) => Math.max(0, Math.round(Number(v) || 0));
+  const tiers = Object.fromEntries(TIERS.map((t) => [t, (Array.isArray(p.tiers && p.tiers[t]) ? p.tiers[t] : []).slice(0, 20).map((l) => {
+    const range = Array.isArray(l.range) && l.range.length === 2 ? [num(l.range[0]), num(l.range[1])] : null;
+    return {
+      id: null, name: String(l.name || "Item").slice(0, 80), unit: String(l.unit || "job").slice(0, 16), group: "Custom",
+      qty: num(l.qty) || 1, rate: num(l.rate), price: num(l.price) || (range ? Math.round((range[0] + range[1]) / 2) : 0),
+      range, look: l.look ? String(l.look).slice(0, 400) : null, where: l.where ? String(l.where).slice(0, 300) : undefined,
+    };
+  })]));
+  return {
+    tiers, title: String(p.title || "").slice(0, 60), area: null,
+    assumptions: (Array.isArray(p.assumptions) ? p.assumptions : []).slice(0, 6).map((s) => String(s).slice(0, 160)),
+    pitch: Object.fromEntries(TIERS.map((t) => [t, String((p.pitch && p.pitch[t]) || "").slice(0, 160)])),
+    picture: Object.fromEntries(TIERS.map((t) => [t, String((p.picture && p.picture[t]) || "").slice(0, 1200)])),
+    scene: String(p.scene || "").slice(0, 800),
+  };
+}
+// Which picture each option is drawn from, e.g. { better: "photo", best: "good" } (see baseOf in studio-prompts.mjs).
+const cleanFrom = (f) => Object.fromEntries(["better", "best"].filter((t) => f && ["photo", ...TIERS].includes(f[t])).map((t) => [t, f[t]]));
+const cleanNotes = (n) => Object.fromEntries(TIERS.map((t) => [t, String((n && n[t]) || "").slice(0, 1500)]));
 
 export default async (req) => {
   const url = new URL(req.url);
@@ -59,6 +83,8 @@ export default async (req) => {
         photo: job.photo,
         images: job.images,
         favorite: job.favorite ? job.favorite.tier : null,
+        stars: job.favorite ? job.favorite.stars || 0 : 0,
+        comment: job.favorite ? job.favorite.comment || "" : "",
         pitch: job.plan.pitch || {},
         items: Object.fromEntries(TIERS.map((t) => [t, (job.plan.tiers[t] || []).map((l) => l.name)])),
       });
@@ -88,7 +114,7 @@ export default async (req) => {
       const page = found.slice(offset, offset + 30);
       const jobs = await Promise.all(page.map(async (m) => {
         const [good, fav] = await Promise.all([getJson(`status/${m.id}/good`), getJson(`choice/${m.id}`)]);
-        return { favorite: fav ? fav.tier : null, id: m.id, client: m.client, created: m.created, title: m.plan ? m.plan.title : "", thumb: good && good.current ? `/api/studio?img=${good.current}` : `/api/studio?photo=${m.id}` };
+        return { favorite: fav ? fav.tier : null, favNote: Boolean(fav && fav.comment), id: m.id, client: m.client, created: m.created, title: m.plan ? m.plan.title : "", thumb: good && good.current ? `/api/studio?img=${good.current}` : `/api/studio?photo=${m.id}` };
       }));
       return json(200, { jobs, total: found.length, all: metas.length });
     }
@@ -113,6 +139,8 @@ export default async (req) => {
         side: body.side === "front" ? "front" : "back",
         styles: (Array.isArray(body.styles) ? body.styles : []).map((s) => String(s).slice(0, 40)).slice(0, 8),
         notes: String(body.notes || "").slice(0, 1500),
+        likes: (Array.isArray(body.likes) ? body.likes : []).map((s) => String(s).slice(0, 40)).slice(0, 6),
+        dislikes: (Array.isArray(body.dislikes) ? body.dislikes : []).map((s) => String(s).slice(0, 40)).slice(0, 6),
         budget: String(body.budget || "").slice(0, 40),
         photoW: Number(body.w) || 1600,
         photoH: Number(body.h) || 1200,
@@ -120,6 +148,59 @@ export default async (req) => {
       };
       await setJson(`meta/${id}`, meta);
       return json(200, { id });
+    }
+
+    // Add a client in one go with a hand-written plan (line items + ranges + per-option picture notes),
+    // and optionally the three finished pictures. It then works like any studio client (retry, client link).
+    case "import": {
+      const decode = (d) => {
+        const m = /^data:image\/(jpeg|png|webp);base64,(.+)$/.exec(String(d || ""));
+        return m ? { type: `image/${m[1]}`, bytes: Buffer.from(m[2], "base64") } : null;
+      };
+      const photo = decode(body.photo);
+      const imgs = Object.fromEntries(TIERS.map((t) => [t, decode(body.images && body.images[t])]));
+      // Pictures are optional: without them the studio draws them from the plan (start the worker after this).
+      const withPictures = TIERS.every((t) => imgs[t]);
+      if (!photo) return json(400, { error: "Send the yard photo." });
+      const id = newId();
+      await store().set(`photo/${id}`, photo.bytes, { metadata: { type: photo.type } });
+      const at = new Date().toISOString();
+      for (const t of TIERS) {
+        if (!withPictures) { await setJson(`status/${id}/${t}`, { state: "idle", versions: [], at }); continue; }
+        const key = `${id}/${t}-1`;
+        await store().set(`img/${key}`, imgs[t].bytes, { metadata: { type: imgs[t].type } });
+        await setJson(`status/${id}/${t}`, { state: "done", current: key, versions: [{ v: 1, key, note: "Imported", at }], at });
+      }
+      await setJson(`status/${id}/plan`, { state: "done", versions: [], at });
+      await setJson(`meta/${id}`, {
+        id, created: at,
+        client: String(body.client || "").trim().slice(0, 60) || "New client",
+        side: body.side === "front" ? "front" : "back",
+        styles: (Array.isArray(body.styles) ? body.styles : []).map((s) => String(s).slice(0, 40)).slice(0, 8),
+        notes: String(body.notes || "").slice(0, 1500),
+        budget: String(body.budget || "").slice(0, 40),
+        photoW: Number(body.w) || 1600, photoH: Number(body.h) || 1200,
+        // Standing picture instructions per option, used on every draw of that option (retry notes add on top).
+        tierNotes: cleanNotes(body.tierNotes),
+        tierFrom: cleanFrom(body.tierFrom),
+        plan: cleanPlan(body.plan),
+      });
+      return json(200, { id });
+    }
+
+    // Swap an existing client's plan for a hand-written one (line items + ranges + per-option picture notes).
+    // The old plan is kept in meta.oldPlans and every picture version stays. Then start the worker for new pictures.
+    case "replan": {
+      if (!validId(body.id)) return json(400, { error: "Bad job id." });
+      const meta = await getJson(`meta/${body.id}`);
+      if (!meta) return json(404, { error: "Job not found." });
+      if (meta.plan) meta.oldPlans = [...(meta.oldPlans || []), meta.plan].slice(-10);
+      meta.plan = cleanPlan(body.plan);
+      meta.tierNotes = cleanNotes(body.tierNotes);
+      meta.tierFrom = cleanFrom(body.tierFrom);
+      await setJson(`meta/${body.id}`, meta);
+      await patchStatus(body.id, "plan", { state: "done", error: null });
+      return json(200, { ok: true });
     }
 
     // Go back to an earlier version of one picture (every version is kept).
@@ -130,6 +211,47 @@ export default async (req) => {
       if (!s || !(s.versions || []).some((v) => v.key === want)) return json(404, { error: "That version isn't there." });
       await patchStatus(body.id, body.tier, { current: want });
       return json(200, { ok: true });
+    }
+
+    // Jose rates one picture version 1-10 (+ optional note). Saved on the version and in ratings/<id>/<tier>-<v>
+    // with the prompt that drew it, so studio-learn-background.mjs can learn what scores high and low.
+    case "rate": {
+      if (!validId(body.id) || !TIERS.includes(body.tier)) return json(400, { error: "Bad request." });
+      const score = Math.round(Number(body.score));
+      if (!(score >= 1 && score <= 10)) return json(400, { error: "Pick a score from 1 to 10." });
+      const note = String(body.note || "").trim().slice(0, 500);
+      const s = await getJson(`status/${body.id}/${body.tier}`);
+      const v = Number(body.v);
+      const ver = s && (s.versions || []).find((x) => x.v === v);
+      if (!ver) return json(404, { error: "That version isn't there." });
+      const meta = await getJson(`meta/${body.id}`);
+      const at = new Date().toISOString();
+      await patchStatus(body.id, body.tier, { versions: s.versions.map((x) => (x.v === v ? { ...x, score, rating: note } : x)) });
+      await setJson(`ratings/${body.id}/${body.tier}-${v}`, {
+        id: body.id, tier: body.tier, v, score, note, at,
+        client: meta ? meta.client : "", side: meta ? meta.side : "",
+        likes: (meta && meta.likes) || [], dislikes: (meta && meta.dislikes) || [],
+        items: meta && meta.plan ? (meta.plan.tiers[body.tier] || []).map((l) => l.look || l.name).slice(0, 20) : [],
+        retryNote: ver.note || "", prompt: ver.prompt || "",
+      });
+      return json(200, { ok: true });
+    }
+
+    // What the studio has learned so far, plus how many ratings it learned from.
+    case "lessons": {
+      const { blobs } = await store().list({ prefix: "ratings/" });
+      return json(200, { lessons: (await getJson("learn/lessons")) || null, ratings: blobs.length });
+    }
+
+    // Hand-edit the lessons (from the studio page or a Claude session). Old ones are kept in learn/history/.
+    case "setLessons": {
+      const clean = (a) => (Array.isArray(a) ? a : []).map((x) => String(x).trim().slice(0, 240)).filter(Boolean).slice(0, 10);
+      const l = body.lessons || {};
+      const old = await getJson("learn/lessons");
+      if (old) await setJson(`learn/history/${old.at || Date.now()}`, old);
+      const next = { all: clean(l.all), good: clean(l.good), better: clean(l.better), best: clean(l.best), at: new Date().toISOString(), by: "hand", from: old ? old.from || 0 : 0 };
+      await setJson("learn/lessons", next);
+      return json(200, { lessons: next });
     }
 
     default:
@@ -143,10 +265,14 @@ async function favorite(req, body) {
   const job = await fullJob(body.id);
   if (!job || !job.plan || !TIERS.every((t) => job.images[t])) return json(404, { error: "This design isn't ready yet." });
   const prev = job.favorite;
-  if (prev && prev.tier === body.tier) return json(200, { ok: true, tier: body.tier });
+  const same = Boolean(prev && prev.tier === body.tier);
+  // Stars and comment belong to the design they picked; switching designs starts them fresh.
+  const stars = "stars" in body ? Math.max(0, Math.min(5, Math.round(Number(body.stars) || 0))) : same ? prev.stars || 0 : 0;
+  const comment = "comment" in body ? String(body.comment || "").replace(/\s+$/, "").slice(0, 800) : same ? prev.comment || "" : "";
+  if (same && stars === (prev.stars || 0) && comment === (prev.comment || "")) return json(200, { ok: true, tier: body.tier, stars, comment });
   const at = new Date().toISOString();
-  const history = [...((prev && prev.history) || []), { tier: body.tier, at }].slice(-20);
-  await setJson(`choice/${body.id}`, { tier: body.tier, at, history });
+  const history = same ? prev.history || [] : [...((prev && prev.history) || []), { tier: body.tier, at }].slice(-20);
+  await setJson(`choice/${body.id}`, { tier: body.tier, at, stars, comment, history });
 
   const hook = String(process.env.GHL_FAVORITE_WEBHOOK || "").trim();
   if (/^https:\/\//.test(hook)) {
@@ -158,11 +284,13 @@ async function favorite(req, body) {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          event: "design_favorite",
+          event: same ? "design_comment" : "design_favorite",
           client: job.client,
           first_name: (job.client || "").split(" ")[0],
           favorite: LABEL[body.tier],
-          changed_from: prev ? LABEL[prev.tier] : "",
+          changed_from: prev && !same ? LABEL[prev.tier] : "",
+          stars,
+          comment,
           range_low: r ? r[0] : null,
           range_high: r ? r[1] : null,
           range_text: r ? `${money(r[0])}–${money(r[1])}` : "",
@@ -177,7 +305,7 @@ async function favorite(req, body) {
       console.log("favorite webhook failed", e && e.message);
     }
   }
-  return json(200, { ok: true, tier: body.tier });
+  return json(200, { ok: true, tier: body.tier, stars, comment });
 }
 
 export const config = { path: "/api/studio" };

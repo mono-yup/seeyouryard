@@ -2,7 +2,7 @@
 
 Private phone page for making a client's free design: one yard photo in, Good / Better / Best pictures out,
 each with an estimated price range. Retry any picture with special instructions; every version is kept.
-Send the client one link (/design/?id=...) with all three designs and **no prices**. The client taps their favorite to ask for its price;
+Send the client one link (/design/?id=...) with all three designs and **no prices**. The client taps their favorite to ask for its price, and can star it (1-5) and leave a note on it;
 the pick shows on the client in the studio (with a Copy price text button that writes the estimated range, "estimate, not a quote") and pings GHL.
 
 ## Setup (Netlify > Site configuration > Environment variables)
@@ -10,7 +10,8 @@ the pick shows on the client in the studio (with a Copy price text button that w
 - `GEMINI_API_KEY`: same Google key the Sparks Digital site uses (pictures).
 - `ANTHROPIC_API_KEY`: already set (plan and prices).
 - `GHL_FAVORITE_WEBHOOK` (optional): the URL from a GHL workflow with the **Inbound Webhook** trigger. Each time a client
-  taps a favorite, the site posts: `client`, `first_name`, `favorite` (Good/Better/Best), `changed_from`, `range_text`
+  taps a favorite, the site posts: `client`, `first_name`, `event` (design_favorite for a new pick, design_comment when they star it or
+  leave a note), `favorite` (Good/Better/Best), `changed_from`, `stars` (0-5), `comment`, `range_text`
   (e.g. $15,300–$20,700), `range_low`, `range_high`, `design_title`, `design_link`, `studio_link`, `at`. In the workflow,
   add Send Internal Notification (SMS or email to you) using those fields. Without it, picks still save and show in the studio.
 Set each one for **Production and Deploy Previews**, and redeploy after adding or changing any of them
@@ -19,7 +20,23 @@ not the Anthropic key.
 
 ## How it works
 - `netlify/functions/studio.mjs` (`/api/studio`): passcode-protected job list, create, versions; public client view by unguessable id.
-- `netlify/functions/studio-work-background.mjs`: background function (up to 15 min). Claude writes the plan
-  (same prompt and model as /api/quote), then Gemini draws Good from the photo, Better from Good, Best from Better
-  (same rules as proposal-builder/make_previews.py, in `netlify/lib/studio-prompts.mjs`).
+- `netlify/functions/studio-work-background.mjs`: background function (up to 15 min). Claude LOOKS AT THE PHOTO and
+  writes the plan (`netlify/lib/studio-plan.mjs`): a scene note (where the lawn, door and existing materials are),
+  per option its items with this yard's look and place, whether it adds to the option before it or replaces it
+  (`tierFrom`), and picture instructions. Jose's notes ("Good = DG, Better = rock...") are followed as directions.
+  Then Gemini draws each option from the photo or from the option it builds on (`netlify/lib/studio-prompts.mjs`).
+  Price ranges add up only for add-on options; an alternative is priced on its own.
 - Jobs, photos and pictures are stored in Netlify Blobs (store "studio").
+
+## Learning from ratings (1-10)
+
+Under each picture in a client's page, tap 1-10 (1 = wrong, 10 = ready to send) and optionally say what's right or wrong, then Save.
+
+- The rating, the note and the prompt that drew the picture are saved in Blobs at `ratings/<id>/<tier>-<v>`.
+- Saving starts `studio-learn-background`, which shows Claude the ratings (plus the best and worst pictures) and rewrites the lessons in `learn/lessons` (older versions in `learn/history/`).
+- Every new picture prompt includes those lessons (`lessonsText` in `netlify/lib/studio-prompts.mjs`). The plan list and Jose's retry notes still win over a lesson.
+- The home screen shows "What the Studio has learned". A Claude session can read them with action `lessons` and hand-edit them with action `setLessons`.
+
+### Standing picture rules and option order
+- `FIT_RULES` (every picture) and `LAWN_EDGE_RULES` (when the lawn is removed) in `studio-prompts.mjs` come from Jose's ratings of the 2026-12-07 lawn replacement test: remove old lawn edging; rock gets a natural irregular edge; DG flows into existing DG with no border; rock and stone colors come from the house; porch decorations stay.
+- `tierFrom` on `import`/`replan` picks which picture an option is drawn from. Default is a chain (Good from photo, Better from Good, Best from Better). When Better is a different material, not an add-on, send `tierFrom: { better: "photo", best: "good" }`.

@@ -8,44 +8,34 @@
 //    "note" (Jose's special instructions) applies to the first picture in the list; the ones after it build on that.
 // Needs in Netlify: ANTHROPIC_API_KEY, GEMINI_API_KEY, STUDIO_PASSCODE.
 import Anthropic from "@anthropic-ai/sdk";
-import { z } from "zod";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import CATALOG from "../../builder/catalog.js";
-import AIQUOTE from "../../builder/ai-quote.js";
 import { store, getJson, setJson, patchStatus, authOk, validId } from "../lib/studio-store.mjs";
-import { TIERS, LABEL, generationPrompt, nearestRatio } from "../lib/studio-prompts.mjs";
+import { TIERS, LABEL, generationPrompt as basePrompt, nearestRatio, tasteText, baseOf } from "../lib/studio-prompts.mjs";
+import { StudioPlan, planPrompt, toStudioPlan } from "../lib/studio-plan.mjs";
 
 const PLAN_MODEL = "claude-opus-5-5";
 const IMAGE_MODEL = process.env.GEMINI_IMAGE_MODEL || "gemini-3-pro-image-preview";
 const AREA = "Reno / Sparks, Nevada";
 
-const Item = z.object({ id: z.string().nullable(), name: z.string(), qty: z.number(), unit: z.string(), unit_price: z.number(), low: z.number(), high: z.number(), look: z.string().nullable() });
-const Tier = z.object({ pitch: z.string(), items: z.array(Item) });
-const Quote = z.object({ title: z.string(), area_sqft: z.number().nullable(), assumptions: z.array(z.string()), tiers: z.object({ good: Tier, better: Tier, best: Tier }) });
-
 const RATES = Object.fromEntries(CATALOG.items.map((i) => [i.id, i.rate]));
 
-function describeJob(meta) {
-  const parts = [`${meta.side === "front" ? "Front" : "Back"} yard, homeowner in Reno/Sparks.`];
-  if (meta.styles && meta.styles.length) parts.push(`They want: ${meta.styles.join(", ")}.`);
-  if (meta.budget) parts.push(`Budget they mentioned: ${meta.budget}.`);
-  if (meta.notes) parts.push(`Notes: ${meta.notes}`);
-  return parts.join(" ");
-}
-
-async function makePlan(meta, request) {
+// Claude looks at the yard photo and writes the plan: per option its items (with this yard's look and place),
+// whether it adds to the option before it or replaces it, and the picture instructions (lib/studio-plan.mjs).
+async function makePlan(meta, request, photo) {
   const client = new Anthropic();
-  const prompt = request && meta.plan
-    ? AIQUOTE.editPrompt({ request, current: meta.plan.tiers, catalog: CATALOG, rates: RATES, area: AREA })
-    : AIQUOTE.buildPrompt({ description: describeJob(meta), catalog: CATALOG, rates: RATES, area: AREA });
+  const current = request && meta.plan ? { scene: meta.plan.scene, tierFrom: meta.tierFrom, picture: meta.plan.picture,
+    tiers: Object.fromEntries(TIERS.map((k) => [k, (meta.plan.tiers[k] || []).map((l) => ({ id: l.id, name: l.name, qty: l.qty, unit: l.unit, unit_price: l.rate, look: l.look, where: l.where }))])) } : null;
+  const text = planPrompt({ meta: { ...meta, taste: tasteText(meta, false) }, catalog: CATALOG, rates: RATES, request, current });
+  const content = [{ type: "image", source: { type: "base64", media_type: photo.mimeType, data: photo.data } }, { type: "text", text }];
   const res = await client.messages.parse({
     model: PLAN_MODEL,
     max_tokens: 16000,
-    output_config: { effort: "low", format: zodOutputFormat(Quote) },
-    messages: [{ role: "user", content: prompt }],
+    output_config: { effort: "medium", format: zodOutputFormat(StudioPlan) },
+    messages: [{ role: "user", content }],
   });
   if (!res.parsed_output) throw new Error("The AI couldn't build a plan from those notes. Add a little more detail and try again.");
-  return AIQUOTE.toTiers(res.parsed_output, CATALOG, RATES);
+  return toStudioPlan(res.parsed_output, CATALOG, RATES);
 }
 
 async function blobBase64(key) {
@@ -97,6 +87,10 @@ export default async (req) => {
   const metaKey = `meta/${id}`;
   let meta = await getJson(metaKey);
   if (!meta) return;
+  // Every picture also follows the looks the homeowner liked / didn't like on the form,
+  // and the lessons learned from Jose's 1-10 ratings of earlier pictures.
+  const lessons = await getJson("learn/lessons");
+  const generationPrompt = (o) => basePrompt({ ...o, taste: tasteText(meta, true), lessons, tierFrom: meta.tierFrom, scene: meta.plan && meta.plan.scene });
 
   let tiers = (Array.isArray(body.tiers) ? body.tiers : []).filter((t) => TIERS.includes(t));
   const needPlan = body.plan === "build" || body.plan === "change" || !meta.plan;
@@ -105,10 +99,14 @@ export default async (req) => {
 
   for (const t of tiers) await patchStatus(id, t, { state: "queued", error: null });
 
+  const photo = await blobBase64(`photo/${id}`);
   if (needPlan) {
     await patchStatus(id, "plan", { state: "working", error: null });
     try {
-      meta.plan = await makePlan(meta, body.plan === "change" ? String(body.request || "").slice(0, 1000) : "");
+      if (meta.plan) meta.oldPlans = [...(meta.oldPlans || []), meta.plan].slice(-10);
+      const made = await makePlan(meta, body.plan === "change" ? String(body.request || "").slice(0, 1000) : "", photo);
+      meta.plan = made.plan;
+      meta.tierFrom = made.tierFrom;
       if (body.plan === "change") meta.planChanges = [...(meta.planChanges || []), String(body.request || "").slice(0, 200)];
       await setJson(metaKey, meta);
       await patchStatus(id, "plan", { state: "done" });
@@ -120,27 +118,28 @@ export default async (req) => {
     }
   }
 
-  const photo = await blobBase64(`photo/${id}`);
   const aspect = nearestRatio(meta.photoW, meta.photoH);
   for (let i = 0; i < tiers.length; i++) {
     const tier = tiers[i];
     const note = i === 0 ? String(body.note || "").slice(0, 600) : "";
+    const standing = (meta.tierNotes && meta.tierNotes[tier]) || "";
     await patchStatus(id, tier, { state: "working", error: null, note });
     try {
       let images = [photo];
-      if (tier !== "good") {
-        const prevTier = TIERS[TIERS.indexOf(tier) - 1];
+      const base = baseOf(tier, meta.tierFrom);
+      if (base !== "photo") {
+        const prevTier = base;
         const prev = await getJson(`status/${id}/${prevTier}`);
         if (!prev || !prev.current) throw new Error(`Make the ${LABEL[prevTier]} picture first.`);
         images = [await blobBase64(`img/${prev.current}`), photo];
       }
-      const prompt = generationPrompt({ side: meta.side, tiers: meta.plan.tiers, tier, note });
+      const prompt = generationPrompt({ side: meta.side, tiers: meta.plan.tiers, tier, note: [meta.plan.picture && meta.plan.picture[tier], standing, note].filter(Boolean).join("\n") });
       const img = await draw(prompt, images, aspect);
       const cur = (await getJson(`status/${id}/${tier}`)) || { versions: [] };
       const v = (cur.versions || []).reduce((m, x) => Math.max(m, x.v), 0) + 1;
       const key = `${id}/${tier}-${v}`;
       await store().set(`img/${key}`, Buffer.from(img.data, "base64"), { metadata: { type: img.mimeType || "image/png" } });
-      await patchStatus(id, tier, { state: "done", current: key, versions: [...(cur.versions || []), { v, key, note, at: new Date().toISOString() }] });
+      await patchStatus(id, tier, { state: "done", current: key, versions: [...(cur.versions || []), { v, key, note, prompt: prompt.slice(0, 6000), lessonsAt: (lessons && lessons.at) || null, at: new Date().toISOString() }] });
     } catch (e) {
       await patchStatus(id, tier, { state: "error", error: e.message || "Something went wrong." });
       // Later pictures build on this one, so stop here.
