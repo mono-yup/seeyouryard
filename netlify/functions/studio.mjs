@@ -212,7 +212,14 @@ export default async (req) => {
 
     // Jose copied the client link to text it: this starts the 24-hour checks (the first copy's time counts).
     case "sent": {
-      if (!validId(body.id) || !(await getJson(`meta/${body.id}`))) return json(400, { error: "Bad request." });
+      const meta = validId(body.id) ? await getJson(`meta/${body.id}`) : null;
+      if (!meta) return json(400, { error: "Bad request." });
+      // Client's mobile (optional): sent with every alert so GHL can match the contact and text them.
+      if ("phone" in body) {
+        const d = String(body.phone || "").replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
+        const phone = d.length === 10 ? "+1" + d : "";
+        if (phone !== (meta.phone || "")) await setJson(`meta/${body.id}`, { ...meta, phone });
+      }
       const prev = await getJson(`sent/${body.id}`);
       const now = new Date().toISOString();
       const next = prev ? { ...prev, last: now, copies: (prev.copies || 1) + 1 } : { at: now, last: now, copies: 1 };

@@ -193,6 +193,7 @@
       <h2>Send to the client</h2>
       <p class="muted" style="margin-top:0">One link with all three designs and no prices. The client taps a favorite to ask for its price, and it shows up here.</p>
       <div class="row">
+        <input id="clientPhone" type="tel" inputmode="tel" placeholder="Client mobile (for texts)" style="flex:1 1 100%;margin-bottom:8px">
         <button class="btn small" id="copyLink">Copy client link</button>
         <a class="btn small ghost" id="openLink" target="_blank" rel="noopener">Preview it</a>
         <button class="btn small ghost" id="saveImgs">Save pictures</button>
@@ -437,6 +438,7 @@
     const ready = TIERS.every((t) => job.images[t]);
     $("shareCard").classList.toggle("hidden", !ready);
     $("openLink").href = "/design/?id=" + job.id + "&me=1";
+    if (document.activeElement !== $("clientPhone")) $("clientPhone").value = job.phone || "";
     const at = (t) => new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
     const v = job.views, sn = job.sent;
     $("linkState").textContent = [
@@ -538,7 +540,7 @@
     try { await navigator.clipboard.writeText(link()); toast("Link copied. Paste it in your text to " + job.client.split(" ")[0] + "."); }
     catch (e) { prompt("Copy this link:", link()); }
     // Marks the link sent, which starts the 24-hour "not opened" / "no pick" alerts.
-    try { const j = await api("sent", { id: job.id }); job.sent = j.sent; refresh(job.id); } catch (e) {}
+    try { const j = await api("sent", { id: job.id, phone: $("clientPhone").value }); job.sent = j.sent; refresh(job.id); } catch (e) {}
   };
   $("saveImgs").onclick = async () => {
     try {
