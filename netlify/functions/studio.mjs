@@ -227,6 +227,13 @@ export default async (req) => {
       return json(200, { ok: true, sent: next });
     }
 
+    // Clear a client's open count (e.g. Jose opened the link himself by mistake).
+    case "resetViews": {
+      if (!validId(body.id)) return json(400, { error: "Bad request." });
+      await setJson(`views/${body.id}`, null);
+      return json(200, { ok: true });
+    }
+
     // Go back to an earlier version of one picture (every version is kept).
     case "pick": {
       if (!validId(body.id) || !TIERS.includes(body.tier)) return json(400, { error: "Bad request." });
@@ -314,14 +321,17 @@ async function opened(req, body) {
   if (!validId(body.id)) return json(400, { error: "Bad request." });
   const job = await fullJob(body.id);
   if (!job || !job.plan) return json(404, { error: "Not found." });
+  // Jose's own opens (a browser that's signed in to the Studio sends the passcode) aren't counted.
+  if (authOk(body.pass)) return json(200, { ok: true, me: true });
   const now = new Date();
   const prev = job.views;
-  const quietHours = prev ? (now - new Date(prev.last)) / 36e5 : Infinity;
+  const quietMin = prev ? (now - new Date(prev.last)) / 6e4 : Infinity;
   await setJson(`views/${body.id}`, { first: prev ? prev.first : now.toISOString(), last: now.toISOString(), count: ((prev && prev.count) || 0) + 1 });
   const first = firstName(job);
   const origin = new URL(req.url).origin;
-  if (!prev) await sendAlert(origin, job, "design_opened", `${first} just opened their yard designs.`);
-  else if (quietHours >= 12) await sendAlert(origin, job, "design_reopened", `${first} came back to their yard designs (opened ${prev.count + 1} times)${job.favorite ? `, picked ${LABEL[job.favorite.tier]}` : ", no pick yet"}.`);
+  // Alert on every open, except a reload within 10 minutes of the last one.
+  if (!prev) await sendAlert(origin, job, "design_opened", `${first} just opened their yard designs.`, { open_count: 1 });
+  else if (quietMin >= 10) await sendAlert(origin, job, "design_opened", `${first} opened their yard designs again (${prev.count + 1} times)${job.favorite ? `, picked ${LABEL[job.favorite.tier]}` : ", no pick yet"}.`, { open_count: prev.count + 1 });
   return json(200, { ok: true });
 }
 

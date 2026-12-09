@@ -199,6 +199,7 @@
         <button class="btn small ghost" id="saveImgs">Save pictures</button>
       </div>
       <p class="muted" id="linkState" style="margin:10px 0 0;font-size:14px"></p>
+      <button class="btn small ghost hidden" id="resetViews" style="margin-top:6px">Reset opens (I opened it myself)</button>
     </div>
     <div class="card">
       <h2>Change the plan</h2>
@@ -438,6 +439,8 @@
     const ready = TIERS.every((t) => job.images[t]);
     $("shareCard").classList.toggle("hidden", !ready);
     $("openLink").href = "/design/?id=" + job.id + "&me=1";
+    $("resetViews").classList.toggle("hidden", !v);
+    $("resetViews").onclick = async () => { try { await api("resetViews", { id: job.id }); toast("Opens cleared."); refresh(job.id); } catch (e) { toast(e.message); } };
     if (document.activeElement !== $("clientPhone")) $("clientPhone").value = job.phone || "";
     const at = (t) => new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
     const v = job.views, sn = job.sent;

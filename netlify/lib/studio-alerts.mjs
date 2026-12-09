@@ -1,7 +1,7 @@
 // Alerts to Jose about a client's design link, sent to the GHL Inbound Webhook in GHL_FAVORITE_WEBHOOK.
 // Every alert has `event` and a ready-to-read `message`, so one GHL workflow can just text Jose the message.
-// Events: design_favorite, design_comment (homeowner picks / stars / notes), design_opened (first open),
-// design_reopened (opened again after 12+ quiet hours), design_no_pick_2h, design_not_opened_24h, design_no_pick_24h
+// Events: design_favorite, design_comment (homeowner picks / stars / notes), design_opened (every open, with
+// open_count; reloads within 10 minutes and Jose's own signed-in browser don't count), design_no_pick_2h, design_not_opened_24h, design_no_pick_24h
 // (studio-nudges.mjs). `phone` is the client's mobile from the studio (+1XXXXXXXXXX), blank if not entered.
 import { LABEL } from "./studio-prompts.mjs";
 
