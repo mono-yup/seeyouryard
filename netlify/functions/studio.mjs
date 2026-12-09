@@ -212,12 +212,26 @@ export default async (req) => {
 
     // Jose copied the client link to text it: this starts the 24-hour checks (the first copy's time counts).
     case "sent": {
-      if (!validId(body.id) || !(await getJson(`meta/${body.id}`))) return json(400, { error: "Bad request." });
+      const meta = validId(body.id) ? await getJson(`meta/${body.id}`) : null;
+      if (!meta) return json(400, { error: "Bad request." });
+      // Client's mobile (optional): sent with every alert so GHL can match the contact and text them.
+      if ("phone" in body) {
+        const d = String(body.phone || "").replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
+        const phone = d.length === 10 ? "+1" + d : "";
+        if (phone !== (meta.phone || "")) await setJson(`meta/${body.id}`, { ...meta, phone });
+      }
       const prev = await getJson(`sent/${body.id}`);
       const now = new Date().toISOString();
       const next = prev ? { ...prev, last: now, copies: (prev.copies || 1) + 1 } : { at: now, last: now, copies: 1 };
       await setJson(`sent/${body.id}`, next);
       return json(200, { ok: true, sent: next });
+    }
+
+    // Clear a client's open count (e.g. Jose opened the link himself by mistake).
+    case "resetViews": {
+      if (!validId(body.id)) return json(400, { error: "Bad request." });
+      await setJson(`views/${body.id}`, null);
+      return json(200, { ok: true });
     }
 
     // Go back to an earlier version of one picture (every version is kept).
@@ -307,14 +321,17 @@ async function opened(req, body) {
   if (!validId(body.id)) return json(400, { error: "Bad request." });
   const job = await fullJob(body.id);
   if (!job || !job.plan) return json(404, { error: "Not found." });
+  // Jose's own opens (a browser that's signed in to the Studio sends the passcode) aren't counted.
+  if (authOk(body.pass)) return json(200, { ok: true, me: true });
   const now = new Date();
   const prev = job.views;
-  const quietHours = prev ? (now - new Date(prev.last)) / 36e5 : Infinity;
+  const quietMin = prev ? (now - new Date(prev.last)) / 6e4 : Infinity;
   await setJson(`views/${body.id}`, { first: prev ? prev.first : now.toISOString(), last: now.toISOString(), count: ((prev && prev.count) || 0) + 1 });
   const first = firstName(job);
   const origin = new URL(req.url).origin;
-  if (!prev) await sendAlert(origin, job, "design_opened", `${first} just opened their yard designs.`);
-  else if (quietHours >= 12) await sendAlert(origin, job, "design_reopened", `${first} came back to their yard designs (opened ${prev.count + 1} times)${job.favorite ? `, picked ${LABEL[job.favorite.tier]}` : ", no pick yet"}.`);
+  // Alert on every open, except a reload within 10 minutes of the last one.
+  if (!prev) await sendAlert(origin, job, "design_opened", `${first} just opened their yard designs.`, { open_count: 1 });
+  else if (quietMin >= 10) await sendAlert(origin, job, "design_opened", `${first} opened their yard designs again (${prev.count + 1} times)${job.favorite ? `, picked ${LABEL[job.favorite.tier]}` : ", no pick yet"}.`, { open_count: prev.count + 1 });
   return json(200, { ok: true });
 }
 
