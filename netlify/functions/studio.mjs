@@ -7,8 +7,12 @@
 // Public write (POST action "opened"): the client page counts each open in views/<id> and alerts Jose on the first open
 // (and again after 12+ quiet hours). Private action "sent": "Copy client link" marks the link sent (sent/<id>), which starts
 // the 24-hour checks in studio-nudges.mjs. Jose's own "Open client page" link adds &me=1 and isn't counted.
+// Landscaper handoff: private action "handoff" saves Jose's internal notes + prices to offer and makes an unguessable
+// link /handoff/?t=<token>. Public reads ?handoff=<token>, ?himg=<token>/<tier>, ?hphoto=<token> show the landscaper the
+// three designs, the homeowner's pick, stars and comment, the line items with ranges, and Jose's notes. No job id,
+// and the client's full name and mobile only if Jose ticks "Show client contact". "New link" kills the old token.
 // The slow work (AI plan + pictures) runs in studio-work-background.mjs.
-import { store, getJson, setJson, readStatus, patchStatus, authOk, newId, validId } from "../lib/studio-store.mjs";
+import { store, getJson, setJson, readStatus, patchStatus, authOk, newId, validId, newToken, validToken } from "../lib/studio-store.mjs";
 import { TIERS, LABEL, ranges } from "../lib/studio-prompts.mjs";
 import { sendAlert, money, firstName } from "../lib/studio-alerts.mjs";
 
@@ -30,17 +34,67 @@ async function fullJob(id) {
     favorite: await getJson(`choice/${id}`),
     views: await getJson(`views/${id}`),
     sent: await getJson(`sent/${id}`),
+    handoffViews: await getJson(`handoffviews/${id}`),
     status,
     images: Object.fromEntries(TIERS.map((t) => [t, current(status, t)])),
   };
 }
 
-async function serveBlob(key) {
+async function serveBlob(key, cache = "public, max-age=31536000, immutable") {
   const res = await store().getWithMetadata(key, { type: "arrayBuffer" });
   if (!res || !res.data) return new Response("Not found", { status: 404 });
   return new Response(res.data, {
-    headers: { "content-type": (res.metadata && res.metadata.type) || "image/jpeg", "cache-control": "public, max-age=31536000, immutable" },
+    headers: { "content-type": (res.metadata && res.metadata.type) || "image/jpeg", "cache-control": cache },
   });
+}
+
+// token -> job id, only while that token is still the job's current handoff link.
+async function handoffJobId(token) {
+  if (!validToken(token)) return null;
+  const h = await getJson(`handoff/${token}`);
+  if (!h || !validId(h.id)) return null;
+  const meta = await getJson(`meta/${h.id}`);
+  return meta && meta.handoff && meta.handoff.token === token ? h.id : null;
+}
+
+function cleanHandoff(b, prev) {
+  const offer = Object.fromEntries(TIERS.map((t) => [t, String((b.offer && b.offer[t]) || "").trim().slice(0, 80)]));
+  return {
+    ...(prev || {}),
+    notes: String(b.notes || "").replace(/\s+$/, "").slice(0, 3000),
+    offer,
+    landscaper: String(b.landscaper || "").trim().slice(0, 60),
+    showContact: Boolean(b.showContact),
+    saved: new Date().toISOString(),
+  };
+}
+
+// What the landscaper sees. Prices are estimates from the plan; offer = what Jose suggests they offer.
+function handoffView(job, token) {
+  const h = job.handoff || {};
+  const fav = job.favorite;
+  const contact = Boolean(h.showContact);
+  const img = (t) => (job.images[t] ? `/api/studio?himg=${token}/${t}&v=${encodeURIComponent(job.images[t].split("/").pop())}` : null);
+  return {
+    client: contact ? job.client || "" : (job.client || "").split(" ")[0],
+    phone: contact ? job.phone || "" : "",
+    side: job.side,
+    title: (job.plan && job.plan.title) || "",
+    created: job.created,
+    landscaper: h.landscaper || "",
+    notes: h.notes || "",
+    offer: h.offer || {},
+    asked: { styles: job.styles || [], likes: job.likes || [], dislikes: job.dislikes || [], budget: job.budget || "" },
+    photo: `/api/studio?hphoto=${token}`,
+    images: Object.fromEntries(TIERS.map((t) => [t, img(t)])),
+    favorite: fav ? { tier: fav.tier, at: fav.at, stars: fav.stars || 0, comment: fav.comment || "", changes: (fav.history || []).map((x) => ({ tier: x.tier, at: x.at })) } : null,
+    opened: job.views ? { count: job.views.count || 0, last: job.views.last } : null,
+    tierFrom: job.tierFrom || {},
+    ranges: job.ranges,
+    pitch: (job.plan && job.plan.pitch) || {},
+    assumptions: (job.plan && job.plan.assumptions) || [],
+    items: Object.fromEntries(TIERS.map((t) => [t, ((job.plan && job.plan.tiers[t]) || []).map((l) => ({ name: l.name, qty: l.qty, unit: l.unit, range: l.range, price: l.price }))])),
+  };
 }
 
 function cleanPlan(p) {
@@ -78,6 +132,30 @@ export default async (req) => {
     }
     const photo = url.searchParams.get("photo");
     if (photo) return validId(photo) ? serveBlob(`photo/${photo}`) : new Response("Not found", { status: 404 });
+    // Landscaper handoff (by handoff token, never the job id).
+    const hi = url.searchParams.get("himg");
+    if (hi) {
+      const [tok, tier] = hi.split("/");
+      const id = TIERS.includes(tier) ? await handoffJobId(tok) : null;
+      const s = id ? await getJson(`status/${id}/${tier}`) : null;
+      return s && s.current ? serveBlob(`img/${s.current}`, "private, max-age=86400") : new Response("Not found", { status: 404 });
+    }
+    const hp = url.searchParams.get("hphoto");
+    if (hp) {
+      const id = await handoffJobId(hp);
+      return id ? serveBlob(`photo/${id}`, "private, max-age=86400") : new Response("Not found", { status: 404 });
+    }
+    const ho = url.searchParams.get("handoff");
+    if (ho) {
+      const id = await handoffJobId(ho);
+      const job = id ? await fullJob(id) : null;
+      if (!job || !job.plan) return json(404, { error: "This link isn't active." });
+      if (url.searchParams.get("me") !== "1") {
+        const prev = job.handoffViews;
+        await setJson(`handoffviews/${id}`, { first: prev ? prev.first : new Date().toISOString(), last: new Date().toISOString(), count: ((prev && prev.count) || 0) + 1 });
+      }
+      return json(200, handoffView(job, ho));
+    }
     const share = url.searchParams.get("share");
     if (share && validId(share)) {
       const job = await fullJob(share);
@@ -225,6 +303,24 @@ export default async (req) => {
       const next = prev ? { ...prev, last: now, copies: (prev.copies || 1) + 1 } : { at: now, last: now, copies: 1 };
       await setJson(`sent/${body.id}`, next);
       return json(200, { ok: true, sent: next });
+    }
+
+    // Landscaper handoff: save Jose's notes / offer prices / contact switch, and make the link if there isn't one.
+    // newLink: true makes a fresh token; the old link stops working at once.
+    case "handoff": {
+      const meta = validId(body.id) ? await getJson(`meta/${body.id}`) : null;
+      if (!meta) return json(400, { error: "Bad request." });
+      const prev = meta.handoff || null;
+      const next = cleanHandoff(body, prev);
+      if (!prev || !prev.token || body.newLink) {
+        next.token = newToken();
+        next.created = new Date().toISOString();
+        await setJson(`handoff/${next.token}`, { id: body.id, at: next.created });
+        if (prev && prev.token) await store().delete(`handoff/${prev.token}`);
+        await setJson(`handoffviews/${body.id}`, null);
+      }
+      await setJson(`meta/${body.id}`, { ...meta, handoff: next });
+      return json(200, { handoff: next });
     }
 
     // Clear a client's open count (e.g. Jose opened the link himself by mistake).

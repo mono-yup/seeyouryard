@@ -33,6 +33,10 @@ not the Anthropic key.
   Price ranges add up only for add-on options; an alternative is priced on its own.
 - Jobs, photos and pictures are stored in Netlify Blobs (store "studio").
 
+## Landscaper handoff (/handoff/?t=...)
+
+On a client with finished pictures, the "Landscaper handoff" card makes a private link for the landscaper: the three designs, the homeowner's pick (with what they looked at first), their 1-5 stars and comment, each option's line items with estimated ranges, Jose's internal notes, and an optional "price they could offer" per option. The link uses its own 32-character token (handoff/<token> in Blobs), never the job id, so the landscaper can't open /design/ and change the homeowner's pick. Client last name and mobile only show if "Show client contact" is ticked. "New link" makes a fresh token and the old link stops working at once. Landscaper opens are counted (handoffviews/<id>) and shown on the card; Jose's Preview link adds &me=1 and isn't counted. No alerts are sent for landscaper opens.
+
 ## Learning from ratings (1-10)
 
 Under each picture in a client's page, tap 1-10 (1 = wrong, 10 = ready to send) and optionally say what's right or wrong, then Save.

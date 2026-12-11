@@ -201,6 +201,23 @@
       <p class="muted" id="linkState" style="margin:10px 0 0;font-size:14px"></p>
       <button class="btn small ghost hidden" id="resetViews" style="margin-top:6px">Reset opens (I opened it myself)</button>
     </div>
+    <div class="card hidden" id="handoffCard">
+      <h2>Landscaper handoff</h2>
+      <p class="muted" style="margin-top:0">A private link for the landscaper: all three designs, which one the client picked, their stars and comment, the line items with estimated ranges, and your notes below. It doesn't show the client's last name or mobile unless you tick the box.</p>
+      <label class="f" for="hoLandscaper" style="margin-top:0">Landscaper (optional, shown at the top)</label>
+      <input id="hoLandscaper" type="text" maxlength="60" placeholder="e.g. Reno Rock & Turf">
+      <label class="f" for="hoNotes">Internal notes for the landscaper</label>
+      <textarea id="hoNotes" maxlength="3000" placeholder="e.g. Client wants it done before spring. Dog in the yard. Gate is 4 ft wide. She's flexible on the path material."></textarea>
+      <label class="f">Price they could offer (optional, per option)</label>
+      <div id="hoOffer"></div>
+      <label class="check"><input type="checkbox" id="hoContact"><span>Show client contact (full name and mobile)</span></label>
+      <div class="row">
+        <button class="btn small" id="hoCopy">Save and copy landscaper link</button>
+        <a class="btn small ghost hidden" id="hoOpen" target="_blank" rel="noopener">Preview it</a>
+        <button class="btn small ghost hidden" id="hoNew">New link</button>
+      </div>
+      <p class="muted" id="hoState" style="margin:10px 0 0;font-size:14px"></p>
+    </div>
     <div class="card">
       <h2>Change the plan</h2>
       <p class="muted" style="margin-top:0">Changes what's in each option and its price, then redraws all three. Use Retry on a picture for picture-only fixes.</p>
@@ -439,15 +456,16 @@
     const ready = TIERS.every((t) => job.images[t]);
     $("shareCard").classList.toggle("hidden", !ready);
     $("openLink").href = "/design/?id=" + job.id + "&me=1";
+    const at = (t) => new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    const v = job.views, sn = job.sent;
     $("resetViews").classList.toggle("hidden", !v);
     $("resetViews").onclick = async () => { try { await api("resetViews", { id: job.id }); toast("Opens cleared."); refresh(job.id); } catch (e) { toast(e.message); } };
     if (document.activeElement !== $("clientPhone")) $("clientPhone").value = job.phone || "";
-    const at = (t) => new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-    const v = job.views, sn = job.sent;
     $("linkState").textContent = [
       sn ? `Link copied ${at(sn.at)}` : "Not sent yet. Copying the link starts the 24-hour reminders.",
       v ? `Opened ${v.count} time${v.count === 1 ? "" : "s"}, last ${at(v.last)}` : sn ? "Not opened yet" : "",
     ].filter(Boolean).join(" · ");
+    renderHandoff(ready);
     $("changeBtn").disabled = !plan || ["plan", ...TIERS].some((k) => busy(job.status[k]) && !stale(job.status[k]));
   }
 
@@ -534,6 +552,59 @@
     $("changeBtn").disabled = true;
     try { await work({ id: job.id, plan: "change", request: req, tiers: TIERS }); $("changeTxt").value = ""; toast("Updating the plan…"); setTimeout(() => refresh(job.id), 1200); }
     catch (e) { toast(e.message); $("changeBtn").disabled = false; }
+  };
+
+  // ---------- landscaper handoff ----------
+  // Drafts stay on the page while Jose types, so the 4-second refresh doesn't wipe them.
+  let hoFor = null, hoDirty = false;
+  const hoLink = (h) => location.origin + "/handoff/?t=" + h.token;
+  function renderHandoff(ready) {
+    $("handoffCard").classList.toggle("hidden", !ready || !job.plan);
+    const h = job.handoff || {};
+    if (hoFor !== job.id) { hoFor = job.id; hoDirty = false; }
+    if (!hoDirty) {
+      $("hoLandscaper").value = h.landscaper || "";
+      $("hoNotes").value = h.notes || "";
+      $("hoContact").checked = Boolean(h.showContact);
+      $("hoOffer").innerHTML = TIERS.map((t) => {
+        const r = job.ranges && job.ranges[t];
+        return `<div class="row" style="align-items:center;margin-bottom:6px"><b style="flex:0 0 58px">${LABEL[t]}</b><input type="text" data-offer="${t}" maxlength="80" style="flex:1" value="${esc((h.offer && h.offer[t]) || "")}" placeholder="${r ? `Est. ${money(r[0])}–${money(r[1])}` : "e.g. $2,400"}"></div>`;
+      }).join("");
+    }
+    $("hoCopy").textContent = h.token ? "Save and copy landscaper link" : "Make landscaper link";
+    $("hoOpen").classList.toggle("hidden", !h.token);
+    $("hoNew").classList.toggle("hidden", !h.token);
+    if (h.token) $("hoOpen").href = "/handoff/?t=" + h.token + "&me=1";
+    const at = (t) => new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    const hv = job.handoffViews;
+    $("hoState").textContent = !h.token ? "No landscaper link yet." : [
+      hoDirty ? "Unsaved changes" : h.saved ? `Saved ${at(h.saved)}` : "",
+      hv ? `Landscaper opened it ${hv.count} time${hv.count === 1 ? "" : "s"}, last ${at(hv.last)}` : "Not opened yet",
+    ].filter(Boolean).join(" · ");
+  }
+  ["hoLandscaper", "hoNotes", "hoOffer"].forEach((k) => $(k).addEventListener("input", () => { hoDirty = true; }));
+  $("hoContact").addEventListener("change", () => { hoDirty = true; });
+  async function saveHandoff(newLink) {
+    const offer = {};
+    document.querySelectorAll("[data-offer]").forEach((i) => { offer[i.dataset.offer] = i.value; });
+    const j = await api("handoff", { id: job.id, newLink: Boolean(newLink), notes: $("hoNotes").value, landscaper: $("hoLandscaper").value, showContact: $("hoContact").checked, offer });
+    job.handoff = j.handoff; hoDirty = false;
+    return j.handoff;
+  }
+  async function copyHandoff(h, msg) {
+    try { await navigator.clipboard.writeText(hoLink(h)); toast(msg); }
+    catch (e) { prompt("Copy this link:", hoLink(h)); }
+  }
+  $("hoCopy").onclick = async () => {
+    $("hoCopy").disabled = true;
+    try { const h = await saveHandoff(false); await copyHandoff(h, "Landscaper link copied."); refresh(job.id); }
+    catch (e) { toast(e.message); }
+    $("hoCopy").disabled = false;
+  };
+  $("hoNew").onclick = async () => {
+    if (!confirm("Make a new landscaper link? The old one stops working right away.")) return;
+    try { const h = await saveHandoff(true); await copyHandoff(h, "New landscaper link copied. The old one no longer works."); refresh(job.id); }
+    catch (e) { toast(e.message); }
   };
 
   // ---------- share ----------
