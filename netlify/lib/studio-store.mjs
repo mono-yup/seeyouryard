@@ -5,6 +5,8 @@
 //   img/<id>/<tier>-<v> each generated picture, every version kept
 //   status/<id>/<step>  progress of "plan", "good", "better", "best"
 //   choice/<id>         the homeowner's favorite from /design/ (tier, when, every change)
+//   handoff/<token>     the landscaper link /handoff/?t=<token> -> { id } (meta.handoff holds Jose's notes and offer prices)
+//   handoffviews/<id>   how often the landscaper opened it
 import { getStore } from "@netlify/blobs";
 import { TIERS } from "./studio-prompts.mjs";
 
@@ -45,3 +47,12 @@ export function newId() {
   return Array.from(a, (b) => b.toString(36).padStart(2, "0")).join("").slice(0, 20);
 }
 export const validId = (id) => typeof id === "string" && /^[a-z0-9]{12,24}$/.test(id);
+
+// Landscaper handoff links get their own, longer token, so the landscaper never learns the client's job id
+// (which would let them open /design/ and change the homeowner's pick).
+export function newToken() {
+  const a = new Uint8Array(24);
+  crypto.getRandomValues(a);
+  return Array.from(a, (b) => b.toString(36).padStart(2, "0")).join("").slice(0, 32);
+}
+export const validToken = (t) => typeof t === "string" && /^[a-z0-9]{32}$/.test(t);
