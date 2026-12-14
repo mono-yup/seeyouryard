@@ -234,7 +234,7 @@
         <h3><span class="n">4</span>${a.plants.length} plants that thrive in Reno</h3>
         <p class="mut">Photos show each plant full grown in a garden. Where you see "New", tap it to see how it looks when first planted. Picked for your yard's sun and style. All of them handle hot summers and cold winters here, and sip water on drip once they're rooted.</p>
         <div class="plants">${a.plants.map((p) => `<div class="pl">
-          <div class="ph"><img src="${esc(stage[p.id] === "young" && p.young ? p.young.img : p.img)}" alt="${esc(p.name)}${stage[p.id] === "young" && p.young ? ", just planted" : ", full grown"}" loading="lazy">
+          <div class="ph"><img src="${esc(stage[p.id] === "young" && p.young ? p.young.img : p.img)}" alt="${esc(p.name)}${stage[p.id] === "young" && p.young ? ", just planted" : ", full grown"}" loading="lazy" data-retry="0">
             <div class="stage">${p.young
               ? `<button type="button" data-stage="${esc(p.id)}" data-s="grown" class="${stage[p.id] !== "young" ? "on" : ""}">Full size</button><button type="button" data-stage="${esc(p.id)}" data-s="young" class="${stage[p.id] === "young" ? "on" : ""}">New</button>`
               : `<span>Full size</span>`}</div></div>
@@ -279,6 +279,16 @@
       } catch (e) {}
     }, 20000);
   }
+
+  // A plant photo that's fetched for the first time can be refused for a moment; try it again a few times.
+  app.addEventListener("error", (e) => {
+    const im = e.target;
+    if (!(im instanceof HTMLImageElement) || !im.closest(".pl")) return;
+    const n = Number(im.dataset.retry || 0);
+    if (n >= 4) return;
+    im.dataset.retry = n + 1;
+    setTimeout(() => { im.src = im.src.replace(/&r=\d+$/, "") + "&r=" + (n + 1); }, 2500 * (n + 1));
+  }, true);
 
   app.addEventListener("input", (e) => {
     if (e.target.id !== "note") return;
