@@ -204,7 +204,15 @@
         <b>Yard assessment</b>
         <p class="muted" style="margin:4px 0 8px;font-size:14px">Written under the pictures on the client link: their yard today, what each option includes, materials, 10 Reno plants with photos, upkeep and water. No prices. It's written automatically with a new plan, or when the client opens the link.</p>
         <p class="muted" id="asState" style="margin:0 0 8px;font-size:14px"></p>
-        <button class="btn small ghost" id="asBtn">Write assessment</button>
+        <details id="asView" class="hidden" style="margin:0 0 10px"><summary>See the assessment</summary><div id="asBody" style="font-size:14px"></div></details>
+        <div id="asChange" class="hidden">
+          <textarea id="asTxt" maxlength="1000" placeholder="Change part of it, e.g. Swap the plants for shade plants on the north side. Say the yard drains toward the garage. Drop lavender."></textarea>
+          <div class="row" style="margin-top:8px"><button class="btn small" id="asChangeBtn">Update assessment</button></div>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn small ghost" id="asBtn">Write assessment</button>
+          <a class="btn small ghost hidden" id="asOpen" target="_blank" rel="noopener">See it on the client page</a>
+        </div>
       </div>
     </div>
     <div class="card hidden" id="handoffCard">
@@ -623,10 +631,46 @@
       : working ? "Writing it now (about 1-2 minutes)…"
       : a.state === "error" ? `Didn't work (${a.error || "error"}).${a.current ? " The last one still shows." : ""}`
       : a.current ? `Written ${at}.` : "Written for an older plan. It rewrites itself when the client opens the link, or tap below.";
-    $("asBtn").textContent = a && a.any ? "Rewrite assessment" : "Write assessment";
+    $("asBtn").textContent = a && a.any ? "Rewrite from scratch" : "Write assessment";
     $("asBtn").disabled = Boolean(working) || !job.plan;
+    const v = a && a.view;
+    $("asView").classList.toggle("hidden", !v);
+    $("asChange").classList.toggle("hidden", !v);
+    $("asOpen").classList.toggle("hidden", !v);
+    $("asOpen").href = "/design/?id=" + job.id + "&me=1#assessment";
+    $("asChangeBtn").disabled = Boolean(working);
+    if (v) {
+      const L = { good: "Good", better: "Better", best: "Best" };
+      const ul = (xs) => xs && xs.length ? `<ul class="items">${xs.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+      $("asBody").innerHTML = `
+        <p><b>Yard today.</b> ${esc(v.today.summary)}</p>
+        <p><b>Sun:</b> ${esc(v.today.sun)}<br><b>Slope:</b> ${esc(v.today.slope)}</p>
+        <b>Keep</b>${ul(v.today.keep)}<b>Fix</b>${ul(v.today.fix)}
+        ${TIERS.map((t) => { const o = v.options[t] || {}; return `<p style="margin-bottom:2px"><b>${L[t]}.</b> ${esc(o.summary)}</p>${ul((o.includes || []).map((i) => i.what + ": " + i.why))}`; }).join("")}
+        <b>Materials</b>${ul(v.materials.map((m) => m.name + ": " + m.where))}
+        <b>Plants</b>${ul(v.plants.map((p) => p.name + ": " + p.where))}
+        <b>Upkeep and water</b>${ul(TIERS.map((t) => L[t] + ": " + (v.care[t] || {}).upkeep + " " + (v.care[t] || {}).water))}
+        ${a.changes && a.changes.length ? `<p class="muted">Your changes: ${a.changes.map((c) => "“" + esc(c.request) + "”").join(", ")}</p>` : ""}`;
+    }
   }
+  const startAssess = async (request) => {
+    const r = await fetch("/.netlify/functions/studio-assess-background", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pass, id: job.id, request: request || "" }) });
+    if (!r.ok && r.status !== 202) throw new Error("Couldn't start it (" + r.status + "). Try again.");
+    job.assessment = { ...(job.assessment || {}), state: "working", at: new Date().toISOString() };
+    renderAssessment();
+    setTimeout(() => refresh(job.id), 45000);
+    setTimeout(() => refresh(job.id), 90000);
+    setTimeout(() => refresh(job.id), 150000);
+  };
+  $("asChangeBtn").onclick = async () => {
+    const req = $("asTxt").value.trim();
+    if (!req) { toast("Type what to change first."); return; }
+    $("asChangeBtn").disabled = true;
+    try { await startAssess(req); $("asTxt").value = ""; toast("Updating the assessment…"); }
+    catch (e) { toast(e.message); $("asChangeBtn").disabled = false; }
+  };
   $("asBtn").onclick = async () => {
+    if (job.assessment && job.assessment.any && !confirm("Write a brand-new assessment? Your typed changes won't carry over (the old one is kept).")) return;
     $("asBtn").disabled = true;
     try {
       const r = await fetch("/.netlify/functions/studio-assess-background", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pass, id: job.id }) });

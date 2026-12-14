@@ -56,7 +56,8 @@ async function serveBlob(key, cache = "public, max-age=31536000, immutable") {
 // For the Studio card: is there an assessment for the current plan, and is one being written?
 function assessStatus(rec, meta) {
   if (!rec) return null;
-  return { state: rec.state, at: rec.at, error: rec.error || null, current: Boolean(rec.data && meta.plan && rec.planHash === planHash(meta)), any: Boolean(rec.data) };
+  return { state: rec.state, at: rec.at, error: rec.error || null, current: Boolean(rec.data && meta.plan && rec.planHash === planHash(meta)), any: Boolean(rec.data),
+    changes: (rec.changes || []).slice(-5), view: assessmentView(rec, meta) };
 }
 
 // Start writing a client's assessment in the background (server to server, with the Studio passcode from the environment).
