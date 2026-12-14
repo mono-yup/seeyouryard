@@ -48,6 +48,70 @@
   .sendbtn { display:block; width:100%; margin-top:10px; border:0; background:var(--slate); color:#fff; border-radius:12px; padding:13px; font:800 16px var(--head); cursor:pointer; }
   .sendbtn:disabled { opacity:.6; }
   .sent { color:var(--sage); font-weight:600; font-size:15px; margin:8px 0 0; }
+  /* yard assessment */
+  .jump { display:inline-block; margin:-6px 0 18px; color:var(--slate); font-weight:600; font-size:15px; }
+  .as { margin-top:34px; }
+  .as > h2.ah { font:800 clamp(24px, 5.4vw, 30px)/1.15 var(--head); margin:4px 0 6px; }
+  .as h3 { font:800 20px var(--head); margin:0 0 10px; display:flex; align-items:center; gap:10px; }
+  .as h3 .n { flex:none; width:28px; height:28px; border-radius:50%; background:var(--slate); color:var(--gold); font:800 14px/28px var(--head); text-align:center; }
+  .as .sec { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:16px; }
+  .as p { margin:0 0 10px; }
+  .as .mut { color:var(--muted); font-size:15px; }
+  .facts { display:grid; gap:8px; margin:12px 0; }
+  .fact { background:var(--alkali); border-radius:10px; padding:10px 12px; font-size:15px; }
+  .fact b { display:block; font:700 12px var(--body); text-transform:uppercase; letter-spacing:.06em; color:var(--sage); margin-bottom:2px; }
+  .two { display:grid; grid-template-columns:1fr; gap:12px; }
+  @media (min-width:560px) { .two { grid-template-columns:1fr 1fr; } }
+  .two h4 { font:700 15px var(--body); margin:0 0 6px; }
+  .ticks { list-style:none; padding:0; margin:0; font-size:15px; color:var(--muted); }
+  .ticks li { position:relative; padding-left:22px; margin-bottom:6px; }
+  .ticks li::before { content:"✓"; position:absolute; left:0; color:var(--sage); font-weight:800; }
+  .ticks.fix li::before { content:"!"; color:#b5641c; left:5px; }
+  .opt { border-top:1px solid var(--line); padding-top:12px; margin-top:12px; }
+  .opt:first-of-type { border-top:0; padding-top:0; margin-top:0; }
+  .opt .badge { display:inline-block; background:var(--slate); color:#fff; font:800 13px var(--head); border-radius:99px; padding:3px 11px; margin-bottom:6px; }
+  .opt.fav .badge { background:var(--gold); color:var(--slate); }
+  .opt ul { list-style:none; padding:0; margin:8px 0 0; }
+  .opt li { margin-bottom:8px; font-size:15px; color:var(--slate); }
+  .opt li span { display:block; color:var(--muted); }
+  .mats { display:grid; grid-template-columns:1fr; gap:12px; }
+  @media (min-width:560px) { .mats { grid-template-columns:1fr 1fr; } }
+  .mat { border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  .mat .sw { height:92px; background-size:cover; background-position:center; }
+  .mat .sw.flat { height:44px; background-image:radial-gradient(rgba(255,255,255,.18) 1px, transparent 1.5px), radial-gradient(rgba(0,0,0,.18) 1px, transparent 1.5px); background-size:7px 7px, 11px 11px; }
+  .mat .mb { padding:10px 12px 12px; font-size:14px; color:var(--muted); }
+  .mat .mb b { display:block; font:800 16px var(--head); color:var(--slate); margin-bottom:2px; }
+  .mat .mb .wh { color:var(--slate); margin:0 0 6px; }
+  .mat dl { margin:0; display:grid; grid-template-columns:auto 1fr; gap:3px 8px; }
+  .mat dt { font-weight:700; color:var(--slate); }
+  .mat dd { margin:0; }
+  .plants { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (min-width:600px) { .plants { grid-template-columns:1fr 1fr 1fr; } }
+  .pl { border:1px solid var(--line); border-radius:12px; overflow:hidden; background:#fff; display:flex; flex-direction:column; }
+  .pl .ph { aspect-ratio:1/1; background:#e8ece9; overflow:hidden; }
+  .pl .ph img { width:100%; height:100%; object-fit:cover; display:block; }
+  .pl .pb { padding:9px 10px 10px; font-size:13px; color:var(--muted); display:flex; flex-direction:column; gap:4px; flex:1; }
+  .pl .pb b { font:800 15px/1.2 var(--head); color:var(--slate); }
+  .pl .pb i { font-size:12px; }
+  .pl .wh { color:var(--slate); font-size:13px; }
+  .chips { display:flex; flex-wrap:wrap; gap:4px; margin-top:2px; }
+  .chips span { background:var(--alkali); border-radius:8px; padding:2px 8px; font-size:12px; color:var(--slate); }
+  .chips .w1 { background:#e3efe0; }
+  .pl .cr { font-size:10.5px; color:#7b8a92; margin-top:auto; padding-top:4px; }
+  .pl .cr a { color:inherit; }
+  .care { width:100%; border-collapse:collapse; font-size:15px; }
+  .care th, .care td { text-align:left; vertical-align:top; padding:10px 8px; border-top:1px solid var(--line); }
+  .care th { font:800 16px var(--head); width:70px; }
+  .care td span { display:block; font:700 11px var(--body); text-transform:uppercase; letter-spacing:.06em; color:var(--sage); }
+  .next { background:var(--slate); color:#fff; border-radius:14px; padding:18px 16px; margin-bottom:16px; }
+  .next h3 { color:#fff; }
+  .next p { color:#d6dde1; }
+  .next .pickbtn { background:var(--gold); border-color:var(--gold); }
+  .wait { display:flex; gap:10px; align-items:center; }
+  .spin { flex:none; width:18px; height:18px; border:3px solid var(--line); border-top-color:var(--sage); border-radius:50%; animation:sp 1s linear infinite; }
+  @keyframes sp { to { transform:rotate(360deg); } }
+  details.credits { font-size:12px; color:var(--muted); margin:6px 0 16px; }
+  details.credits a { color:inherit; }
 </style>
 </head>
 <body>
@@ -87,6 +151,7 @@
       <div class="tag">Your free yard design</div>
       <h1>${d.client ? esc(d.client) + ", here" : "Here"}'s your ${d.side === "front" ? "front yard" : "backyard"}, three ways</h1>
       <p class="lead">Each option builds on the one before it. Tap your favorite and we'll text you its estimated price range.</p>
+      ${d.assessment ? `<a class="jump" href="#assessment">Read your yard assessment ↓</a>` : ""}
       ${fav ? `<div class="done" role="status"><b>Got it: ${NAME[fav]}.</b> We'll text you the estimated price range for ${NAME[fav]} shortly. Star it or add a note below if you'd change anything. Changed your mind? Tap a different one.</div>` : ""}
       <div class="card"><img src="${d.photo}" alt="Your yard today"><div class="b"><h2>Today</h2></div></div>
       ${T.map(([k, name, sub]) => `
@@ -108,8 +173,100 @@
             </div>` : ""}
           </div>
         </div>`).join("")}
+      ${assessHtml()}
       <p class="note"><b>Estimates, not quotes.</b> The range we text you is typical Reno/Sparks pricing for this kind of work. Your exact price comes from the landscaper after they see the yard. Pictures are AI previews to show the idea.</p>
       <p class="lead" style="text-align:center;margin-top:20px">Questions? Just reply to our text.</p>`;
+  }
+
+  // ---------- yard assessment (no prices) ----------
+  const li = (a, cls) => (a && a.length ? `<ul class="ticks${cls ? " " + cls : ""}">${a.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "");
+  function assessHtml() {
+    const a = d.assessment;
+    if (!a) {
+      return d.assessing ? `<section class="as" id="assessment"><div class="sec wait"><span class="spin" aria-hidden="true"></span><div><b>Your written yard assessment is on its way.</b><br><span class="mut">It shows up right here in a few minutes. You can keep looking around.</span></div></div></section>` : "";
+    }
+    const t = a.today;
+    return `<section class="as" id="assessment">
+      <div class="tag">Your yard assessment</div>
+      <h2 class="ah">What we see in your yard, and what each option does for it</h2>
+      <p class="lead">Read this before you pick. It explains the materials and plants in your designs and what they mean for upkeep and water.</p>
+
+      <div class="sec">
+        <h3><span class="n">1</span>Your yard today</h3>
+        <p>${esc(t.summary)}</p>
+        <div class="facts">
+          ${t.sun ? `<div class="fact"><b>Sun and shade</b>${esc(t.sun)}</div>` : ""}
+          ${t.slope ? `<div class="fact"><b>Slope and drainage</b>${esc(t.slope)}</div>` : ""}
+        </div>
+        <div class="two">
+          ${t.keep.length ? `<div><h4>Worth keeping</h4>${li(t.keep)}</div>` : ""}
+          ${t.fix.length ? `<div><h4>Worth fixing</h4>${li(t.fix, "fix")}</div>` : ""}
+        </div>
+      </div>
+
+      <div class="sec">
+        <h3><span class="n">2</span>What each option includes</h3>
+        ${T.map(([k, name]) => { const o = a.options[k] || {}; return `<div class="opt${fav === k ? " fav" : ""}">
+          <span class="badge">${name}${fav === k ? " · your pick" : ""}</span>
+          ${o.summary ? `<p style="margin:0">${esc(o.summary)}</p>` : ""}
+          ${(o.includes || []).length ? `<ul>${o.includes.map((i) => `<li><b>${esc(i.what)}</b><span>${esc(i.why)}</span></li>`).join("")}</ul>` : ""}
+        </div>`; }).join("")}
+      </div>
+
+      ${a.materials.length ? `<div class="sec">
+        <h3><span class="n">3</span>Materials in your design</h3>
+        <div class="mats">${a.materials.map((m) => `<div class="mat">
+          <div class="sw${m.img ? "" : " flat"}" style="${m.img ? `background-image:url('${esc(m.img)}')` : `background-color:${esc(m.color)}`}" role="img" aria-label="${esc(m.name)} sample"></div>
+          <div class="mb"><b>${esc(m.name)}</b>
+            ${m.where ? `<p class="wh">${esc(m.where)}</p>` : ""}
+            <dl><dt>Good</dt><dd>${esc(m.pros)}</dd><dt>Watch</dt><dd>${esc(m.cons)}</dd><dt>Upkeep</dt><dd>${esc(m.upkeep)}</dd></dl>
+          </div></div>`).join("")}</div>
+      </div>` : ""}
+
+      <div class="sec">
+        <h3><span class="n">4</span>${a.plants.length} plants that thrive in Reno</h3>
+        <p class="mut">Picked for your yard's sun and style. All of them handle hot summers and cold winters here, and sip water on drip once they're rooted.</p>
+        <div class="plants">${a.plants.map((p) => `<div class="pl">
+          <div class="ph"><img src="${esc(p.img)}" alt="${esc(p.name)}" loading="lazy"></div>
+          <div class="pb"><b>${esc(p.name)}</b><i>${esc(p.latin)}</i>
+            ${p.where ? `<span class="wh">${esc(p.where)}</span>` : ""}
+            <span>${esc(p.note)}</span>
+            <div class="chips"><span>${esc(p.size)}</span><span class="w1">Water: ${esc(p.water.toLowerCase())}</span><span>${esc(p.bloom)}</span><span>${esc(p.sun)}</span></div>
+            <span class="cr">Photo: ${esc(p.credit.artist)}, <a href="${esc(p.credit.page)}" target="_blank" rel="noopener">${esc(p.credit.license)}</a></span>
+          </div></div>`).join("")}</div>
+      </div>
+
+      <div class="sec">
+        <h3><span class="n">5</span>Upkeep and water</h3>
+        <table class="care">${T.map(([k, name]) => { const c = a.care[k] || {}; return `<tr><th>${name}</th><td><span>Upkeep</span>${esc(c.upkeep)}<span style="margin-top:6px">Water</span>${esc(c.water)}</td></tr>`; }).join("")}</table>
+        <p class="mut" style="margin:10px 0 0">Rough guides for a typical Reno/Sparks yard. New plants need more water their first summer.</p>
+      </div>
+
+      <div class="next">
+        <h3><span class="n" style="background:var(--gold);color:var(--slate)">6</span>Next step</h3>
+        ${fav
+          ? `<p>You picked <b style="color:var(--gold)">${NAME[fav]}</b>. We'll text you its estimated price range. Changed your mind? Tap a different design above.</p>
+             <button class="pickbtn" data-jump="${fav}">See my pick</button>`
+          : `<p>Tap your favorite design and we'll text you its estimated price range. No obligation.</p>
+             <button class="pickbtn" data-jump="good">Choose my favorite</button>`}
+      </div>
+      <details class="credits"><summary>Plant photo credits</summary>
+        <p>Plant photos from Wikimedia Commons: ${a.plants.map((p) => `${esc(p.name)} by ${esc(p.credit.artist)} (<a href="${esc(p.credit.page)}" target="_blank" rel="noopener">source</a>, ${p.credit.licenseUrl ? `<a href="${esc(p.credit.licenseUrl)}" target="_blank" rel="noopener">${esc(p.credit.license)}</a>` : esc(p.credit.license)})`).join("; ")}.</p>
+      </details>
+    </section>`;
+  }
+
+  // If the assessment is still being written, check back for a few minutes.
+  if (!d.assessment && d.assessing) {
+    let tries = 0;
+    const t = setInterval(async () => {
+      if (++tries > 18) return clearInterval(t);
+      try {
+        const r = await fetch("/api/studio?share=" + encodeURIComponent(id));
+        const n = await r.json();
+        if (n.assessment || !n.assessing) { clearInterval(t); d.assessment = n.assessment; d.assessing = false; if (!busy) keepScroll(draw); }
+      } catch (e) {}
+    }, 20000);
   }
 
   app.addEventListener("input", (e) => {
@@ -122,6 +279,8 @@
     .then((r) => { if (!r.ok) throw new Error(); return r.json(); });
 
   app.addEventListener("click", async (e) => {
+    const jump = e.target.closest("[data-jump]");
+    if (jump) { const c = document.querySelector(`.pickbtn[data-tier="${jump.dataset.jump}"]`); if (c) c.closest(".card").scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     const st = e.target.closest("[data-star]");
     if (st) { stars = Number(st.dataset.star); fbMsg = ""; keepScroll(draw); return; }
     if (e.target.id === "sendFb") {
