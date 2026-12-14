@@ -83,10 +83,15 @@ function describePlan(meta) {
   return lines.join("\n");
 }
 
-function promptText(meta) {
+function promptText(meta, request, current) {
   const mats = MATERIALS.map((m) => `${m.id} | ${m.name} | ${m.use}`).join("\n");
   const plants = PLANTS.map((p) => `${p.id} | ${p.name} | ${p.kind} | ${p.size} | water ${p.water} | ${p.sun} | ${p.bloom}`).join("\n");
-  return `${RULES}\n\nMaterials list (id | name | used for):\n${mats}\n\nPlant list (id | name | type | size | water | sun | bloom):\n${plants}\n\nThe yard and its three options:\n${describePlan(meta)}`;
+  let text = `${RULES}\n\nMaterials list (id | name | used for):\n${mats}\n\nPlant list (id | name | type | size | water | sun | bloom):\n${plants}\n\nThe yard and its three options:\n${describePlan(meta)}`;
+  if (request && current) {
+    text += `\n\nThe current assessment:\n${JSON.stringify(current)}\n\nThe designer asks for this change:\n"""${String(request).slice(0, 1000)}"""\n` +
+      "Apply that change (it wins over the rules above where they differ, except: never mention prices, and plants and materials still come only from the lists). Keep everything else exactly as it is.";
+  }
+  return text;
 }
 
 // No dollar amounts on the client page, even if the model slips one in.
@@ -119,11 +124,13 @@ async function photoBlock(id) {
 }
 
 // Writes (or rewrites) the assessment for one client. Safe to call from any background function.
-export async function writeAssessment(id) {
+// request (optional): Jose's change to the current assessment, e.g. "swap the plants for shade plants".
+export async function writeAssessment(id, request) {
   const meta = await getJson(`meta/${id}`);
   if (!meta || !meta.plan) return null;
   const hash = planHash(meta);
   const prev = await getJson(`assessment/${id}`);
+  const change = request && prev && prev.data && prev.planHash === hash ? String(request).trim().slice(0, 1000) : "";
   await setJson(`assessment/${id}`, { ...(prev || {}), state: "working", error: null, at: new Date().toISOString(), workingFor: hash });
   try {
     const client = new Anthropic();
@@ -131,10 +138,15 @@ export async function writeAssessment(id) {
       model: MODEL,
       max_tokens: 16000,
       output_config: { effort: "medium", format: zodOutputFormat(Assessment) },
-      messages: [{ role: "user", content: [await photoBlock(id), { type: "text", text: promptText(meta) }] }],
+      messages: [{ role: "user", content: [await photoBlock(id), { type: "text", text: promptText(meta, change, change ? prev.data : null) }] }],
     });
     if (!res.parsed_output) throw new Error("The AI didn't return an assessment. Try again.");
-    const next = { state: "done", error: null, at: new Date().toISOString(), planHash: hash, data: tidy(res.parsed_output) };
+    const next = {
+      state: "done", error: null, at: new Date().toISOString(), planHash: hash, data: tidy(res.parsed_output),
+      // Every earlier version is kept (last 10), with the change that replaced it.
+      history: prev && prev.data ? [...(prev.history || []), { at: prev.at, data: prev.data, changes: prev.changes || [] }].slice(-10) : [],
+      changes: change ? [...((prev && prev.planHash === hash && prev.changes) || []), { at: new Date().toISOString(), request: change.slice(0, 300) }].slice(-20) : [],
+    };
     await setJson(`assessment/${id}`, next);
     return next;
   } catch (e) {

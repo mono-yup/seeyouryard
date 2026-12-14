@@ -56,7 +56,8 @@ async function serveBlob(key, cache = "public, max-age=31536000, immutable") {
 // For the Studio card: is there an assessment for the current plan, and is one being written?
 function assessStatus(rec, meta) {
   if (!rec) return null;
-  return { state: rec.state, at: rec.at, error: rec.error || null, current: Boolean(rec.data && meta.plan && rec.planHash === planHash(meta)), any: Boolean(rec.data) };
+  return { state: rec.state, at: rec.at, error: rec.error || null, current: Boolean(rec.data && meta.plan && rec.planHash === planHash(meta)), any: Boolean(rec.data),
+    changes: (rec.changes || []).slice(-5), view: assessmentView(rec, meta) };
 }
 
 // Start writing a client's assessment in the background (server to server, with the Studio passcode from the environment).
@@ -70,17 +71,26 @@ async function kickAssessment(origin, id) {
 }
 
 // Plant photos for the assessment: fetched from Wikimedia Commons once, then served from our own store.
-async function servePlant(pid) {
-  const p = plantById[pid];
-  if (!p) return new Response("Not found", { status: 404 });
-  const key = `plants/${pid}`;
+// <id> = the full-grown photo, <id>-young = the just-planted one (where there is one).
+async function servePlant(name) {
+  const young = /-young$/.test(name);
+  const p = plantById[name.replace(/-young$/, "")];
+  const photo = p && (young ? p.young : p.photo);
+  if (!photo) return new Response("Not found", { status: 404 });
+  const key = `plants/${name}`;
   const have = await store().getWithMetadata(key, { type: "arrayBuffer" });
-  if (!have || !have.data || (have.metadata && have.metadata.file !== p.photo.file)) {
-    const r = await fetch(commonsThumb(p.photo), { headers: { "user-agent": "SeeYourYardReno/1.0 (https://seeyouryardreno.com) yard assessment plant photos" } });
-    if (!r.ok) return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
+  if (!have || !have.data || (have.metadata && have.metadata.file !== photo.file)) {
+    // Wikimedia rate-limits bursts (a page asks for 10+ photos at once), so wait and try again a couple of times.
+    let r = null;
+    for (let i = 0; i < 3; i++) {
+      r = await fetch(commonsThumb(photo), { headers: { "user-agent": "SeeYourYardReno/1.0 (https://seeyouryardreno.com) yard assessment plant photos" } });
+      if (r.ok || (r.status !== 429 && r.status < 500)) break;
+      await new Promise((res) => setTimeout(res, 1500 * (i + 1)));
+    }
+    if (!r.ok) return new Response("Try again", { status: 503, headers: { "cache-control": "no-store", "retry-after": "3" } });
     const type = r.headers.get("content-type") || "image/jpeg";
     if (!/^image\//.test(type)) return new Response("Not found", { status: 404 });
-    await store().set(key, Buffer.from(await r.arrayBuffer()), { metadata: { type, file: p.photo.file } });
+    await store().set(key, Buffer.from(await r.arrayBuffer()), { metadata: { type, file: photo.file } });
   }
   return serveBlob(key, "public, max-age=604800");
 }

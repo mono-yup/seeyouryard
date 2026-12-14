@@ -89,7 +89,13 @@
   @media (min-width:600px) { .plants { grid-template-columns:1fr 1fr 1fr; } }
   .pl { border:1px solid var(--line); border-radius:12px; overflow:hidden; background:#fff; display:flex; flex-direction:column; }
   .pl .ph { aspect-ratio:1/1; background:#e8ece9; overflow:hidden; }
+  .pl .ph { position:relative; }
   .pl .ph img { width:100%; height:100%; object-fit:cover; display:block; }
+  .pl .stage { position:absolute; left:6px; bottom:6px; display:flex; gap:4px; }
+  .pl .stage button { border:0; border-radius:99px; padding:4px 9px; font:700 11px var(--body); background:rgba(31,44,53,.55); color:#fff; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .pl .stage button.on { background:#fff; color:var(--slate); }
+  .pl .stage span { border-radius:99px; padding:4px 9px; font:700 11px var(--body); background:rgba(31,44,53,.55); color:#fff; }
+  .pl .gr { font-size:12px; color:var(--muted); border-left:3px solid var(--line); padding-left:6px; }
   .pl .pb { padding:9px 10px 10px; font-size:13px; color:var(--muted); display:flex; flex-direction:column; gap:4px; flex:1; }
   .pl .pb b { font:800 15px/1.2 var(--head); color:var(--slate); }
   .pl .pb i { font-size:12px; }
@@ -179,6 +185,7 @@
   }
 
   // ---------- yard assessment (no prices) ----------
+  const stage = {}; // plant id -> "young" while the homeowner is looking at the just-planted photo
   const li = (a, cls) => (a && a.length ? `<ul class="ticks${cls ? " " + cls : ""}">${a.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "");
   function assessHtml() {
     const a = d.assessment;
@@ -225,14 +232,18 @@
 
       <div class="sec">
         <h3><span class="n">4</span>${a.plants.length} plants that thrive in Reno</h3>
-        <p class="mut">Picked for your yard's sun and style. All of them handle hot summers and cold winters here, and sip water on drip once they're rooted.</p>
+        <p class="mut">Photos show each plant full grown in a garden. Where you see "New", tap it to see how it looks when first planted. Picked for your yard's sun and style. All of them handle hot summers and cold winters here, and sip water on drip once they're rooted.</p>
         <div class="plants">${a.plants.map((p) => `<div class="pl">
-          <div class="ph"><img src="${esc(p.img)}" alt="${esc(p.name)}" loading="lazy"></div>
+          <div class="ph"><img src="${esc(stage[p.id] === "young" && p.young ? p.young.img : p.img)}" alt="${esc(p.name)}${stage[p.id] === "young" && p.young ? ", just planted" : ", full grown"}" loading="lazy" data-retry="0">
+            <div class="stage">${p.young
+              ? `<button type="button" data-stage="${esc(p.id)}" data-s="grown" class="${stage[p.id] !== "young" ? "on" : ""}">Full size</button><button type="button" data-stage="${esc(p.id)}" data-s="young" class="${stage[p.id] === "young" ? "on" : ""}">New</button>`
+              : `<span>Full size</span>`}</div></div>
           <div class="pb"><b>${esc(p.name)}</b><i>${esc(p.latin)}</i>
             ${p.where ? `<span class="wh">${esc(p.where)}</span>` : ""}
             <span>${esc(p.note)}</span>
+            ${p.grow ? `<span class="gr">${esc(p.grow)}</span>` : ""}
             <div class="chips"><span>${esc(p.size)}</span><span class="w1">Water: ${esc(p.water.toLowerCase())}</span><span>${esc(p.bloom)}</span><span>${esc(p.sun)}</span></div>
-            <span class="cr">Photo: ${esc(p.credit.artist)}, <a href="${esc(p.credit.page)}" target="_blank" rel="noopener">${esc(p.credit.license)}</a></span>
+            ${(() => { const c = stage[p.id] === "young" && p.young ? p.young.credit : p.credit; return `<span class="cr">Photo: ${esc(c.artist)}, <a href="${esc(c.page)}" target="_blank" rel="noopener">${esc(c.license)}</a></span>`; })()}
           </div></div>`).join("")}</div>
       </div>
 
@@ -251,7 +262,7 @@
              <button class="pickbtn" data-jump="good">Choose my favorite</button>`}
       </div>
       <details class="credits"><summary>Plant photo credits</summary>
-        <p>Plant photos from Wikimedia Commons: ${a.plants.map((p) => `${esc(p.name)} by ${esc(p.credit.artist)} (<a href="${esc(p.credit.page)}" target="_blank" rel="noopener">source</a>, ${p.credit.licenseUrl ? `<a href="${esc(p.credit.licenseUrl)}" target="_blank" rel="noopener">${esc(p.credit.license)}</a>` : esc(p.credit.license)})`).join("; ")}.</p>
+        <p>Plant photos from Wikimedia Commons: ${a.plants.flatMap((p) => [[p.name, p.credit], ...(p.young ? [[p.name + " (just planted)", p.young.credit]] : [])]).map(([n, c]) => `${esc(n)} by ${esc(c.artist)} (<a href="${esc(c.page)}" target="_blank" rel="noopener">source</a>, ${c.licenseUrl ? `<a href="${esc(c.licenseUrl)}" target="_blank" rel="noopener">${esc(c.license)}</a>` : esc(c.license)})`).join("; ")}.</p>
       </details>
     </section>`;
   }
@@ -269,6 +280,16 @@
     }, 20000);
   }
 
+  // A plant photo that's fetched for the first time can be refused for a moment; try it again a few times.
+  app.addEventListener("error", (e) => {
+    const im = e.target;
+    if (!(im instanceof HTMLImageElement) || !im.closest(".pl")) return;
+    const n = Number(im.dataset.retry || 0);
+    if (n >= 4) return;
+    im.dataset.retry = n + 1;
+    setTimeout(() => { im.src = im.src.replace(/&r=\d+$/, "") + "&r=" + (n + 1); }, 2500 * (n + 1));
+  }, true);
+
   app.addEventListener("input", (e) => {
     if (e.target.id !== "note") return;
     note = e.target.value; fbMsg = "";
@@ -279,6 +300,8 @@
     .then((r) => { if (!r.ok) throw new Error(); return r.json(); });
 
   app.addEventListener("click", async (e) => {
+    const sg = e.target.closest("[data-stage]");
+    if (sg) { stage[sg.dataset.stage] = sg.dataset.s; keepScroll(draw); return; }
     const jump = e.target.closest("[data-jump]");
     if (jump) { const c = document.querySelector(`.pickbtn[data-tier="${jump.dataset.jump}"]`); if (c) c.closest(".card").scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     const st = e.target.closest("[data-star]");
