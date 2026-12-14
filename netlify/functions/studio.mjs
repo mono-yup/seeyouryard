@@ -11,10 +11,14 @@
 // link /handoff/?t=<token>. Public reads ?handoff=<token>, ?himg=<token>/<tier>, ?hphoto=<token> show the landscaper the
 // three designs, the homeowner's pick, stars and comment, the line items with ranges, and Jose's notes. No job id,
 // and the client's full name and mobile only if Jose ticks "Show client contact". "New link" kills the old token.
+// Yard assessment: /design/ also shows a written assessment (lib/studio-assess.mjs, Blobs assessment/<id>). ?share= starts one
+// in studio-assess-background.mjs when it's missing or was written for an older plan; ?plant=<id> serves the plant photos.
 // The slow work (AI plan + pictures) runs in studio-work-background.mjs.
 import { store, getJson, setJson, readStatus, patchStatus, authOk, newId, validId, newToken, validToken } from "../lib/studio-store.mjs";
 import { TIERS, LABEL, ranges } from "../lib/studio-prompts.mjs";
 import { sendAlert, money, firstName } from "../lib/studio-alerts.mjs";
+import { assessmentView, needsAssessment, planHash } from "../lib/studio-assess.mjs";
+import { plantById, commonsThumb } from "../lib/assessment-library.mjs";
 
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
@@ -34,6 +38,7 @@ async function fullJob(id) {
     favorite: await getJson(`choice/${id}`),
     views: await getJson(`views/${id}`),
     sent: await getJson(`sent/${id}`),
+    assessment: assessStatus(await getJson(`assessment/${id}`), meta),
     handoffViews: await getJson(`handoffviews/${id}`),
     status,
     images: Object.fromEntries(TIERS.map((t) => [t, current(status, t)])),
@@ -46,6 +51,38 @@ async function serveBlob(key, cache = "public, max-age=31536000, immutable") {
   return new Response(res.data, {
     headers: { "content-type": (res.metadata && res.metadata.type) || "image/jpeg", "cache-control": cache },
   });
+}
+
+// For the Studio card: is there an assessment for the current plan, and is one being written?
+function assessStatus(rec, meta) {
+  if (!rec) return null;
+  return { state: rec.state, at: rec.at, error: rec.error || null, current: Boolean(rec.data && meta.plan && rec.planHash === planHash(meta)), any: Boolean(rec.data) };
+}
+
+// Start writing a client's assessment in the background (server to server, with the Studio passcode from the environment).
+async function kickAssessment(origin, id) {
+  const pass = String(process.env.STUDIO_PASSCODE || "").trim();
+  if (!pass) return false;
+  try {
+    const r = await fetch(`${origin}/.netlify/functions/studio-assess-background`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pass, id }) });
+    return r.ok || r.status === 202;
+  } catch { return false; }
+}
+
+// Plant photos for the assessment: fetched from Wikimedia Commons once, then served from our own store.
+async function servePlant(pid) {
+  const p = plantById[pid];
+  if (!p) return new Response("Not found", { status: 404 });
+  const key = `plants/${pid}`;
+  const have = await store().getWithMetadata(key, { type: "arrayBuffer" });
+  if (!have || !have.data || (have.metadata && have.metadata.file !== p.photo.file)) {
+    const r = await fetch(commonsThumb(p.photo), { headers: { "user-agent": "SeeYourYardReno/1.0 (https://seeyouryardreno.com) yard assessment plant photos" } });
+    if (!r.ok) return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
+    const type = r.headers.get("content-type") || "image/jpeg";
+    if (!/^image\//.test(type)) return new Response("Not found", { status: 404 });
+    await store().set(key, Buffer.from(await r.arrayBuffer()), { metadata: { type, file: p.photo.file } });
+  }
+  return serveBlob(key, "public, max-age=604800");
 }
 
 // token -> job id, only while that token is still the job's current handoff link.
@@ -130,6 +167,8 @@ export default async (req) => {
       if (!validId(id) || !/^(good|better|best)-\d{1,3}$/.test(name || "")) return new Response("Not found", { status: 404 });
       return serveBlob(`img/${id}/${name}`);
     }
+    const plant = url.searchParams.get("plant");
+    if (plant) return servePlant(plant);
     const photo = url.searchParams.get("photo");
     if (photo) return validId(photo) ? serveBlob(`photo/${photo}`) : new Response("Not found", { status: 404 });
     // Landscaper handoff (by handoff token, never the job id).
@@ -160,8 +199,19 @@ export default async (req) => {
     if (share && validId(share)) {
       const job = await fullJob(share);
       if (!job || !job.plan || !TIERS.every((t) => job.images[t])) return json(404, { error: "This design isn't ready yet." });
+      // The written yard assessment (no prices). Missing or written for an older plan: start one now.
+      const meta = await getJson(`meta/${share}`);
+      const rec = await getJson(`assessment/${share}`);
+      let assessing = Boolean(rec && rec.state === "working" && (Date.now() - new Date(rec.at)) / 6e4 < 15);
+      if (needsAssessment(rec, meta)) {
+        await setJson(`assessment/${share}`, { ...(rec || {}), state: "working", error: null, at: new Date().toISOString(), workingFor: planHash(meta) });
+        assessing = await kickAssessment(url.origin, share);
+        if (!assessing) await setJson(`assessment/${share}`, { ...(rec || {}), state: "error", error: "Couldn't start the assessment.", at: new Date().toISOString() });
+      }
       // Only what the homeowner should see: no notes and no prices. They pick a favorite to ask for its price.
       return json(200, {
+        assessment: assessmentView(rec, meta),
+        assessing,
         client: (job.client || "").split(" ")[0],
         side: job.side,
         photo: job.photo,

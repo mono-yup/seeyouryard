@@ -13,6 +13,7 @@ import CATALOG from "../../builder/catalog.js";
 import { store, getJson, setJson, patchStatus, authOk, validId } from "../lib/studio-store.mjs";
 import { TIERS, LABEL, generationPrompt as basePrompt, nearestRatio, tasteText, baseOf } from "../lib/studio-prompts.mjs";
 import { StudioPlan, planPrompt, toStudioPlan } from "../lib/studio-plan.mjs";
+import { writeAssessment } from "../lib/studio-assess.mjs";
 
 const PLAN_MODEL = "claude-opus-5-5";
 const IMAGE_MODEL = process.env.GEMINI_IMAGE_MODEL || "gemini-3-pro-image-preview";
@@ -100,6 +101,8 @@ export default async (req) => {
   for (const t of tiers) await patchStatus(id, t, { state: "queued", error: null });
 
   const photo = await blobBase64(`photo/${id}`);
+  // A new plan gets a new yard assessment for the client page; it's written while the pictures are drawn.
+  let assessing = Promise.resolve();
   if (needPlan) {
     await patchStatus(id, "plan", { state: "working", error: null });
     try {
@@ -110,6 +113,7 @@ export default async (req) => {
       if (body.plan === "change") meta.planChanges = [...(meta.planChanges || []), String(body.request || "").slice(0, 200)];
       await setJson(metaKey, meta);
       await patchStatus(id, "plan", { state: "done" });
+      assessing = writeAssessment(id);
     } catch (e) {
       const msg = e instanceof Anthropic.APIError ? "The AI service had a problem writing the plan. Try again." : e.message;
       await patchStatus(id, "plan", { state: "error", error: msg });
@@ -144,7 +148,9 @@ export default async (req) => {
       await patchStatus(id, tier, { state: "error", error: e.message || "Something went wrong." });
       // Later pictures build on this one, so stop here.
       for (const t of tiers.slice(i + 1)) await patchStatus(id, t, { state: "error", error: `Waiting on ${LABEL[tier]}. Retry it first.` });
+      await assessing;
       return;
     }
   }
+  await assessing;
 };

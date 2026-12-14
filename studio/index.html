@@ -200,6 +200,12 @@
       </div>
       <p class="muted" id="linkState" style="margin:10px 0 0;font-size:14px"></p>
       <button class="btn small ghost hidden" id="resetViews" style="margin-top:6px">Reset opens (I opened it myself)</button>
+      <div style="border-top:1px solid var(--line,#e3e3e3);margin-top:12px;padding-top:12px">
+        <b>Yard assessment</b>
+        <p class="muted" style="margin:4px 0 8px;font-size:14px">Written under the pictures on the client link: their yard today, what each option includes, materials, 10 Reno plants with photos, upkeep and water. No prices. It's written automatically with a new plan, or when the client opens the link.</p>
+        <p class="muted" id="asState" style="margin:0 0 8px;font-size:14px"></p>
+        <button class="btn small ghost" id="asBtn">Write assessment</button>
+      </div>
     </div>
     <div class="card hidden" id="handoffCard">
       <h2>Landscaper handoff</h2>
@@ -465,6 +471,7 @@
       sn ? `Link copied ${at(sn.at)}` : "Not sent yet. Copying the link starts the 24-hour reminders.",
       v ? `Opened ${v.count} time${v.count === 1 ? "" : "s"}, last ${at(v.last)}` : sn ? "Not opened yet" : "",
     ].filter(Boolean).join(" · ");
+    renderAssessment();
     renderHandoff(ready);
     $("changeBtn").disabled = !plan || ["plan", ...TIERS].some((k) => busy(job.status[k]) && !stale(job.status[k]));
   }
@@ -605,6 +612,31 @@
     if (!confirm("Make a new landscaper link? The old one stops working right away.")) return;
     try { const h = await saveHandoff(true); await copyHandoff(h, "New landscaper link copied. The old one no longer works."); refresh(job.id); }
     catch (e) { toast(e.message); }
+  };
+
+  // ---------- yard assessment ----------
+  function renderAssessment() {
+    const a = job.assessment;
+    const working = a && a.state === "working" && Date.now() - new Date(a.at) < 15 * 60e3;
+    const at = a ? new Date(a.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
+    $("asState").textContent = !a ? "Not written yet."
+      : working ? "Writing it now (about 1-2 minutes)…"
+      : a.state === "error" ? `Didn't work (${a.error || "error"}).${a.current ? " The last one still shows." : ""}`
+      : a.current ? `Written ${at}.` : "Written for an older plan. It rewrites itself when the client opens the link, or tap below.";
+    $("asBtn").textContent = a && a.any ? "Rewrite assessment" : "Write assessment";
+    $("asBtn").disabled = Boolean(working) || !job.plan;
+  }
+  $("asBtn").onclick = async () => {
+    $("asBtn").disabled = true;
+    try {
+      const r = await fetch("/.netlify/functions/studio-assess-background", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pass, id: job.id }) });
+      if (!r.ok && r.status !== 202) throw new Error("Couldn't start it (" + r.status + "). Try again.");
+      job.assessment = { ...(job.assessment || {}), state: "working", at: new Date().toISOString() };
+      renderAssessment(); toast("Writing the assessment…");
+      kickedAt = Date.now();
+      setTimeout(() => refresh(job.id), 60000);
+      setTimeout(() => refresh(job.id), 120000);
+    } catch (e) { toast(e.message); $("asBtn").disabled = false; }
   };
 
   // ---------- share ----------
