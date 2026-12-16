@@ -58,3 +58,16 @@
   to = "/404.html"
   status = 404
   force = true
+
+# Bulk-post CSVs are kept in the repo only so the weekly cleanup knows post dates.
+[[redirects]]
+  from = "/social-posts/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/tools/*"
+  to = "/404.html"
+  status = 404
+  force = true
