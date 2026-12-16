@@ -1,0 +1,26 @@
+name: Weekly social media cleanup
+# Every Monday: delete /social/ files whose last scheduled post (per social-posts/*.csv)
+# was more than 7 days ago. Facebook/Instagram keep their own copy once posted.
+on:
+  schedule:
+    - cron: "0 16 * * 1"   # Mondays 8 AM Pacific
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/clean_social.py
+      - name: Commit if anything was removed
+        run: |
+          if [ -n "$(git status --porcelain social)" ]; then
+            git config user.name "social-cleanup-bot"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A social
+            git commit -m "Weekly cleanup: remove posted social media older than 7 days"
+            git push
+          else
+            echo "Nothing to remove"
+          fi
