@@ -13,12 +13,24 @@
 // and the client's full name and mobile only if Jose ticks "Show client contact". "New link" kills the old token.
 // Yard assessment: /design/ also shows a written assessment (lib/studio-assess.mjs, Blobs assessment/<id>). ?share= starts one
 // in studio-assess-background.mjs when it's missing or was written for an older plan; ?plant=<id> serves the plant photos.
+// Landscaper sample: Jose marks one job as the sample (private action "setSample", Blobs config/sample, meta.sample).
+// /sample/?l=<company> shows it with no client name, favorites aren't saved, and each open is logged per company in
+// lopens/<tag> with a "landscaper_opened" alert. "addLandscaper" saves a company's link (ltags/<tag>), "landscaperLinks" lists them.
 // The slow work (AI plan + pictures) runs in studio-work-background.mjs.
 import { store, getJson, setJson, readStatus, patchStatus, authOk, newId, validId, newToken, validToken } from "../lib/studio-store.mjs";
 import { TIERS, LABEL, ranges } from "../lib/studio-prompts.mjs";
 import { sendAlert, money, firstName } from "../lib/studio-alerts.mjs";
 import { assessmentView, needsAssessment, planHash } from "../lib/studio-assess.mjs";
 import { plantById, commonsThumb } from "../lib/assessment-library.mjs";
+
+// Company name -> link tag, e.g. "Reno Rock & Turf" -> "reno-rock-turf". Same rule as the sheet formula.
+const slugTag = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+const tagName = (tag) => tag.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+const sampleLink = (origin, tag) => `${origin}/sample/${tag ? `?l=${tag}` : ""}`;
+async function sampleId() {
+  const c = await getJson("config/sample");
+  return c && validId(c.id) ? c.id : null;
+}
 
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
@@ -205,7 +217,8 @@ export default async (req) => {
       }
       return json(200, handoffView(job, ho));
     }
-    const share = url.searchParams.get("share");
+    let share = url.searchParams.get("share");
+    if (share === "sample") share = await sampleId();
     if (share && validId(share)) {
       const job = await fullJob(share);
       if (!job || !job.plan || !TIERS.every((t) => job.images[t])) return json(404, { error: "This design isn't ready yet." });
@@ -219,16 +232,19 @@ export default async (req) => {
         if (!assessing) await setJson(`assessment/${share}`, { ...(rec || {}), state: "error", error: "Couldn't start the assessment.", at: new Date().toISOString() });
       }
       // Only what the homeowner should see: no notes and no prices. They pick a favorite to ask for its price.
+      // The landscaper sample shows no name and no pick.
+      const sample = Boolean(meta.sample);
       return json(200, {
+        sample,
         assessment: assessmentView(rec, meta),
         assessing,
-        client: (job.client || "").split(" ")[0],
+        client: sample ? "" : (job.client || "").split(" ")[0],
         side: job.side,
         photo: job.photo,
         images: job.images,
-        favorite: job.favorite ? job.favorite.tier : null,
-        stars: job.favorite ? job.favorite.stars || 0 : 0,
-        comment: job.favorite ? job.favorite.comment || "" : "",
+        favorite: !sample && job.favorite ? job.favorite.tier : null,
+        stars: !sample && job.favorite ? job.favorite.stars || 0 : 0,
+        comment: !sample && job.favorite ? job.favorite.comment || "" : "",
         pitch: job.plan.pitch || {},
         items: Object.fromEntries(TIERS.map((t) => [t, (job.plan.tiers[t] || []).map((l) => l.name)])),
       });
@@ -384,6 +400,57 @@ export default async (req) => {
     }
 
     // Clear a client's open count (e.g. Jose opened the link himself by mistake).
+    // Make this job the landscaper sample (on), or stop using it (off). Only one sample at a time.
+    case "setSample": {
+      const meta = validId(body.id) ? await getJson(`meta/${body.id}`) : null;
+      if (!meta) return json(400, { error: "Bad request." });
+      const old = await sampleId();
+      if (body.on) {
+        if (old && old !== body.id) {
+          const om = await getJson(`meta/${old}`);
+          if (om) await setJson(`meta/${old}`, { ...om, sample: false });
+        }
+        await setJson(`meta/${body.id}`, { ...meta, sample: true });
+        await setJson("config/sample", { id: body.id, at: new Date().toISOString() });
+      } else {
+        await setJson(`meta/${body.id}`, { ...meta, sample: false });
+        if (old === body.id) await setJson("config/sample", null);
+      }
+      return json(200, { ok: true, sample: Boolean(body.on) });
+    }
+
+    // Save a company's sample link so it shows in the list before they open it.
+    case "addLandscaper": {
+      const name = String(body.name || "").trim().slice(0, 80);
+      const tag = slugTag(name);
+      if (!tag) return json(400, { error: "Type the company name first." });
+      const prev = await getJson(`ltags/${tag}`);
+      if (!prev) await setJson(`ltags/${tag}`, { tag, name, created: new Date().toISOString() });
+      return json(200, { tag, name: prev ? prev.name : name, link: sampleLink(new URL(req.url).origin, tag) });
+    }
+
+    // Every company link: who opened the sample, how often, and when. Opened ones first, latest open on top.
+    case "landscaperLinks": {
+      const origin = new URL(req.url).origin;
+      const [id, tagsL, opensL] = await Promise.all([sampleId(), store().list({ prefix: "ltags/" }), store().list({ prefix: "lopens/" })]);
+      const meta = id ? await getJson(`meta/${id}`) : null;
+      const rows = {};
+      for (const t of (await Promise.all(tagsL.blobs.map((b) => getJson(b.key)))).filter(Boolean)) rows[t.tag] = { tag: t.tag, name: t.name, created: t.created };
+      for (const o of (await Promise.all(opensL.blobs.map((b) => getJson(b.key)))).filter(Boolean)) {
+        rows[o.tag] = { tag: o.tag, name: (rows[o.tag] && rows[o.tag].name) || o.name, created: rows[o.tag] && rows[o.tag].created, opens: { first: o.first, last: o.last, count: o.count } };
+      }
+      const list = Object.values(rows).map((r) => ({ ...r, link: sampleLink(origin, r.tag === "no-name" ? "" : r.tag) }));
+      list.sort((a, b) => (a.opens ? 0 : 1) - (b.opens ? 0 : 1) || String((b.opens && b.opens.last) || b.created || "").localeCompare(String((a.opens && a.opens.last) || a.created || "")));
+      return json(200, { sample: meta ? { id, client: meta.client, title: meta.plan ? meta.plan.title : "" } : null, links: list });
+    }
+
+    case "resetLandscaperOpens": {
+      const tag = slugTag(body.tag);
+      if (!tag) return json(400, { error: "Bad request." });
+      await setJson(`lopens/${tag}`, null);
+      return json(200, { ok: true });
+    }
+
     case "resetViews": {
       if (!validId(body.id)) return json(400, { error: "Bad request." });
       await setJson(`views/${body.id}`, null);
@@ -451,6 +518,8 @@ async function favorite(req, body) {
   if (!validId(body.id) || !TIERS.includes(body.tier)) return json(400, { error: "Bad request." });
   const job = await fullJob(body.id);
   if (!job || !job.plan || !TIERS.every((t) => job.images[t])) return json(404, { error: "This design isn't ready yet." });
+  // The landscaper sample: a tap is only a try-out, nothing is saved or sent.
+  if (job.sample) return json(200, { ok: true, tier: body.tier, stars: 0, comment: "", sample: true });
   const prev = job.favorite;
   const same = Boolean(prev && prev.tier === body.tier);
   // Stars and comment belong to the design they picked; switching designs starts them fresh.
@@ -474,11 +543,13 @@ async function favorite(req, body) {
 // The client page was opened (not by Jose: his preview link has &me=1). Counts every open; alerts on the first one,
 // and again when they come back after 12+ quiet hours.
 async function opened(req, body) {
+  if (body.id === "sample") body.id = await sampleId();
   if (!validId(body.id)) return json(400, { error: "Bad request." });
   const job = await fullJob(body.id);
   if (!job || !job.plan) return json(404, { error: "Not found." });
   // Jose's own opens (a browser that's signed in to the Studio sends the passcode) aren't counted.
   if (authOk(body.pass)) return json(200, { ok: true, me: true });
+  if (job.sample) return landscaperOpened(req, body);
   const now = new Date();
   const prev = job.views;
   const quietMin = prev ? (now - new Date(prev.last)) / 6e4 : Infinity;
@@ -492,3 +563,22 @@ async function opened(req, body) {
 }
 
 export const config = { path: "/api/studio" };
+
+// A landscaper opened the sample (/sample/?l=<company>). Logged per company; alert unless it's a reload within 10 minutes.
+async function landscaperOpened(req, body) {
+  const tag = slugTag(body.l) || "no-name";
+  const known = tag === "no-name" ? null : await getJson(`ltags/${tag}`);
+  const name = known ? known.name : tag === "no-name" ? "Someone (link with no company name)" : tagName(tag);
+  const prev = await getJson(`lopens/${tag}`);
+  const now = new Date();
+  const count = ((prev && prev.count) || 0) + 1;
+  await setJson(`lopens/${tag}`, { tag, name, first: prev ? prev.first : now.toISOString(), last: now.toISOString(), count });
+  if (prev && (now - new Date(prev.last)) / 6e4 < 10) return json(200, { ok: true });
+  const origin = new URL(req.url).origin;
+  const msg = count === 1 ? `${name} just opened your sample yard preview.` : `${name} opened your sample yard preview again (${count} times).`;
+  await sendAlert(origin, { client: name, id: "" }, "landscaper_opened", msg, {
+    landscaper: name, landscaper_tag: tag, first_name: "", open_count: count,
+    design_link: sampleLink(origin, tag === "no-name" ? "" : tag), studio_link: `${origin}/studio/`,
+  });
+  return json(200, { ok: true });
+}

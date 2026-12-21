@@ -124,6 +124,17 @@
       <button class="btn ghost hidden" id="moreJobs" style="margin-top:10px">Show more</button>
     </div>
     <div class="card">
+      <h2>Landscaper sample links</h2>
+      <p class="muted" id="lsSample" style="margin:0 0 10px;font-size:14px">Loading…</p>
+      <div class="row" style="gap:8px;flex-wrap:nowrap">
+        <input type="text" id="lsName" maxlength="80" placeholder="Company name, e.g. Reno Rock & Turf" autocomplete="off" style="flex:1">
+        <button class="btn small" id="lsAdd" style="white-space:nowrap;flex:none">Copy link</button>
+      </div>
+      <p class="muted" style="margin:8px 0 10px;font-size:13px">Each company gets its own link, so you see who opened it. Your own opens here don't count.</p>
+      <div id="lsList"></div>
+      <button class="btn ghost small hidden" id="lsMore" style="margin-top:8px">Show all</button>
+    </div>
+    <div class="card">
       <h2>What the Studio has learned</h2>
       <div id="lessons"><p class="muted" style="margin:0">Loading…</p></div>
     </div>
@@ -200,6 +211,10 @@
       </div>
       <p class="muted" id="linkState" style="margin:10px 0 0;font-size:14px"></p>
       <button class="btn small ghost hidden" id="resetViews" style="margin-top:6px">Reset opens (I opened it myself)</button>
+      <div style="border-top:1px solid var(--line, #e5e5e5);margin-top:12px;padding-top:10px">
+        <p class="muted" id="sampleState" style="margin:0 0 8px;font-size:14px"></p>
+        <button class="btn small ghost" id="sampleBtn">Use as landscaper sample</button>
+      </div>
       <div style="border-top:1px solid var(--line,#e3e3e3);margin-top:12px;padding-top:12px">
         <b>Yard assessment</b>
         <p class="muted" style="margin:4px 0 8px;font-size:14px">Written under the pictures on the client link: their yard today, what each option includes, materials, 10 Reno plants with photos, upkeep and water. No prices. It's written automatically with a new plan, or when the client opens the link.</p>
@@ -323,6 +338,7 @@
       $("setupWarn").innerHTML = miss.length ? `<div class="warn" style="margin-bottom:14px">Add ${miss.join(" and ")} to this site in Netlify (Site configuration → Environment variables), then redeploy. Designs won't work until then.</div>` : "";
       await listJobs(false);
       loadLessons();
+      loadLandscapers();
     } catch (e) { $("jobs").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
   }
   let shown = 0, qTimer = null;
@@ -340,6 +356,58 @@
   }
   $("moreJobs").onclick = () => listJobs(true).catch((e) => toast(e.message));
   $("jobQ").oninput = () => { clearTimeout(qTimer); qTimer = setTimeout(() => listJobs(false).catch((e) => toast(e.message)), 300); };
+
+  // ---------- landscaper sample links (/sample/?l=<company>) ----------
+  let lsAll = false, lsRows = [];
+  const when = (t) => new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  async function copyText(txt, msg) {
+    try { await navigator.clipboard.writeText(txt); toast(msg); } catch (e) { prompt("Copy this link:", txt); }
+  }
+  function drawLandscapers() {
+    const rows = lsAll ? lsRows : lsRows.slice(0, 15);
+    $("lsList").innerHTML = rows.length ? `<div>${rows.map((r, i) => `<div style="display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line, #eee)">
+        <span style="flex:1;min-width:0"><b>${r.opens ? "👀 " : ""}${esc(r.name)}</b><br><span class="muted" style="font-size:13px">${r.opens
+          ? `Opened ${r.opens.count} time${r.opens.count === 1 ? "" : "s"} · last ${esc(when(r.opens.last))}${r.opens.count > 1 ? ` · first ${esc(when(r.opens.first))}` : ""}`
+          : `Not opened yet${r.created ? ` · link made ${esc(when(r.created))}` : ""}`}</span></span>
+        <button class="btn small ghost" data-lcopy="${i}">Copy</button>
+        ${r.opens ? `<button class="btn small ghost" data-lreset="${i}" title="Clear these opens">↺</button>` : ""}
+      </div>`).join("")}</div>` : `<p class="muted" style="margin:0">No links yet. Type a company name above.</p>`;
+    $("lsMore").classList.toggle("hidden", lsAll || lsRows.length <= 15);
+    $("lsMore").textContent = `Show all (${lsRows.length})`;
+  }
+  async function loadLandscapers() {
+    try {
+      const j = await api("landscaperLinks");
+      lsRows = j.links;
+      const opened = lsRows.filter((r) => r.opens).length;
+      $("lsSample").innerHTML = j.sample
+        ? `Sample: <a href="#job=${esc(j.sample.id)}">${esc(j.sample.title || j.sample.client)}</a> (client name hidden). ${opened} of ${lsRows.length} compan${lsRows.length === 1 ? "y" : "ies"} opened it. <a href="/sample/" target="_blank" rel="noopener">Preview</a>`
+        : `<b>No sample yet.</b> Open a client whose yard you're OK showing, then tap “Use as landscaper sample”. Links work once a sample is set.`;
+      drawLandscapers();
+    } catch (e) { $("lsList").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+  }
+  $("lsMore").onclick = () => { lsAll = true; drawLandscapers(); };
+  $("lsAdd").onclick = async () => {
+    const name = $("lsName").value.trim();
+    if (!name) { toast("Type the company name first."); return; }
+    try {
+      const j = await api("addLandscaper", { name });
+      await copyText(j.link, "Link for " + j.name + " copied.");
+      $("lsName").value = "";
+      loadLandscapers();
+    } catch (e) { toast(e.message); }
+  };
+  $("lsName").addEventListener("keydown", (e) => { if (e.key === "Enter") $("lsAdd").click(); });
+  $("lsList").onclick = async (e) => {
+    const c = e.target.closest("[data-lcopy]");
+    if (c) { const r = lsRows[c.dataset.lcopy]; copyText(r.link, "Link for " + r.name + " copied."); return; }
+    const x = e.target.closest("[data-lreset]");
+    if (x) {
+      const r = lsRows[x.dataset.lreset];
+      if (!confirm("Clear the opens for " + r.name + "? (Use this if you opened their link yourself.)")) return;
+      try { await api("resetLandscaperOpens", { tag: r.tag }); loadLandscapers(); } catch (err) { toast(err.message); }
+    }
+  };
 
   // ---------- new job ----------
   $("styles").innerHTML = STYLES.map((s) => `<button type="button" class="chip">${esc(s)}</button>`).join("");
@@ -479,6 +547,14 @@
       sn ? `Link copied ${at(sn.at)}` : "Not sent yet. Copying the link starts the 24-hour reminders.",
       v ? `Opened ${v.count} time${v.count === 1 ? "" : "s"}, last ${at(v.last)}` : sn ? "Not opened yet" : "",
     ].filter(Boolean).join(" · ");
+    $("sampleState").textContent = job.sample
+      ? "This is the landscaper sample. /sample/ links show it with no client name, and taps there save nothing."
+      : "Landscaper sample: shows this yard (no name) at your /sample/ links. Only use a yard you're OK showing.";
+    $("sampleBtn").textContent = job.sample ? "Stop using as sample" : "Use as landscaper sample";
+    $("sampleBtn").onclick = async () => {
+      try { await api("setSample", { id: job.id, on: !job.sample }); toast(job.sample ? "No longer the sample." : "This is now the landscaper sample."); refresh(job.id); }
+      catch (e) { toast(e.message); }
+    };
     renderAssessment();
     renderHandoff(ready);
     $("changeBtn").disabled = !plan || ["plan", ...TIERS].some((k) => busy(job.status[k]) && !stale(job.status[k]));
