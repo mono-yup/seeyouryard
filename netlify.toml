@@ -71,3 +71,14 @@
   to = "/404.html"
   status = 404
   force = true
+
+# Landscaper sample link /sample/?l=<company>: the client design page showing the job marked as the sample in the Studio.
+[[redirects]]
+  from = "/sample"
+  to = "/design/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/sample/*"
+  to = "/design/index.html"
+  status = 200

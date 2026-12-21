@@ -127,7 +127,10 @@
 (async function () {
   const app = document.getElementById("app");
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const id = new URLSearchParams(location.search).get("id") || "";
+  const qs = new URLSearchParams(location.search);
+  // /sample/?l=<company> is the landscaper sample: no client name, nothing saved, each open logged for that company.
+  const id = location.pathname.startsWith("/sample") ? "sample" : qs.get("id") || "";
+  const ltag = qs.get("l") || "";
   let d;
   try {
     const r = await fetch("/api/studio?share=" + encodeURIComponent(id));
@@ -139,8 +142,10 @@
   }
   // Tell the studio the client opened it (Jose's own preview link has &me=1 and isn't counted).
   if (!new URLSearchParams(location.search).has("me")) {
-    fetch("/api/studio", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "opened", id, pass: (() => { try { return localStorage.getItem("studioPass") || ""; } catch (e) { return ""; } })() }), keepalive: true }).catch(() => {});
+    fetch("/api/studio", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "opened", id, l: ltag, pass: (() => { try { return localStorage.getItem("studioPass") || ""; } catch (e) { return ""; } })() }), keepalive: true }).catch(() => {});
   }
+  const S = Boolean(d.sample);
+  if (S) document.title = "Sample Yard Design | See Your Yard Reno";
   const T = [["good", "Good", "What you asked for, done right"], ["better", "Better", "Everything in Good, plus"], ["best", "Best", "Everything in Better, plus"]];
   const NAME = { good: "Good", better: "Better", best: "Best" };
   let fav = d.favorite || null;
@@ -154,11 +159,15 @@
 
   function draw() {
     app.innerHTML = `
-      <div class="tag">Your free yard design</div>
+      ${S ? `<div class="tag">Sample yard design</div>
+      <h1>One ${d.side === "front" ? "front yard" : "backyard"}, three ways</h1>
+      <p class="lead">This is the page a homeowner gets: their own yard photo, drawn as Good, Better and Best, with a written assessment below. Tap a favorite to try it. This is only a sample, so nothing is sent.</p>`
+      : `<div class="tag">Your free yard design</div>
       <h1>${d.client ? esc(d.client) + ", here" : "Here"}'s your ${d.side === "front" ? "front yard" : "backyard"}, three ways</h1>
-      <p class="lead">Each option builds on the one before it. Tap your favorite and we'll text you its estimated price range.</p>
+      <p class="lead">Each option builds on the one before it. Tap your favorite and we'll text you its estimated price range.</p>`}
       ${d.assessment ? `<a class="jump" href="#assessment">Read your yard assessment ↓</a>` : ""}
-      ${fav ? `<div class="done" role="status"><b>Got it: ${NAME[fav]}.</b> We'll text you the estimated price range for ${NAME[fav]} shortly. Star it or add a note below if you'd change anything. Changed your mind? Tap a different one.</div>` : ""}
+      ${fav && S ? `<div class="done" role="status"><b>You picked ${NAME[fav]}.</b> On a real link, this is where the homeowner asks for the price of ${NAME[fav]}, and the pick, stars and note go straight to the landscaper.</div>` : ""}
+      ${fav && !S ? `<div class="done" role="status"><b>Got it: ${NAME[fav]}.</b> We'll text you the estimated price range for ${NAME[fav]} shortly. Star it or add a note below if you'd change anything. Changed your mind? Tap a different one.</div>` : ""}
       <div class="card"><img src="${d.photo}" alt="Your yard today"><div class="b"><h2>Today</h2></div></div>
       ${T.map(([k, name, sub]) => `
         <div class="card${fav === k ? " fav" : ""}">
@@ -175,13 +184,13 @@
               <label for="note">Anything you'd change or add? <span style="font-weight:400;color:var(--muted)">(optional)</span></label>
               <textarea id="note" maxlength="800" placeholder="e.g. Love the patio, but less lawn and a spot for the dog">${esc(note)}</textarea>
               <button type="button" class="sendbtn" id="sendFb" ${busy || !fbDirty() ? "disabled" : ""}>${saved.stars || saved.note ? "Update my notes" : "Send my notes"}</button>
-              ${fbMsg ? `<p class="${fbMsg === "fail" ? "err" : "sent"}">${fbMsg === "fail" ? "That didn't go through. Check your signal and tap again." : "Thanks! We got your notes."}</p>` : ""}
+              ${fbMsg ? `<p class="${fbMsg === "fail" ? "err" : "sent"}">${fbMsg === "fail" ? "That didn't go through. Check your signal and tap again." : (S ? "On a real link, this note goes to the landscaper." : "Thanks! We got your notes.")}</p>` : ""}
             </div>` : ""}
           </div>
         </div>`).join("")}
       ${assessHtml()}
       <p class="note"><b>Estimates, not quotes.</b> The range we text you is typical Reno/Sparks pricing for this kind of work. Your exact price comes from the landscaper after they see the yard. Pictures are AI previews to show the idea.</p>
-      <p class="lead" style="text-align:center;margin-top:20px">Questions? Just reply to our text.</p>`;
+      <p class="lead" style="text-align:center;margin-top:20px">${S ? "Want one of these for a bid you're working on? Just reply to my message." : "Questions? Just reply to our text."}</p>`;
   }
 
   // ---------- yard assessment (no prices) ----------
@@ -255,7 +264,10 @@
 
       <div class="next">
         <h3><span class="n" style="background:var(--gold);color:var(--slate)">6</span>Next step</h3>
-        ${fav
+        ${S
+          ? `<p>${fav ? `You picked <b style="color:var(--gold)">${NAME[fav]}</b>. ` : ""}On a real link, the homeowner taps a favorite to ask for its price, so they choose a level instead of saying yes or no.</p>
+             <button class="pickbtn" data-jump="${fav || "good"}">${fav ? "See the pick" : "Try picking one"}</button>`
+          : fav
           ? `<p>You picked <b style="color:var(--gold)">${NAME[fav]}</b>. We'll text you its estimated price range. Changed your mind? Tap a different design above.</p>
              <button class="pickbtn" data-jump="${fav}">See my pick</button>`
           : `<p>Tap your favorite design and we'll text you its estimated price range. No obligation.</p>
@@ -296,7 +308,8 @@
     const sb = document.getElementById("sendFb"); if (sb) sb.disabled = busy || !fbDirty();
   });
 
-  const post = (data) => fetch("/api/studio", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "favorite", id, ...data }) })
+  // The sample saves nothing: answer right here as if it went through.
+  const post = (data) => S ? Promise.resolve({ ok: true, tier: data.tier, stars: data.stars || 0, comment: data.comment || "" }) : fetch("/api/studio", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "favorite", id, ...data }) })
     .then((r) => { if (!r.ok) throw new Error(); return r.json(); });
 
   app.addEventListener("click", async (e) => {
