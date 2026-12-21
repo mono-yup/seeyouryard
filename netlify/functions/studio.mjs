@@ -13,9 +13,11 @@
 // and the client's full name and mobile only if Jose ticks "Show client contact". "New link" kills the old token.
 // Yard assessment: /design/ also shows a written assessment (lib/studio-assess.mjs, Blobs assessment/<id>). ?share= starts one
 // in studio-assess-background.mjs when it's missing or was written for an older plan; ?plant=<id> serves the plant photos.
-// Landscaper sample: Jose marks one job as the sample (private action "setSample", Blobs config/sample, meta.sample).
-// /sample/?l=<company> shows it with no client name, favorites aren't saved, and each open is logged per company in
-// lopens/<tag> with a "landscaper_opened" alert. "addLandscaper" saves a company's link (ltags/<tag>), "landscaperLinks" lists them.
+// Landscaper samples: Jose marks one or more jobs as samples A, B, C… (private action "setSample", Blobs config/samples,
+// meta.sample) to test which works best. Each company link /sample/?l=<company> sticks to one sample (ltags/<tag>.sample):
+// picked when Jose makes the link, or the sample with the fewest links so far (a sheet link gets one the first time it's opened).
+// The page shows no client name, favorites aren't saved, and each open is logged per company in lopens/<tag> with a
+// "landscaper_opened" alert. "landscaperLinks" lists links with per-sample totals; "markReplied" ticks a company that replied.
 // The slow work (AI plan + pictures) runs in studio-work-background.mjs.
 import { store, getJson, setJson, readStatus, patchStatus, authOk, newId, validId, newToken, validToken } from "../lib/studio-store.mjs";
 import { TIERS, LABEL, ranges } from "../lib/studio-prompts.mjs";
@@ -27,9 +29,35 @@ import { plantById, commonsThumb } from "../lib/assessment-library.mjs";
 const slugTag = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
 const tagName = (tag) => tag.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 const sampleLink = (origin, tag) => `${origin}/sample/${tag ? `?l=${tag}` : ""}`;
-async function sampleId() {
-  const c = await getJson("config/sample");
-  return c && validId(c.id) ? c.id : null;
+// [{ id, letter }] in the order they were added. Before several samples existed, config/sample held one id.
+async function samplesList() {
+  const c = await getJson("config/samples");
+  if (Array.isArray(c)) return c.filter((x) => x && validId(x.id));
+  const old = await getJson("config/sample");
+  return old && validId(old.id) ? [{ id: old.id, letter: "A" }] : [];
+}
+async function allTags() {
+  const { blobs } = await store().list({ prefix: "ltags/" });
+  return (await Promise.all(blobs.map((b) => getJson(b.key)))).filter(Boolean);
+}
+// The sample with the fewest company links, so a test stays even.
+function leastUsed(samples, tags) {
+  const n = Object.fromEntries(samples.map((x) => [x.id, 0]));
+  for (const t of tags) if (t.sample in n) n[t.sample]++;
+  return samples.reduce((a, b) => (n[b.id] < n[a.id] ? b : a)).id;
+}
+// Which sample job a company's link shows. A link with no saved sample (e.g. made in the sheet) gets one now and keeps it.
+async function sampleFor(l) {
+  const samples = await samplesList();
+  if (!samples.length) return null;
+  const tag = slugTag(l);
+  if (!tag) return samples[0].id;
+  const t = await getJson(`ltags/${tag}`);
+  if (t && samples.some((x) => x.id === t.sample)) return t.sample;
+  // A link made before there were several samples (no sample saved) keeps showing the first one, as it did.
+  const id = t && !t.sample ? samples[0].id : leastUsed(samples, await allTags());
+  await setJson(`ltags/${tag}`, { tag, name: t ? t.name : tagName(tag), created: t ? t.created : new Date().toISOString(), ...(t || {}), sample: id });
+  return id;
 }
 
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
@@ -218,7 +246,7 @@ export default async (req) => {
       return json(200, handoffView(job, ho));
     }
     let share = url.searchParams.get("share");
-    if (share === "sample") share = await sampleId();
+    if (share === "sample") share = await sampleFor(url.searchParams.get("l"));
     if (share && validId(share)) {
       const job = await fullJob(share);
       if (!job || !job.plan || !TIERS.every((t) => job.images[t])) return json(404, { error: "This design isn't ready yet." });
@@ -400,48 +428,68 @@ export default async (req) => {
     }
 
     // Clear a client's open count (e.g. Jose opened the link himself by mistake).
-    // Make this job the landscaper sample (on), or stop using it (off). Only one sample at a time.
+    // Add this job to the landscaper samples (on) as the next letter, or take it out (off). Links that showed a
+    // removed sample move to another one the next time they're opened.
     case "setSample": {
       const meta = validId(body.id) ? await getJson(`meta/${body.id}`) : null;
       if (!meta) return json(400, { error: "Bad request." });
-      const old = await sampleId();
+      let samples = (await samplesList()).filter((x) => x.id !== body.id);
       if (body.on) {
-        if (old && old !== body.id) {
-          const om = await getJson(`meta/${old}`);
-          if (om) await setJson(`meta/${old}`, { ...om, sample: false });
-        }
-        await setJson(`meta/${body.id}`, { ...meta, sample: true });
-        await setJson("config/sample", { id: body.id, at: new Date().toISOString() });
-      } else {
-        await setJson(`meta/${body.id}`, { ...meta, sample: false });
-        if (old === body.id) await setJson("config/sample", null);
+        const used = new Set(samples.map((x) => x.letter));
+        const letter = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").find((c) => !used.has(c)) || "?";
+        samples = [...samples, { id: body.id, letter }];
       }
-      return json(200, { ok: true, sample: Boolean(body.on) });
+      await setJson("config/samples", samples);
+      await setJson(`meta/${body.id}`, { ...meta, sample: Boolean(body.on) });
+      const me = samples.find((x) => x.id === body.id);
+      return json(200, { ok: true, sample: Boolean(body.on), letter: me ? me.letter : null });
     }
 
-    // Save a company's sample link so it shows in the list before they open it.
+    // Save a company's link with the sample it shows ("auto" or missing = the sample with the fewest links).
     case "addLandscaper": {
       const name = String(body.name || "").trim().slice(0, 80);
       const tag = slugTag(name);
       if (!tag) return json(400, { error: "Type the company name first." });
+      const samples = await samplesList();
+      if (!samples.length) return json(400, { error: "Set a landscaper sample first: open a client and tap “Use as landscaper sample”." });
       const prev = await getJson(`ltags/${tag}`);
-      if (!prev) await setJson(`ltags/${tag}`, { tag, name, created: new Date().toISOString() });
-      return json(200, { tag, name: prev ? prev.name : name, link: sampleLink(new URL(req.url).origin, tag) });
+      const picked = samples.find((x) => x.id === body.sample);
+      const keep = prev ? (samples.some((x) => x.id === prev.sample) ? prev.sample : !prev.sample ? samples[0].id : null) : null;
+      const sample = picked ? picked.id : keep || leastUsed(samples, await allTags());
+      await setJson(`ltags/${tag}`, { ...(prev || {}), tag, name: prev ? prev.name : name, created: prev ? prev.created : new Date().toISOString(), sample });
+      const letter = samples.find((x) => x.id === sample).letter;
+      return json(200, { tag, name: prev ? prev.name : name, letter, existed: Boolean(prev), link: sampleLink(new URL(req.url).origin, tag) });
+    }
+
+    // Tick (or untick) that a company replied, so each sample shows its reply rate.
+    case "markReplied": {
+      const tag = slugTag(body.tag);
+      if (!tag) return json(400, { error: "Bad request." });
+      const prev = await getJson(`ltags/${tag}`);
+      await setJson(`ltags/${tag}`, { tag, name: tagName(tag), created: new Date().toISOString(), ...(prev || {}), replied: body.on ? new Date().toISOString() : null });
+      return json(200, { ok: true });
     }
 
     // Every company link: who opened the sample, how often, and when. Opened ones first, latest open on top.
     case "landscaperLinks": {
       const origin = new URL(req.url).origin;
-      const [id, tagsL, opensL] = await Promise.all([sampleId(), store().list({ prefix: "ltags/" }), store().list({ prefix: "lopens/" })]);
-      const meta = id ? await getJson(`meta/${id}`) : null;
+      const [samples, tags, opensL] = await Promise.all([samplesList(), allTags(), store().list({ prefix: "lopens/" })]);
+      const letterOf = Object.fromEntries(samples.map((x) => [x.id, x.letter]));
       const rows = {};
-      for (const t of (await Promise.all(tagsL.blobs.map((b) => getJson(b.key)))).filter(Boolean)) rows[t.tag] = { tag: t.tag, name: t.name, created: t.created };
+      for (const t of tags) rows[t.tag] = { tag: t.tag, name: t.name, created: t.created, sample: t.sample, replied: t.replied || null };
       for (const o of (await Promise.all(opensL.blobs.map((b) => getJson(b.key)))).filter(Boolean)) {
-        rows[o.tag] = { tag: o.tag, name: (rows[o.tag] && rows[o.tag].name) || o.name, created: rows[o.tag] && rows[o.tag].created, opens: { first: o.first, last: o.last, count: o.count } };
+        rows[o.tag] = { ...(rows[o.tag] || { tag: o.tag, name: o.name, sample: o.sample }), opens: { first: o.first, last: o.last, count: o.count } };
       }
-      const list = Object.values(rows).map((r) => ({ ...r, link: sampleLink(origin, r.tag === "no-name" ? "" : r.tag) }));
+      const list = Object.values(rows).map((r) => ({ ...r, letter: letterOf[r.sample] || "", link: sampleLink(origin, r.tag === "no-name" ? "" : r.tag) }));
       list.sort((a, b) => (a.opens ? 0 : 1) - (b.opens ? 0 : 1) || String((b.opens && b.opens.last) || b.created || "").localeCompare(String((a.opens && a.opens.last) || a.created || "")));
-      return json(200, { sample: meta ? { id, client: meta.client, title: meta.plan ? meta.plan.title : "" } : null, links: list });
+      // Per-sample totals for the test (company links only, not the no-name link).
+      const stats = await Promise.all(samples.map(async (x) => {
+        const meta = await getJson(`meta/${x.id}`);
+        const mine = list.filter((r) => r.sample === x.id && r.tag !== "no-name");
+        return { id: x.id, letter: x.letter, client: meta ? meta.client : "", title: meta && meta.plan ? meta.plan.title : "",
+          links: mine.length, opened: mine.filter((r) => r.opens).length, replied: mine.filter((r) => r.replied).length };
+      }));
+      return json(200, { samples: stats, links: list });
     }
 
     case "resetLandscaperOpens": {
@@ -543,7 +591,7 @@ async function favorite(req, body) {
 // The client page was opened (not by Jose: his preview link has &me=1). Counts every open; alerts on the first one,
 // and again when they come back after 12+ quiet hours.
 async function opened(req, body) {
-  if (body.id === "sample") body.id = await sampleId();
+  if (body.id === "sample") body.id = await sampleFor(body.l);
   if (!validId(body.id)) return json(400, { error: "Bad request." });
   const job = await fullJob(body.id);
   if (!job || !job.plan) return json(404, { error: "Not found." });
@@ -572,12 +620,14 @@ async function landscaperOpened(req, body) {
   const prev = await getJson(`lopens/${tag}`);
   const now = new Date();
   const count = ((prev && prev.count) || 0) + 1;
-  await setJson(`lopens/${tag}`, { tag, name, first: prev ? prev.first : now.toISOString(), last: now.toISOString(), count });
+  await setJson(`lopens/${tag}`, { tag, name, sample: body.id, first: prev ? prev.first : now.toISOString(), last: now.toISOString(), count });
   if (prev && (now - new Date(prev.last)) / 6e4 < 10) return json(200, { ok: true });
   const origin = new URL(req.url).origin;
-  const msg = count === 1 ? `${name} just opened your sample yard preview.` : `${name} opened your sample yard preview again (${count} times).`;
+  const letter = ((await samplesList()).find((x) => x.id === body.id) || {}).letter;
+  const which = letter ? `sample ${letter}` : "your sample yard preview";
+  const msg = count === 1 ? `${name} just opened ${which}.` : `${name} opened ${which} again (${count} times).`;
   await sendAlert(origin, { client: name, id: "" }, "landscaper_opened", msg, {
-    landscaper: name, landscaper_tag: tag, first_name: "", open_count: count,
+    landscaper: name, landscaper_tag: tag, first_name: "", open_count: count, sample: letter || "",
     design_link: sampleLink(origin, tag === "no-name" ? "" : tag), studio_link: `${origin}/studio/`,
   });
   return json(200, { ok: true });

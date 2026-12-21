@@ -125,12 +125,16 @@
     </div>
     <div class="card">
       <h2>Landscaper sample links</h2>
-      <p class="muted" id="lsSample" style="margin:0 0 10px;font-size:14px">Loading…</p>
-      <div class="row" style="gap:8px;flex-wrap:nowrap">
-        <input type="text" id="lsName" maxlength="80" placeholder="Company name, e.g. Reno Rock & Turf" autocomplete="off" style="flex:1">
-        <button class="btn small" id="lsAdd" style="white-space:nowrap;flex:none">Copy link</button>
+      <div id="lsSample" style="margin:0 0 12px;font-size:14px"><p class="muted" style="margin:0">Loading…</p></div>
+      <label for="lsName" style="display:block;font-weight:700;margin:0 0 6px">New link: type the company name</label>
+      <input type="text" id="lsName" maxlength="80" placeholder="e.g. Reno Rock & Turf" autocomplete="off">
+      <div id="lsPickWrap" class="hidden" style="margin-top:8px">
+        <label style="display:block;font-weight:700;margin:0 0 6px">Which sample?</label>
+        <div class="seg" id="lsPick"></div>
       </div>
-      <p class="muted" style="margin:8px 0 10px;font-size:13px">Each company gets its own link, so you see who opened it. Your own opens here don't count.</p>
+      <button class="btn" id="lsAdd" style="margin-top:8px">+ Make new landscaper link</button>
+      <p class="muted" id="lsMade" style="margin:8px 0 0;font-size:14px;word-break:break-all"></p>
+      <p class="muted" style="margin:8px 0 10px;font-size:13px">Each company gets its own link (it's copied for you), so you see who opened it. A link always shows the same sample. Your own opens here don't count.</p>
       <div id="lsList"></div>
       <button class="btn ghost small hidden" id="lsMore" style="margin-top:8px">Show all</button>
     </div>
@@ -358,7 +362,7 @@
   $("jobQ").oninput = () => { clearTimeout(qTimer); qTimer = setTimeout(() => listJobs(false).catch((e) => toast(e.message)), 300); };
 
   // ---------- landscaper sample links (/sample/?l=<company>) ----------
-  let lsAll = false, lsRows = [];
+  let lsAll = false, lsRows = [], lsSamples = [], lsPick = "auto";
   const when = (t) => new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   async function copyText(txt, msg) {
     try { await navigator.clipboard.writeText(txt); toast(msg); } catch (e) { prompt("Copy this link:", txt); }
@@ -366,9 +370,10 @@
   function drawLandscapers() {
     const rows = lsAll ? lsRows : lsRows.slice(0, 15);
     $("lsList").innerHTML = rows.length ? `<div>${rows.map((r, i) => `<div style="display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line, #eee)">
-        <span style="flex:1;min-width:0"><b>${r.opens ? "👀 " : ""}${esc(r.name)}</b><br><span class="muted" style="font-size:13px">${r.opens
+        <span style="flex:1;min-width:0"><b>${r.opens ? "👀 " : ""}${esc(r.name)}</b>${r.letter && lsSamples.length > 1 ? ` <span class="favpill" style="background:var(--tint);color:var(--deep)">${esc(r.letter)}</span>` : ""}<br><span class="muted" style="font-size:13px">${r.opens
           ? `Opened ${r.opens.count} time${r.opens.count === 1 ? "" : "s"} · last ${esc(when(r.opens.last))}${r.opens.count > 1 ? ` · first ${esc(when(r.opens.first))}` : ""}`
           : `Not opened yet${r.created ? ` · link made ${esc(when(r.created))}` : ""}`}</span></span>
+        ${r.tag !== "no-name" ? `<button class="btn small ghost" data-lreply="${i}" title="Tap when they reply" style="${r.replied ? "background:var(--accent);color:#fff" : ""}">${r.replied ? "✓ Replied" : "Replied?"}</button>` : ""}
         <button class="btn small ghost" data-lcopy="${i}">Copy</button>
         ${r.opens ? `<button class="btn small ghost" data-lreset="${i}" title="Clear these opens">↺</button>` : ""}
       </div>`).join("")}</div>` : `<p class="muted" style="margin:0">No links yet. Type a company name above.</p>`;
@@ -378,29 +383,43 @@
   async function loadLandscapers() {
     try {
       const j = await api("landscaperLinks");
-      lsRows = j.links;
-      const opened = lsRows.filter((r) => r.opens).length;
-      $("lsSample").innerHTML = j.sample
-        ? `Sample: <a href="#job=${esc(j.sample.id)}">${esc(j.sample.title || j.sample.client)}</a> (client name hidden). ${opened} of ${lsRows.length} compan${lsRows.length === 1 ? "y" : "ies"} opened it. <a href="/sample/" target="_blank" rel="noopener">Preview</a>`
-        : `<b>No sample yet.</b> Open a client whose yard you're OK showing, then tap “Use as landscaper sample”. Links work once a sample is set.`;
+      lsRows = j.links; lsSamples = j.samples;
+      const pct = (a, b) => (b ? Math.round((100 * a) / b) + "%" : "–");
+      $("lsSample").innerHTML = lsSamples.length
+        ? `<table style="width:100%;border-collapse:collapse;font-size:14px">
+            <tr class="muted" style="text-align:left"><th style="padding:4px 0">Sample</th><th>Links</th><th>Opened</th><th>Replied</th></tr>
+            ${lsSamples.map((x) => `<tr style="border-top:1px solid var(--line)">
+              <td style="padding:6px 4px 6px 0"><b>${esc(x.letter)}</b> · <a href="#job=${esc(x.id)}">${esc(x.title || x.client)}</a> · <a href="/design/?id=${esc(x.id)}&me=1" target="_blank" rel="noopener">Preview</a></td>
+              <td>${x.links}</td><td>${x.opened} <span class="muted">(${pct(x.opened, x.links)})</span></td><td>${x.replied} <span class="muted">(${pct(x.replied, x.links)})</span></td></tr>`).join("")}
+          </table>
+          <p class="muted" style="margin:6px 0 0;font-size:13px">To add a sample, open a client whose yard you're OK showing and tap “Use as landscaper sample”. Client names are hidden.</p>`
+        : `<p class="muted" style="margin:0"><b>No sample yet.</b> Open a client whose yard you're OK showing, then tap “Use as landscaper sample”. Add more than one to test which works best.</p>`;
+      if (lsPick !== "auto" && !lsSamples.some((x) => x.id === lsPick)) lsPick = "auto";
+      $("lsPickWrap").classList.toggle("hidden", lsSamples.length < 2);
+      $("lsPick").innerHTML = [`<button type="button" data-v="auto" class="${lsPick === "auto" ? "on" : ""}">Take turns</button>`,
+        ...lsSamples.map((x) => `<button type="button" data-v="${esc(x.id)}" class="${lsPick === x.id ? "on" : ""}">${esc(x.letter)}</button>`)].join("");
       drawLandscapers();
     } catch (e) { $("lsList").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
   }
   $("lsMore").onclick = () => { lsAll = true; drawLandscapers(); };
   $("lsAdd").onclick = async () => {
     const name = $("lsName").value.trim();
-    if (!name) { toast("Type the company name first."); return; }
+    if (!name) { toast("Type the company name first."); $("lsName").focus(); return; }
     try {
-      const j = await api("addLandscaper", { name });
-      await copyText(j.link, "Link for " + j.name + " copied.");
+      const j = await api("addLandscaper", { name, sample: lsPick });
+      await copyText(j.link, "New link for " + j.name + " copied.");
+      $("lsMade").innerHTML = `${j.existed ? "Already had a link, copied again" : "Made and copied"} for <b>${esc(j.name)}</b>${lsSamples.length > 1 ? ` (sample ${esc(j.letter)})` : ""}: ${esc(j.link)}`;
       $("lsName").value = "";
       loadLandscapers();
     } catch (e) { toast(e.message); }
   };
+  $("lsPick").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; lsPick = b.dataset.v; [...$("lsPick").children].forEach((x) => x.classList.toggle("on", x === b)); };
   $("lsName").addEventListener("keydown", (e) => { if (e.key === "Enter") $("lsAdd").click(); });
   $("lsList").onclick = async (e) => {
     const c = e.target.closest("[data-lcopy]");
     if (c) { const r = lsRows[c.dataset.lcopy]; copyText(r.link, "Link for " + r.name + " copied."); return; }
+    const rp = e.target.closest("[data-lreply]");
+    if (rp) { const r = lsRows[rp.dataset.lreply]; try { await api("markReplied", { tag: r.tag, on: !r.replied }); loadLandscapers(); } catch (err) { toast(err.message); } return; }
     const x = e.target.closest("[data-lreset]");
     if (x) {
       const r = lsRows[x.dataset.lreset];
@@ -548,11 +567,12 @@
       v ? `Opened ${v.count} time${v.count === 1 ? "" : "s"}, last ${at(v.last)}` : sn ? "Not opened yet" : "",
     ].filter(Boolean).join(" · ");
     $("sampleState").textContent = job.sample
-      ? "This is the landscaper sample. /sample/ links show it with no client name, and taps there save nothing."
-      : "Landscaper sample: shows this yard (no name) at your /sample/ links. Only use a yard you're OK showing.";
+      ? "This is one of your landscaper samples. Make links for it on the Studio home page. Links show it with no client name, and taps there save nothing."
+      : "Landscaper sample: shows this yard (no name) to landscapers. You can have several samples to test which works best. Only use a yard you're OK showing.";
     $("sampleBtn").textContent = job.sample ? "Stop using as sample" : "Use as landscaper sample";
     $("sampleBtn").onclick = async () => {
-      try { await api("setSample", { id: job.id, on: !job.sample }); toast(job.sample ? "No longer the sample." : "This is now the landscaper sample."); refresh(job.id); }
+      if (job.sample && !confirm("Stop using this yard as a sample? Links that showed it will show another sample instead.")) return;
+      try { const j = await api("setSample", { id: job.id, on: !job.sample }); toast(j.sample ? "Added as sample " + j.letter + "." : "No longer a sample."); refresh(job.id); }
       catch (e) { toast(e.message); }
     };
     renderAssessment();
