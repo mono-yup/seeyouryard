@@ -7,8 +7,8 @@
 //   choice/<id>         the homeowner's favorite from /design/ (tier, when, every change)
 //   handoff/<token>     the landscaper link /handoff/?t=<token> -> { id } (meta.handoff holds Jose's notes and offer prices)
 //   handoffviews/<id>   how often the landscaper opened it
-//   config/sample       { id } of the job shown at /sample/ (the landscaper sample; that job's meta.sample is true)
-//   ltags/<tag>         a company's sample link (name), lopens/<tag> how often and when they opened it
+//   config/samples      [{ id, letter }] the landscaper samples A, B… shown at /sample/ (each job's meta.sample is true; older config/sample = one id)
+//   ltags/<tag>         a company's sample link (name, sample id, replied), lopens/<tag> how often and when they opened it
 import { getStore } from "@netlify/blobs";
 import { TIERS } from "./studio-prompts.mjs";
 
