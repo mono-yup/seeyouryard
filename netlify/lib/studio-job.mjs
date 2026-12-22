@@ -45,6 +45,11 @@ Write:
 
 Design rules:
 - Every path must lead somewhere people go (door, gate, seating). An upgrade must be something the client would use there.
+- Seating goes where people would really sit. If the photo shows a covered porch, patio cover or overhang, put it right there:
+  pave the ground under and just in front of the cover, joined to the house, and set the seating on it. Never a patio or
+  seat wall out in the open yard when a covered spot is there. With no cover, put it against the house by a door.
+- Seating faces something worth looking at (the yard, a fire pit, a garden bed), with its back to the house or a wall.
+  It never faces a blank wall, the driveway or parked cars, and never sits at a random angle. Say in "picture" where it is and which way it faces.
 - Reuse the materials already on site (same rock, same stone color) so the new parts belong with the job.
 - Pick plants that are hardy in this area, drawn at planting-day size, in loose odd-number groups, never rows.
 - Keep the house, trees, cars, street and neighbors exactly as they are.
@@ -103,6 +108,7 @@ export function jobPicturePrompt({ meta, tier, note, lessons }) {
     "Keep the house, roofline, windows, doors, porch, walls, fences, existing trees, concrete, street, cars and neighbors, " +
     "and the camera angle and framing exactly as in IMAGE 1. Same daylight and season. New rock and stone match the color and size " +
     "of what is already on site. New plants are the size they are on planting day, not mature. Any company yard sign is gone. " +
+    "Any seating sits on paving joined to the house, under the existing porch or overhang if there is one, squared up with the house and facing out to the yard. " +
     "Counts are exact: if the list says 3 of something, draw exactly 3. Add nothing that is not listed: anything extra is a critical error.\n\n" +
     lessonsText(lessons, tier) +
     (note ? `SPECIAL INSTRUCTIONS from the designer for this picture (follow these exactly; where they conflict with the list above, these win):\n${String(note).slice(0, 2100)}` : "")
