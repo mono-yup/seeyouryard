@@ -18,11 +18,16 @@
 // picked when Jose makes the link, or the sample with the fewest links so far (a sheet link gets one the first time it's opened).
 // The page shows no client name, favorites aren't saved, and each open is logged per company in lopens/<tag> with a
 // "landscaper_opened" alert. "landscaperLinks" lists links with per-sample totals; "markReplied" ticks a company that replied.
+// Landscaper jobs (the /landscape/ page, meta.kind "job", see lib/studio-job.mjs): a finished job from a landscaper's own site
+// or Facebook, with a simpler version and an upgrade beside it. Same private actions with kind: "job" on list, create, import,
+// lessons and setLessons, plus "putPicture" (use a picture made elsewhere). The landscaper's page is /your-job/?id=<id>:
+// public read ?job=<id> and public write "wantOne" (they ask for the same on a bid, saved in choice/<id>).
 // The slow work (AI plan + pictures) runs in studio-work-background.mjs.
 import { store, getJson, setJson, readStatus, patchStatus, authOk, newId, validId, newToken, validToken } from "../lib/studio-store.mjs";
 import { TIERS, LABEL, ranges } from "../lib/studio-prompts.mjs";
 import { sendAlert, money, firstName } from "../lib/studio-alerts.mjs";
 import { assessmentView, needsAssessment, planHash } from "../lib/studio-assess.mjs";
+import { isJob, DRAWN, DEFAULT_AREA } from "../lib/studio-job.mjs";
 import { plantById, commonsThumb } from "../lib/assessment-library.mjs";
 
 // Company name -> link tag, e.g. "Reno Rock & Turf" -> "reno-rock-turf". Same rule as the sheet formula.
@@ -74,7 +79,7 @@ async function fullJob(id) {
   return {
     ...meta,
     photo: `/api/studio?photo=${id}`,
-    ranges: meta.plan ? ranges(meta.plan.tiers, meta.tierFrom) : null,
+    ranges: meta.plan && !isJob(meta) ? ranges(meta.plan.tiers, meta.tierFrom) : null,
     favorite: await getJson(`choice/${id}`),
     views: await getJson(`views/${id}`),
     sent: await getJson(`sent/${id}`),
@@ -109,6 +114,40 @@ async function kickAssessment(origin, id) {
     return r.ok || r.status === 202;
   } catch { return false; }
 }
+
+// The written assessment for a public page. Missing or written for an older plan: start one now. Returns [record, being written?].
+async function ensureAssessment(origin, id, meta) {
+  const rec = await getJson(`assessment/${id}`);
+  let assessing = Boolean(rec && rec.state === "working" && (Date.now() - new Date(rec.at)) / 6e4 < 15);
+  if (needsAssessment(rec, meta)) {
+    await setJson(`assessment/${id}`, { ...(rec || {}), state: "working", error: null, at: new Date().toISOString(), workingFor: planHash(meta) });
+    assessing = await kickAssessment(origin, id);
+    if (!assessing) await setJson(`assessment/${id}`, { ...(rec || {}), state: "error", error: "Couldn't start the assessment.", at: new Date().toISOString() });
+  }
+  return [rec, assessing];
+}
+
+const decodeImage = (d) => {
+  const m = /^data:image\/(jpeg|png|webp);base64,(.+)$/.exec(String(d || ""));
+  return m ? { type: `image/${m[1]}`, bytes: Buffer.from(m[2], "base64") } : null;
+};
+
+// Save a picture made elsewhere as the next version of one option (older versions are kept).
+async function addPicture(id, tier, img, note) {
+  const cur = (await getJson(`status/${id}/${tier}`)) || { versions: [] };
+  const v = (cur.versions || []).reduce((m, x) => Math.max(m, x.v), 0) + 1;
+  const key = `${id}/${tier}-${v}`;
+  await store().set(`img/${key}`, img.bytes, { metadata: { type: img.type } });
+  await patchStatus(id, tier, { state: "done", error: null, current: key, versions: [...(cur.versions || []), { v, key, note, at: new Date().toISOString() }] });
+}
+
+// What sets a landscaper job apart from a homeowner design.
+const jobFields = (body) => (body.kind === "job" ? {
+  kind: "job",
+  area: String(body.area || "").trim().slice(0, 60) || DEFAULT_AREA,
+  source: /^https?:\/\//.test(String(body.source || "").trim()) ? String(body.source).trim().slice(0, 300) : "",
+} : {});
+const kindOf = (body) => (body.kind === "job" ? "job" : "home");
 
 // Plant photos for the assessment: fetched from Wikimedia Commons once, then served from our own store.
 // <id> = the full-grown photo, <id>-young = the just-planted one (where there is one).
@@ -245,20 +284,23 @@ export default async (req) => {
       }
       return json(200, handoffView(job, ho));
     }
+    // The landscaper's page /your-job/?id=<id>: their job, a simpler version, an upgrade, and the bid assessment. No prices or notes.
+    const jid = url.searchParams.get("job");
+    if (jid) {
+      const job = validId(jid) ? await fullJob(jid) : null;
+      if (!job || !isJob(job) || !job.plan || !TIERS.every((t) => job.images[t])) return json(404, { error: "This page isn't ready yet." });
+      const meta = await getJson(`meta/${jid}`);
+      const [rec, assessing] = await ensureAssessment(url.origin, jid, meta);
+      return json(200, { company: job.client, side: job.side, images: job.images, pitch: job.plan.pitch || {}, assessment: assessmentView(rec, meta), assessing, wants: Boolean(job.favorite) });
+    }
     let share = url.searchParams.get("share");
     if (share === "sample") share = await sampleFor(url.searchParams.get("l"));
     if (share && validId(share)) {
       const job = await fullJob(share);
-      if (!job || !job.plan || !TIERS.every((t) => job.images[t])) return json(404, { error: "This design isn't ready yet." });
+      if (!job || isJob(job) || !job.plan || !TIERS.every((t) => job.images[t])) return json(404, { error: "This design isn't ready yet." });
       // The written yard assessment (no prices). Missing or written for an older plan: start one now.
       const meta = await getJson(`meta/${share}`);
-      const rec = await getJson(`assessment/${share}`);
-      let assessing = Boolean(rec && rec.state === "working" && (Date.now() - new Date(rec.at)) / 6e4 < 15);
-      if (needsAssessment(rec, meta)) {
-        await setJson(`assessment/${share}`, { ...(rec || {}), state: "working", error: null, at: new Date().toISOString(), workingFor: planHash(meta) });
-        assessing = await kickAssessment(url.origin, share);
-        if (!assessing) await setJson(`assessment/${share}`, { ...(rec || {}), state: "error", error: "Couldn't start the assessment.", at: new Date().toISOString() });
-      }
+      const [rec, assessing] = await ensureAssessment(url.origin, share, meta);
       // Only what the homeowner should see: no notes and no prices. They pick a favorite to ask for its price.
       // The landscaper sample shows no name and no pick.
       const sample = Boolean(meta.sample);
@@ -284,6 +326,7 @@ export default async (req) => {
   let body;
   try { body = await req.json(); } catch { return json(400, { error: "Send JSON." }); }
   if (body.action === "favorite") return favorite(req, body);
+  if (body.action === "wantOne") return wantOne(req, body);
   if (body.action === "opened") return opened(req, body);
   if (!String(process.env.STUDIO_PASSCODE || "").trim()) return json(503, { error: "This deploy doesn't have STUDIO_PASSCODE yet. In Netlify, give it a value for Deploy Previews (or all contexts) with Functions scope, then redeploy." });
   if (!authOk(req.headers.get("x-studio-pass"))) return json(401, { error: "Wrong passcode." });
@@ -294,7 +337,7 @@ export default async (req) => {
 
     case "list": {
       const { blobs } = await store().list({ prefix: "meta/" });
-      const metas = (await Promise.all(blobs.map((b) => getJson(b.key)))).filter(Boolean);
+      const metas = (await Promise.all(blobs.map((b) => getJson(b.key)))).filter((m) => m && (isJob(m) ? "job" : "home") === kindOf(body));
       metas.sort((a, b) => (a.created < b.created ? 1 : -1));
       // Every client stays saved (no expiry, no delete). Search by name or job title, 30 at a time.
       const q = String(body.q || "").trim().toLowerCase().slice(0, 60);
@@ -302,8 +345,8 @@ export default async (req) => {
       const offset = Math.max(0, Number(body.offset) || 0);
       const page = found.slice(offset, offset + 30);
       const jobs = await Promise.all(page.map(async (m) => {
-        const [good, fav] = await Promise.all([getJson(`status/${m.id}/good`), getJson(`choice/${m.id}`)]);
-        return { favorite: fav ? fav.tier : null, favNote: Boolean(fav && fav.comment), id: m.id, client: m.client, created: m.created, title: m.plan ? m.plan.title : "", thumb: good && good.current ? `/api/studio?img=${good.current}` : `/api/studio?photo=${m.id}` };
+        const [good, fav, views] = await Promise.all([getJson(`status/${m.id}/good`), getJson(`choice/${m.id}`), isJob(m) ? getJson(`views/${m.id}`) : null]);
+        return { opens: views ? views.count || 0 : 0, wants: Boolean(isJob(m) && fav), favorite: fav && !isJob(m) ? fav.tier : null, favNote: Boolean(fav && fav.comment), id: m.id, client: m.client, created: m.created, title: m.plan ? m.plan.title : "", thumb: good && good.current && !isJob(m) ? `/api/studio?img=${good.current}` : `/api/studio?photo=${m.id}` };
       }));
       return json(200, { jobs, total: found.length, all: metas.length });
     }
@@ -334,20 +377,20 @@ export default async (req) => {
         photoW: Number(body.w) || 1600,
         photoH: Number(body.h) || 1200,
         plan: null,
+        ...jobFields(body),
       };
       await setJson(`meta/${id}`, meta);
+      // A landscaper job's middle option is the photo itself.
+      if (isJob(meta)) await addPicture(id, "better", { bytes, type: `image/${m[1]}` }, "Their photo");
       return json(200, { id });
     }
 
     // Add a client in one go with a hand-written plan (line items + ranges + per-option picture notes),
     // and optionally the three finished pictures. It then works like any studio client (retry, client link).
     case "import": {
-      const decode = (d) => {
-        const m = /^data:image\/(jpeg|png|webp);base64,(.+)$/.exec(String(d || ""));
-        return m ? { type: `image/${m[1]}`, bytes: Buffer.from(m[2], "base64") } : null;
-      };
-      const photo = decode(body.photo);
-      const imgs = Object.fromEntries(TIERS.map((t) => [t, decode(body.images && body.images[t])]));
+      const photo = decodeImage(body.photo);
+      const imgs = Object.fromEntries(TIERS.map((t) => [t, decodeImage(body.images && body.images[t])]));
+      if (body.kind === "job") imgs.better = photo; // the middle option is always their own photo
       // Pictures are optional: without them the studio draws them from the plan (start the worker after this).
       const withPictures = TIERS.every((t) => imgs[t]);
       if (!photo) return json(400, { error: "Send the yard photo." });
@@ -355,7 +398,7 @@ export default async (req) => {
       await store().set(`photo/${id}`, photo.bytes, { metadata: { type: photo.type } });
       const at = new Date().toISOString();
       for (const t of TIERS) {
-        if (!withPictures) { await setJson(`status/${id}/${t}`, { state: "idle", versions: [], at }); continue; }
+        if (!withPictures && !(body.kind === "job" && t === "better")) { await setJson(`status/${id}/${t}`, { state: "idle", versions: [], at }); continue; }
         const key = `${id}/${t}-1`;
         await store().set(`img/${key}`, imgs[t].bytes, { metadata: { type: imgs[t].type } });
         await setJson(`status/${id}/${t}`, { state: "done", current: key, versions: [{ v: 1, key, note: "Imported", at }], at });
@@ -373,6 +416,7 @@ export default async (req) => {
         tierNotes: cleanNotes(body.tierNotes),
         tierFrom: cleanFrom(body.tierFrom),
         plan: cleanPlan(body.plan),
+        ...jobFields(body),
       });
       return json(200, { id });
     }
@@ -505,6 +549,18 @@ export default async (req) => {
       return json(200, { ok: true });
     }
 
+    // Use a picture made elsewhere (e.g. drawn by hand) as the new version of one option.
+    case "putPicture": {
+      const meta = validId(body.id) ? await getJson(`meta/${body.id}`) : null;
+      if (!meta || !TIERS.includes(body.tier) || (isJob(meta) && !DRAWN.includes(body.tier))) return json(400, { error: "Bad request." });
+      const img = decodeImage(body.photo);
+      if (!img) return json(400, { error: "Add a picture first." });
+      if (img.bytes.length > 4_500_000) return json(413, { error: "That picture is too big. Try another one." });
+      await addPicture(body.id, body.tier, img, "Your own picture");
+      await setJson(`meta/${body.id}`, { ...meta, picsRev: (meta.picsRev || 0) + 1 });
+      return json(200, { ok: true });
+    }
+
     // Go back to an earlier version of one picture (every version is kept).
     case "pick": {
       if (!validId(body.id) || !TIERS.includes(body.tier)) return json(400, { error: "Bad request." });
@@ -512,6 +568,8 @@ export default async (req) => {
       const want = `${body.id}/${body.tier}-${Number(body.v)}`;
       if (!s || !(s.versions || []).some((v) => v.key === want)) return json(404, { error: "That version isn't there." });
       await patchStatus(body.id, body.tier, { current: want });
+      const meta = await getJson(`meta/${body.id}`);
+      if (isJob(meta) && want !== s.current) await setJson(`meta/${body.id}`, { ...meta, picsRev: (meta.picsRev || 0) + 1 });
       return json(200, { ok: true });
     }
 
@@ -529,7 +587,7 @@ export default async (req) => {
       const meta = await getJson(`meta/${body.id}`);
       const at = new Date().toISOString();
       await patchStatus(body.id, body.tier, { versions: s.versions.map((x) => (x.v === v ? { ...x, score, rating: note } : x)) });
-      await setJson(`ratings/${body.id}/${body.tier}-${v}`, {
+      await setJson(`${isJob(meta) ? "job-ratings" : "ratings"}/${body.id}/${body.tier}-${v}`, {
         id: body.id, tier: body.tier, v, score, note, at,
         client: meta ? meta.client : "", side: meta ? meta.side : "",
         likes: (meta && meta.likes) || [], dislikes: (meta && meta.dislikes) || [],
@@ -541,18 +599,19 @@ export default async (req) => {
 
     // What the studio has learned so far, plus how many ratings it learned from.
     case "lessons": {
-      const { blobs } = await store().list({ prefix: "ratings/" });
-      return json(200, { lessons: (await getJson("learn/lessons")) || null, ratings: blobs.length });
+      const { blobs } = await store().list({ prefix: body.kind === "job" ? "job-ratings/" : "ratings/" });
+      return json(200, { lessons: (await getJson(body.kind === "job" ? "learn/job-lessons" : "learn/lessons")) || null, ratings: blobs.length });
     }
 
     // Hand-edit the lessons (from the studio page or a Claude session). Old ones are kept in learn/history/.
     case "setLessons": {
       const clean = (a) => (Array.isArray(a) ? a : []).map((x) => String(x).trim().slice(0, 240)).filter(Boolean).slice(0, 10);
       const l = body.lessons || {};
-      const old = await getJson("learn/lessons");
-      if (old) await setJson(`learn/history/${old.at || Date.now()}`, old);
+      const key = body.kind === "job" ? "learn/job-lessons" : "learn/lessons";
+      const old = await getJson(key);
+      if (old) await setJson(`${body.kind === "job" ? "learn/job-history" : "learn/history"}/${old.at || Date.now()}`, old);
       const next = { all: clean(l.all), good: clean(l.good), better: clean(l.better), best: clean(l.best), at: new Date().toISOString(), by: "hand", from: old ? old.from || 0 : 0 };
-      await setJson("learn/lessons", next);
+      await setJson(key, next);
       return json(200, { lessons: next });
     }
 
@@ -565,7 +624,7 @@ export default async (req) => {
 async function favorite(req, body) {
   if (!validId(body.id) || !TIERS.includes(body.tier)) return json(400, { error: "Bad request." });
   const job = await fullJob(body.id);
-  if (!job || !job.plan || !TIERS.every((t) => job.images[t])) return json(404, { error: "This design isn't ready yet." });
+  if (!job || isJob(job) || !job.plan || !TIERS.every((t) => job.images[t])) return json(404, { error: "This design isn't ready yet." });
   // The landscaper sample: a tap is only a try-out, nothing is saved or sent.
   if (job.sample) return json(200, { ok: true, tier: body.tier, stars: 0, comment: "", sample: true });
   const prev = job.favorite;
@@ -604,9 +663,33 @@ async function opened(req, body) {
   await setJson(`views/${body.id}`, { first: prev ? prev.first : now.toISOString(), last: now.toISOString(), count: ((prev && prev.count) || 0) + 1 });
   const first = firstName(job);
   const origin = new URL(req.url).origin;
+  if (isJob(job)) {
+    const count = ((prev && prev.count) || 0) + 1;
+    if (quietMin >= 10) await jobAlert(origin, job, "landscaper_opened", `${job.client} ${prev ? `opened their job page again (${count} times).` : "just opened their job page."}`, count);
+    return json(200, { ok: true });
+  }
   // Alert on every open, except a reload within 10 minutes of the last one.
   if (!prev) await sendAlert(origin, job, "design_opened", `${first} just opened their yard designs.`, { open_count: 1 });
   else if (quietMin >= 10) await sendAlert(origin, job, "design_opened", `${first} opened their yard designs again (${prev.count + 1} times)${job.favorite ? `, picked ${LABEL[job.favorite.tier]}` : ", no pick yet"}.`, { open_count: prev.count + 1 });
+  return json(200, { ok: true });
+}
+
+// Alerts about a landscaper's own job page. Same fields as the sample link alerts.
+const jobAlert = (origin, job, event, message, count) => sendAlert(origin, { client: job.client, id: "" }, event, message, {
+  landscaper: job.client, first_name: "", open_count: count,
+  design_link: `${origin}/your-job/?id=${job.id}`, studio_link: `${origin}/landscape/#job=${job.id}`,
+});
+
+// The landscaper tapped "Do this for my next bid" on /your-job/, and maybe left a note. No passcode: the long random id is the key.
+async function wantOne(req, body) {
+  const job = validId(body.id) ? await fullJob(body.id) : null;
+  if (!job || !isJob(job) || !job.plan) return json(404, { error: "This page isn't ready yet." });
+  if (authOk(body.pass)) return json(200, { ok: true, me: true }); // Jose trying it out
+  const comment = String(body.comment || "").trim().slice(0, 800);
+  const prev = job.favorite;
+  if (prev && (!comment || comment === prev.comment)) return json(200, { ok: true });
+  await setJson(`choice/${body.id}`, { wants: true, at: new Date().toISOString(), comment: comment || (prev && prev.comment) || "" });
+  await jobAlert(new URL(req.url).origin, job, "landscaper_interested", `${job.client} ${prev ? "added a note" : "wants 3 options for their next bid"}${comment ? `: "${comment}"` : "."}`, (job.views && job.views.count) || 0);
   return json(200, { ok: true });
 }
 

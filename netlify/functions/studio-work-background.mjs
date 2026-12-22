@@ -6,6 +6,7 @@
 // 2. Pictures: Gemini draws each option, chained like make_previews.py: Good from the yard photo,
 //    Better from the current Good picture, Best from the current Better picture.
 //    "note" (Jose's special instructions) applies to the first picture in the list; the ones after it build on that.
+// Landscaper jobs (/landscape/, meta.kind "job") plan and draw differently: see lib/studio-job.mjs.
 // Needs in Netlify: ANTHROPIC_API_KEY, GEMINI_API_KEY, STUDIO_PASSCODE.
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
@@ -14,6 +15,7 @@ import { store, getJson, setJson, patchStatus, authOk, validId } from "../lib/st
 import { TIERS, LABEL, generationPrompt as basePrompt, nearestRatio, tasteText, baseOf } from "../lib/studio-prompts.mjs";
 import { StudioPlan, planPrompt, toStudioPlan } from "../lib/studio-plan.mjs";
 import { writeAssessment } from "../lib/studio-assess.mjs";
+import { isJob, DRAWN, JobPlan, jobPlanPrompt, toJobPlan, jobPicturePrompt } from "../lib/studio-job.mjs";
 
 const PLAN_MODEL = "claude-opus-5-5";
 const IMAGE_MODEL = process.env.GEMINI_IMAGE_MODEL || "gemini-3-pro-image-preview";
@@ -37,6 +39,30 @@ async function makePlan(meta, request, photo) {
   });
   if (!res.parsed_output) throw new Error("The AI couldn't build a plan from those notes. Add a little more detail and try again.");
   return toStudioPlan(res.parsed_output, CATALOG, RATES);
+}
+
+// Landscaper job (/landscape/): Claude plans a simpler version and an upgrade of the finished job, with no prices.
+// Versions whose picture is already there (and isn't being redrawn) are shown to Claude, so the plan matches them.
+async function makeJobPlan(meta, request, photo, drawing) {
+  const have = [], pics = [];
+  for (const t of DRAWN.filter((x) => !drawing.includes(x))) {
+    const s = await getJson(`status/${meta.id}/${t}`);
+    const pic = s && s.current ? await blobBase64(`img/${s.current}`) : null;
+    if (pic) { have.push(t); pics.push(pic); }
+  }
+  const current = request && meta.plan ? { scene: meta.plan.scene, picture: meta.plan.picture, simpler: meta.plan.tiers.good, built: meta.plan.tiers.better, upgrade: meta.plan.tiers.best } : null;
+  const res = await new Anthropic().messages.parse({
+    model: PLAN_MODEL,
+    max_tokens: 16000,
+    output_config: { effort: "medium", format: zodOutputFormat(JobPlan) },
+    messages: [{ role: "user", content: [
+      ...[photo, ...pics].map((p) => ({ type: "image", source: { type: "base64", media_type: p.mimeType, data: p.data } })),
+      { type: "text", text: jobPlanPrompt({ meta, have, request, current }) },
+    ] }],
+  });
+  if (!res.parsed_output) throw new Error("The AI couldn't plan this job. Add a note on what to simplify or upgrade and try again.");
+  // Both versions are drawn from their photo.
+  return { plan: toJobPlan(res.parsed_output), tierFrom: { good: "photo", better: "photo", best: "photo" } };
 }
 
 async function blobBase64(key) {
@@ -90,13 +116,16 @@ export default async (req) => {
   if (!meta) return;
   // Every picture also follows the looks the homeowner liked / didn't like on the form,
   // and the lessons learned from Jose's 1-10 ratings of earlier pictures.
-  const lessons = await getJson("learn/lessons");
-  const generationPrompt = (o) => basePrompt({ ...o, taste: tasteText(meta, true), lessons, tierFrom: meta.tierFrom, scene: meta.plan && meta.plan.scene });
+  const isLandscaper = isJob(meta);
+  const lessons = await getJson(isLandscaper ? "learn/job-lessons" : "learn/lessons");
+  const generationPrompt = (o) => isLandscaper ? jobPicturePrompt({ meta, tier: o.tier, note: o.note, lessons }) : basePrompt({ ...o, taste: tasteText(meta, true), lessons, tierFrom: meta.tierFrom, scene: meta.plan && meta.plan.scene });
 
   let tiers = (Array.isArray(body.tiers) ? body.tiers : []).filter((t) => TIERS.includes(t));
   const needPlan = body.plan === "build" || body.plan === "change" || !meta.plan;
   if (body.plan === "change") tiers = [...TIERS]; // new items mean new pictures
   tiers = TIERS.filter((t) => tiers.includes(t)); // always in Good -> Better -> Best order
+
+  if (isLandscaper) tiers = tiers.filter((t) => DRAWN.includes(t)); // the middle picture is their own photo
 
   for (const t of tiers) await patchStatus(id, t, { state: "queued", error: null });
 
@@ -107,13 +136,14 @@ export default async (req) => {
     await patchStatus(id, "plan", { state: "working", error: null });
     try {
       if (meta.plan) meta.oldPlans = [...(meta.oldPlans || []), meta.plan].slice(-10);
-      const made = await makePlan(meta, body.plan === "change" ? String(body.request || "").slice(0, 1000) : "", photo);
+      const request = body.plan === "change" ? String(body.request || "").slice(0, 1000) : "";
+      const made = isLandscaper ? await makeJobPlan(meta, request, photo, tiers) : await makePlan(meta, request, photo);
       meta.plan = made.plan;
       meta.tierFrom = made.tierFrom;
       if (body.plan === "change") meta.planChanges = [...(meta.planChanges || []), String(body.request || "").slice(0, 200)];
       await setJson(metaKey, meta);
       await patchStatus(id, "plan", { state: "done" });
-      assessing = writeAssessment(id);
+      if (!isLandscaper) assessing = writeAssessment(id); // a landscaper's is written from the finished pictures, below
     } catch (e) {
       const msg = e instanceof Anthropic.APIError ? "The AI service had a problem writing the plan. Try again." : e.message;
       await patchStatus(id, "plan", { state: "error", error: msg });
@@ -146,6 +176,7 @@ export default async (req) => {
       await patchStatus(id, tier, { state: "done", current: key, versions: [...(cur.versions || []), { v, key, note, prompt: prompt.slice(0, 6000), lessonsAt: (lessons && lessons.at) || null, at: new Date().toISOString() }] });
     } catch (e) {
       await patchStatus(id, tier, { state: "error", error: e.message || "Something went wrong." });
+      if (isLandscaper) continue; // the two pictures don't depend on each other
       // Later pictures build on this one, so stop here.
       for (const t of tiers.slice(i + 1)) await patchStatus(id, t, { state: "error", error: `Waiting on ${LABEL[tier]}. Retry it first.` });
       await assessing;
@@ -153,4 +184,11 @@ export default async (req) => {
     }
   }
   await assessing;
+  if (isLandscaper) {
+    // New pictures or a new plan: note it, then write the assessment from what the pictures show.
+    const fresh = await getJson(metaKey);
+    await setJson(metaKey, { ...fresh, picsRev: (fresh.picsRev || 0) + 1 });
+    const made = await Promise.all(DRAWN.map((t) => getJson(`status/${id}/${t}`)));
+    if (made.every((s) => s && s.current && s.state !== "error")) await writeAssessment(id);
+  }
 };

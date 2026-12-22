@@ -49,3 +49,14 @@ Under each picture in a client's page, tap 1-10 (1 = wrong, 10 = ready to send) 
 ### Standing picture rules and option order
 - `FIT_RULES` (every picture) and `LAWN_EDGE_RULES` (when the lawn is removed) in `studio-prompts.mjs` come from Jose's ratings of the 2026-12-07 lawn replacement test: remove old lawn edging; rock gets a natural irregular edge; DG flows into existing DG with no border; rock and stone colors come from the house; porch decorations stay.
 - `tierFrom` on `import`/`replan` picks which picture an option is drawn from. Default is a chain (Good from photo, Better from Good, Best from Better). When Better is a different material, not an add-on, send `tierFrom: { better: "photo", best: "good" }`.
+
+## Landscaper Studio (/landscape/)
+
+The same page and code as `/studio/`, for landscaper outreach (a rewrite in `netlify.toml`; the page switches on its path). Jobs have `meta.kind = "job"` and never mix with homeowner clients: separate list, ratings (`job-ratings/`) and lessons (`learn/job-lessons`).
+
+- In: the photo of a finished job from the landscaper's website or Facebook, the company name, the city, and optional directions. Pictures made elsewhere can be added (when creating the job, or later with "Use my own picture"); whatever is missing gets drawn.
+- The three slots: `good` = a simpler version for a smaller budget, `better` = their own photo (never redrawn), `best` = an upgrade. Both versions are drawn from their photo, so they don't depend on each other.
+- Out: `/your-job/?id=...`, Sparks Digital branded, with the pictures and a bid assessment: what they built, how the simpler version could win the job on a smaller budget, what to offer a client with more to spend, what to say, and a side-by-side table. Rules and prompts are in `netlify/lib/studio-job.mjs`.
+- No prices, and it never states what a job cost, earned, or whether it was won or lost, because we don't know.
+- The assessment is written from the pictures, so it is rewritten when one changes. Changes Jose types keep applying until "Rewrite from scratch".
+- Alerts on `GHL_FAVORITE_WEBHOOK`: `landscaper_opened` (each open, not reloads within 10 minutes) and `landscaper_interested` ("Do this for my next bid", and their note).

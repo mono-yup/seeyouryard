@@ -1,6 +1,7 @@
 // Shared storage helpers for the phone design studio (/studio/ and the client page /design/).
 // Everything lives in the Netlify Blobs store "studio":
 //   meta/<id>           job: client, side, notes, plan (line items), photo size
+//                       (kind "job" = a landscaper's finished job from /landscape/, see studio-job.mjs; then choice/<id> = they asked for one)
 //   photo/<id>          the yard photo (JPEG)
 //   img/<id>/<tier>-<v> each generated picture, every version kept
 //   status/<id>/<step>  progress of "plan", "good", "better", "best"

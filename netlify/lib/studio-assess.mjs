@@ -10,8 +10,10 @@ import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { createHash } from "node:crypto";
+// Landscaper jobs (/landscape/, meta.kind "job") get a different assessment, written for the landscaper: see studio-job.mjs.
 import { store, getJson, setJson } from "./studio-store.mjs";
 import { TIERS } from "./studio-prompts.mjs";
+import { isJob, JobAssessment, jobAssessPrompt, tidyJobAssessment } from "./studio-job.mjs";
 import { PLANTS, PLANT_IDS, MATERIALS, MATERIAL_IDS, plantById, materialById, plantView } from "./assessment-library.mjs";
 
 const MODEL = "claude-opus-5-5";
@@ -32,7 +34,9 @@ const Assessment = z.object({
 export function planHash(meta) {
   const p = meta.plan || {};
   const tiers = Object.fromEntries(TIERS.map((t) => [t, ((p.tiers && p.tiers[t]) || []).map((l) => [l.name, l.qty, l.unit, l.look || "", l.where || ""])]));
-  return createHash("sha1").update(JSON.stringify({ tiers, from: meta.tierFrom || {}, side: meta.side, scene: p.scene || "" })).digest("hex").slice(0, 16);
+  return createHash("sha1").update(JSON.stringify({ tiers, from: meta.tierFrom || {}, side: meta.side, scene: p.scene || "",
+    // A landscaper job's assessment describes the pictures, so a new picture needs a new one too.
+    ...(meta.kind === "job" ? { pics: meta.picsRev || 0 } : {}) })).digest("hex").slice(0, 16);
 }
 
 const RULES = `You write a free "yard assessment" for a homeowner in Reno / Sparks, Nevada (high desert: hot dry summers,
@@ -117,35 +121,54 @@ function tidy(out) {
   };
 }
 
-async function photoBlock(id) {
-  const res = await store().getWithMetadata(`photo/${id}`, { type: "arrayBuffer" });
-  if (!res || !res.data) throw new Error("No yard photo.");
+async function photoBlock(key) {
+  const res = await store().getWithMetadata(key, { type: "arrayBuffer" });
+  if (!res || !res.data) throw new Error("A picture is missing.");
   return { type: "image", source: { type: "base64", media_type: (res.metadata && res.metadata.type) || "image/jpeg", data: Buffer.from(res.data).toString("base64") } };
+}
+
+// What to ask Claude: the homeowner's yard assessment, or the landscaper's bid assessment (which looks at all three pictures).
+async function assessRequest(id, meta, change, prev) {
+  if (!isJob(meta)) {
+    return { schema: Assessment, tidy, content: [await photoBlock(`photo/${id}`), { type: "text", text: promptText(meta, change, change ? prev.data : null) }] };
+  }
+  const pics = [];
+  for (const t of ["good", "best"]) {
+    const s = await getJson(`status/${id}/${t}`);
+    if (!s || !s.current) throw new Error("Both pictures need to be ready first.");
+    pics.push(await photoBlock(`img/${s.current}`));
+  }
+  // Jose's typed changes keep applying when a picture is redrawn; "Rewrite from scratch" drops them.
+  const requests = [...((prev && prev.changes) || []).map((c) => c.request), ...(change ? [change] : [])];
+  return { schema: JobAssessment, tidy: tidyJobAssessment, content: [await photoBlock(`photo/${id}`), ...pics, { type: "text", text: jobAssessPrompt(meta, { requests, current: change ? prev.data : null }) }] };
 }
 
 // Writes (or rewrites) the assessment for one client. Safe to call from any background function.
 // request (optional): Jose's change to the current assessment, e.g. "swap the plants for shade plants".
-export async function writeAssessment(id, request) {
+// fresh: start over without the changes typed so far (landscaper jobs otherwise keep following them).
+export async function writeAssessment(id, request, fresh = false) {
   const meta = await getJson(`meta/${id}`);
   if (!meta || !meta.plan) return null;
   const hash = planHash(meta);
-  const prev = await getJson(`assessment/${id}`);
+  const old = await getJson(`assessment/${id}`);
+  const prev = old && fresh ? { ...old, changes: [] } : old;
   const change = request && prev && prev.data && prev.planHash === hash ? String(request).trim().slice(0, 1000) : "";
   await setJson(`assessment/${id}`, { ...(prev || {}), state: "working", error: null, at: new Date().toISOString(), workingFor: hash });
   try {
     const client = new Anthropic();
+    const ask = await assessRequest(id, meta, change, prev);
     const res = await client.messages.parse({
       model: MODEL,
       max_tokens: 16000,
-      output_config: { effort: "medium", format: zodOutputFormat(Assessment) },
-      messages: [{ role: "user", content: [await photoBlock(id), { type: "text", text: promptText(meta, change, change ? prev.data : null) }] }],
+      output_config: { effort: "medium", format: zodOutputFormat(ask.schema) },
+      messages: [{ role: "user", content: ask.content }],
     });
     if (!res.parsed_output) throw new Error("The AI didn't return an assessment. Try again.");
     const next = {
-      state: "done", error: null, at: new Date().toISOString(), planHash: hash, data: tidy(res.parsed_output),
+      state: "done", error: null, at: new Date().toISOString(), planHash: hash, data: ask.tidy(res.parsed_output),
       // Every earlier version is kept (last 10), with the change that replaced it.
-      history: prev && prev.data ? [...(prev.history || []), { at: prev.at, data: prev.data, changes: prev.changes || [] }].slice(-10) : [],
-      changes: change ? [...((prev && prev.planHash === hash && prev.changes) || []), { at: new Date().toISOString(), request: change.slice(0, 300) }].slice(-20) : [],
+      history: old && old.data ? [...(old.history || []), { at: old.at, data: old.data, changes: old.changes || [] }].slice(-10) : [],
+      changes: change ? [...((prev && prev.planHash === hash && prev.changes) || []), { at: new Date().toISOString(), request: change.slice(0, 300) }].slice(-20) : isJob(meta) ? (prev && prev.changes) || [] : [],
     };
     await setJson(`assessment/${id}`, next);
     return next;
@@ -160,6 +183,7 @@ export async function writeAssessment(id, request) {
 // What the client page gets: the stored assessment with plant and material facts filled in. Null if none fits this plan.
 export function assessmentView(rec, meta) {
   if (!rec || !rec.data || rec.planHash !== planHash(meta)) return null;
+  if (isJob(meta)) return rec.data;
   const d = rec.data;
   return {
     today: d.today,
