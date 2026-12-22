@@ -50,6 +50,7 @@ Design rules:
   seat wall out in the open yard when a covered spot is there. With no cover, put it against the house by a door.
 - Seating faces something worth looking at (the yard, a fire pit, a garden bed), with its back to the house or a wall.
   It never faces a blank wall, the driveway or parked cars, and never sits at a random angle. Say in "picture" where it is and which way it faces.
+- Loose furniture is only staging, not part of the job: never list it as an item. Say "room for 2 chairs", never "2 chairs".
 - Reuse the materials already on site (same rock, same stone color) so the new parts belong with the job.
 - Pick plants that are hardy in this area, drawn at planting-day size, in loose odd-number groups, never rows.
 - Keep the house, trees, cars, street and neighbors exactly as they are.
@@ -136,6 +137,7 @@ No hype, no jargon, no exclamation marks. Say "you" and "your job".
 
 Never state or guess: prices, dollar amounts, percentages, profit, what this job cost or earned, how many bids they win,
 or whether this job was won or lost. You don't know any of that. Say "could" and "a client who", never "you lost" or "you missed".
+Loose chairs and tables in a picture are only staging: say "room for 2 chairs", never that chairs are included.
 Never criticize what they built. Never mention AI, the plan or the designer.
 
 Write:
