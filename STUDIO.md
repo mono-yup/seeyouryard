@@ -49,3 +49,11 @@ Under each picture in a client's page, tap 1-10 (1 = wrong, 10 = ready to send) 
 ### Standing picture rules and option order
 - `FIT_RULES` (every picture) and `LAWN_EDGE_RULES` (when the lawn is removed) in `studio-prompts.mjs` come from Jose's ratings of the 2026-12-07 lawn replacement test: remove old lawn edging; rock gets a natural irregular edge; DG flows into existing DG with no border; rock and stone colors come from the house; porch decorations stay.
 - `tierFrom` on `import`/`replan` picks which picture an option is drawn from. Default is a chain (Good from photo, Better from Good, Best from Better). When Better is a different material, not an add-on, send `tierFrom: { better: "photo", best: "good" }`.
+
+## Heat map (/heatmap/)
+
+Shows where a business ranks on Google Maps for one search, at a grid of points. Same passcode as the Studio. `/heatmap/?demo=1` is a sample with made-up numbers.
+
+- Data: DataForSEO Google Maps live search, one paid lookup per pin ($0.002 on Dec 23, 2026, so about 10 cents for 7 x 7). Needs `DATAFORSEO_LOGIN` and `DATAFORSEO_PASSWORD` in Netlify environment variables.
+- Scans are saved in the Netlify Blobs store `heatmap`. A pin that's saved is never paid for again; "Finish the missing pins" only checks the ones that failed.
+- The report link `/heatmap/?r=<id>` is public but unguessable.

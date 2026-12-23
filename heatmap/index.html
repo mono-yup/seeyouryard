@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#163f22">
+<title>Google Maps Heat Map</title>
+<link rel="icon" href="/assets/favicon.svg">
+<link rel="stylesheet" href="/heatmap/vendor/leaflet.css">
+<style>
+  :root { --accent:#2f7d3f; --accent-dark:#1e5a2b; --deep:#163f22; --tint:#e8f2ea; --ink:#1f2a24; --muted:#5f6b63; --line:#d5dfd8; --bg:#f3f6f3; --good:#1f7a37; --mid:#f2b632; --bad:#c23b2c; --none:#4a4f4c; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; font:16px/1.45 -apple-system, "Segoe UI", Arial, sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:var(--deep); color:#fff; padding:calc(12px + env(safe-area-inset-top)) 16px 12px; display:flex; align-items:center; gap:10px; }
+  header h1 { font-size:17px; margin:0; flex:1; }
+  header a { color:#fff; font-size:14px; }
+  main { max-width:760px; margin:0 auto; padding:16px 16px calc(40px + env(safe-area-inset-bottom)); }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:14px; }
+  h2 { font-size:18px; margin:0 0 10px; }
+  label { display:block; font-weight:600; font-size:14px; margin:14px 0 6px; }
+  input, select { width:100%; font:inherit; padding:11px 12px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); }
+  .btn { display:block; width:100%; border:0; border-radius:12px; padding:14px; margin-top:14px; font:inherit; font-weight:700; background:var(--accent); color:#fff; cursor:pointer; }
+  .btn:disabled { opacity:.5; } .btn.ghost { background:var(--tint); color:var(--accent-dark); }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .muted { color:var(--muted); font-size:14px; }
+  .err { background:#fdecea; color:#a12a1f; border-radius:10px; padding:10px 12px; font-size:14px; margin-top:10px; }
+  .note { background:#fff4e0; color:#7a4700; border-radius:10px; padding:10px 12px; font-size:14px; margin-bottom:14px; }
+  .pick { display:block; width:100%; text-align:left; background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-top:8px; font:inherit; color:inherit; cursor:pointer; }
+  .pick.on { border:2px solid var(--accent); background:var(--tint); }
+  .pick b, .pick span { display:block; }
+  #setMap, #map { height:min(calc(100vw - 60px), 520px); border-radius:12px; z-index:0; background:#dfe7e1; }
+  #setMap { height:min(calc(100vw - 60px), 380px); }
+  .pin.none { font-size:12px; }
+  .pin { display:flex; align-items:center; justify-content:center; border-radius:50%; font-weight:700; font-size:14px; color:#fff; border:2px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,.4); }
+  .good { background:var(--good); } .mid { background:var(--mid); color:#1f2a24; } .bad { background:var(--bad); } .none { background:var(--none); } .wait { background:#fff; color:var(--muted); border-color:var(--muted); }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:12px; }
+  .stats div { background:var(--tint); border-radius:10px; padding:10px; font-size:13px; }
+  .stats b { display:block; font-size:24px; line-height:1.2; }
+  .legend { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:10px; font-size:13px; }
+  .legend i { display:inline-block; width:12px; height:12px; border-radius:50%; margin-right:5px; vertical-align:-1px; }
+  table { width:100%; border-collapse:collapse; font-size:15px; }
+  th { text-align:left; font-size:13px; color:var(--muted); font-weight:600; } th, td { padding:8px 6px; border-top:1px solid var(--line); } tr:first-child th { border-top:0; }
+  td:not(:first-child), th:not(:first-child) { text-align:right; white-space:nowrap; }
+  tr.me td { background:var(--tint); font-weight:700; }
+  td small { display:block; color:var(--muted); font-weight:400; }
+  .leaflet-popup-content ol { padding-left:20px; margin:6px 0 0; }
+</style>
+</head>
+<body>
+<header><h1 id="title">Google Maps Heat Map</h1><a href="/heatmap/" id="homeLink" hidden>New scan</a></header>
+<main>
+  <section id="lock" class="card" hidden>
+    <h2>Enter the Studio passcode</h2>
+    <form id="lockForm"><input type="password" id="pass" aria-label="Passcode" autocomplete="current-password"><button class="btn">Open</button></form>
+    <div id="lockErr"></div>
+    <p><a href="?demo=1">See a sample report</a></p>
+  </section>
+
+  <section id="setup" hidden>
+    <div class="note" id="notConnected" hidden>The ranking data account isn't connected yet, so scans won't run. <a href="?demo=1">See a sample report</a>.</div>
+    <div class="card">
+      <h2>New scan</h2>
+      <form id="findForm">
+        <label for="q">Business name and city</label>
+        <input id="q" placeholder="Sierra Lawn Co Sparks NV" maxlength="150">
+        <button class="btn ghost" id="findBtn">Find it on Google</button>
+      </form>
+      <div id="found" aria-live="polite"></div>
+      <div id="area" hidden>
+        <label for="kw">What the homeowner searches</label>
+        <input id="kw" placeholder="landscaper near me" maxlength="80">
+        <div class="two">
+          <div><label for="size">Pins</label><select id="size"><option value="3">3 x 3 (9)</option><option value="5">5 x 5 (25)</option><option value="7" selected>7 x 7 (49)</option><option value="9">9 x 9 (81)</option></select></div>
+          <div><label for="spacing">Miles between pins</label><select id="spacing"><option>0.5</option><option selected>1</option><option>1.5</option><option>2</option><option>3</option></select></div>
+        </div>
+        <p class="muted" id="mapHint">Tap the map to move the center.</p>
+        <div id="setMap"></div>
+        <button class="btn" id="go">Run scan</button>
+      </div>
+      <div id="setErr"></div>
+    </div>
+    <div class="card"><h2>Past scans</h2><div id="list" class="muted">Loading</div></div>
+  </section>
+
+  <section id="report" hidden>
+    <div class="note" id="demoNote" hidden>Sample report. These rankings and names are made up.</div>
+    <div class="card">
+      <h2 id="rName"></h2>
+      <p class="muted" id="rSub" style="margin:0 0 12px"></p>
+      <div id="map"></div>
+      <div class="legend"><span><i class="good"></i>1 to 3 (shown first)</span><span><i class="mid"></i>4 to 10</span><span><i class="bad"></i>11 to 20</span><span><i class="none"></i>Not in the top 20</span></div>
+      <div class="stats" id="stats"></div>
+      <div id="prog" class="muted" aria-live="polite" style="margin-top:10px"></div>
+      <div id="repErr"></div>
+      <div id="ownerBtns" hidden>
+        <button class="btn" id="finish" hidden>Finish the missing pins</button>
+        <button class="btn" id="copy">Copy report link</button>
+        <button class="btn ghost" id="again">Scan again</button>
+      </div>
+    </div>
+    <div class="card" id="leadCard" hidden><h2>Who shows up first in this area</h2><table id="leaders"></table>
+      <p class="muted" style="margin-bottom:0">Average position counts a pin outside the top 20 as 21. Tap any pin to see who ranks there.</p></div>
+  </section>
+</main>
+<script src="/heatmap/vendor/leaflet.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const saved = { get: (k) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+const params = new URLSearchParams(location.search);
+let pass = saved.get("studioPass"); // same passcode as the Studio
+let biz = null, center = null, setMap, setLayer, map, layer, scan;
+
+const showErr = (el, msg) => { $(el).innerHTML = msg ? `<div class="err">${esc(msg)}</div>` : ""; };
+async function api(action, body = {}) {
+  let res, j;
+  try { res = await fetch("/api/heatmap", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...body, action, pass }) }); j = await res.json(); }
+  catch { throw new Error("No connection. Try again."); }
+  if (!res.ok) throw Object.assign(new Error(j.error || "Something went wrong."), { status: res.status });
+  return j;
+}
+function view(name) { for (const s of ["lock", "setup", "report"]) $(s).hidden = s !== name; }
+function newMap(el) {
+  const m = L.map(el, { scrollWheelZoom: false, zoomSnap: 0.25, zoomControl: innerWidth >= 600 });
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(m);
+  return m;
+}
+// Same math as gridPoints in netlify/lib/heatmap.mjs, for the preview and the sample.
+function grid(c, size, spacing) {
+  const h = (size - 1) / 2, dy = spacing / 69, dx = spacing / (69 * Math.cos(c.lat * Math.PI / 180)), out = [];
+  for (let r = 0; r < size; r++) for (let k = 0; k < size; k++) out.push({ lat: c.lat + (h - r) * dy, lng: c.lng + (k - h) * dx });
+  return out;
+}
+
+/* ---- setup ---- */
+$("lockForm").onsubmit = async (e) => {
+  e.preventDefault(); pass = $("pass").value.trim(); showErr("lockErr");
+  try { await openSetup(); saved.set("studioPass", pass); } catch (err) { showErr("lockErr", err.message); }
+};
+async function openSetup() {
+  const c = await api("check");
+  $("notConnected").hidden = c.connected;
+  const id = params.get("scan");
+  if (id) return openOwner(id);
+  view("setup"); loadList();
+}
+async function loadList() {
+  try {
+    const { scans } = await api("list");
+    $("list").innerHTML = scans.length ? scans.map((s) => `<a class="pick" style="text-decoration:none" href="?scan=${esc(s.id)}"><b>${esc(s.biz.name)}</b><span class="muted">"${esc(s.keyword)}", ${new Date(s.at).toLocaleDateString()}${s.summary ? `. Average ${s.summary.avg}, top 3 at ${s.summary.top3}% of pins` : ". Not finished"}</span></a>`).join("") : "No scans yet.";
+  } catch (e) { $("list").textContent = e.message; }
+}
+$("findForm").onsubmit = async (e) => {
+  e.preventDefault(); showErr("setErr"); $("found").innerHTML = ""; $("area").hidden = true; biz = null;
+  $("findBtn").disabled = true; $("findBtn").textContent = "Looking";
+  try {
+    const { results } = await api("find", { q: $("q").value });
+    if (!results.length) showErr("setErr", "Nothing found. Add the city, or use the exact name on Google.");
+    results.forEach((r) => {
+      const b = document.createElement("button"); b.type = "button"; b.className = "pick";
+      b.innerHTML = `<b>${esc(r.name)}</b><span class="muted">${esc(r.address || "No public address")}${r.rating ? `, ${r.rating} stars (${r.reviews})` : ""}</span>`;
+      b.onclick = () => { document.querySelectorAll("#found .pick").forEach((x) => x.classList.toggle("on", x === b)); choose(r); };
+      $("found").append(b);
+    });
+  } catch (err) { showErr("setErr", err.message); }
+  $("findBtn").disabled = false; $("findBtn").textContent = "Find it on Google";
+};
+function choose(r) {
+  biz = r; $("area").hidden = false;
+  center = r.lat != null && r.lng != null ? { lat: r.lat, lng: r.lng } : null;
+  $("mapHint").textContent = center ? "Tap the map to move the center." : "This business hides its address. Tap the map where it works most.";
+  if (!setMap) { setMap = newMap("setMap"); setLayer = L.layerGroup().addTo(setMap); setMap.on("click", (e) => { center = { lat: e.latlng.lat, lng: e.latlng.lng }; preview(false); }); }
+  setMap.invalidateSize();
+  if (center) preview(true); else { setLayer.clearLayers(); setMap.setView([39.53, -119.81], 9); $("go").disabled = true; }
+}
+function preview(fit) {
+  if (!center) return;
+  $("go").disabled = false; setLayer.clearLayers();
+  const pts = grid(center, +$("size").value, +$("spacing").value);
+  pts.forEach((p) => L.circleMarker([p.lat, p.lng], { radius: 6, color: "#fff", weight: 2, fillColor: "#2f7d3f", fillOpacity: 1, interactive: false }).addTo(setLayer));
+  if (fit) setMap.fitBounds(pts.map((p) => [p.lat, p.lng]), { padding: [24, 24] });
+}
+$("size").onchange = $("spacing").onchange = () => preview(true);
+$("go").onclick = async () => {
+  showErr("setErr");
+  if (!$("kw").value.trim()) return showErr("setErr", "Type what the homeowner searches.");
+  $("go").disabled = true;
+  try { await begin({ biz, keyword: $("kw").value, size: +$("size").value, spacing: +$("spacing").value, center }); }
+  catch (e) { showErr("setErr", e.message); }
+  $("go").disabled = false;
+};
+async function begin(settings) {
+  const { id } = await api("start", settings);
+  history.pushState(null, "", `?scan=${id}`);
+  await openOwner(id); await run();
+}
+window.onpopstate = () => location.reload();
+
+/* ---- report ---- */
+async function openOwner(id) {
+  scan = await api("get", { id });
+  $("ownerBtns").hidden = false; show();
+}
+const cls = (p) => !p ? "wait" : !p.rank ? "none" : p.rank <= 3 ? "good" : p.rank <= 10 ? "mid" : "bad";
+function show() {
+  view("report"); $("homeLink").hidden = $("ownerBtns").hidden;
+  $("rName").textContent = scan.biz.name; document.title = `${scan.biz.name}: Google Maps heat map`;
+  $("rSub").textContent = `Where it ranks on Google Maps for "${scan.keyword}". ${scan.size} x ${scan.size} pins, ${scan.spacing} mile${scan.spacing === 1 ? "" : "s"} apart, ${new Date(scan.at).toLocaleDateString()}.`;
+  if (!map) { map = newMap("map"); layer = L.layerGroup().addTo(map); }
+  map.invalidateSize(); map.fitBounds(scan.points.map((p) => [p.lat, p.lng]), { paddingTopLeft: [22, 22], paddingBottomRight: [22, 38] });
+  drawPins(); drawStats();
+}
+function drawPins() {
+  layer.clearLayers();
+  const w = $("map").clientWidth < 480 && scan.size > 7 ? 28 : 34;
+  scan.points.forEach((p, i) => {
+    const r = scan.pins[i], label = !r ? "" : r.rank || "20+";
+    const m = L.marker([p.lat, p.lng], { title: r ? (r.rank ? `Position ${r.rank}` : "Not in the top 20") : "Not checked yet", icon: L.divIcon({ className: `pin ${cls(r)}`, html: String(label), iconSize: [w, w] }) }).addTo(layer);
+    if (r) m.bindPopup(`<b>${r.rank ? `Position ${r.rank} here` : "Not in the top 20 here"}</b><ol>${r.top.slice(0, 5).map((x) => `<li>${esc(x.name)}${x.reviews ? ` (${x.reviews} reviews)` : ""}</li>`).join("")}</ol>`);
+  });
+}
+function drawStats() {
+  const s = scan.summary, left = scan.points.length - scan.pins.filter(Boolean).length;
+  $("finish").hidden = !left; $("copy").hidden = $("again").hidden = Boolean(left);
+  $("prog").textContent = left ? `${scan.points.length - left} of ${scan.points.length} pins checked` : "";
+  $("stats").innerHTML = s ? `<div><b>${s.avg}</b>average position</div><div><b>${s.top3}%</b>of pins in the top 3</div><div><b>${s.top20}%</b>of pins in the top 20</div>` : "";
+  $("leadCard").hidden = !s;
+  if (s) $("leaders").innerHTML = `<tr><th>Business</th><th>Top 3</th><th>Average</th></tr>` + s.leaders.map((b) => `<tr class="${b.me ? "me" : ""}"><td>${esc(b.name)}${b.reviews ? `<small>${b.stars} stars, ${b.reviews} reviews</small>` : ""}</td><td>${b.top3}%</td><td>${b.avg}</td></tr>`).join("");
+}
+let running = false;
+async function run() {
+  if (running) return;
+  running = true; $("finish").disabled = true; showErr("repErr");
+  const missing = () => scan.points.map((_, i) => i).filter((i) => !scan.pins[i]);
+  let fatal = null, error = null;
+  for (let round = 0; round < 3 && !fatal && missing().length; round++) {
+    const todo = missing(), batches = [];
+    while (todo.length) batches.push(todo.splice(0, 7));
+    const worker = async () => {
+      while (batches.length && !fatal) {
+        try {
+          const j = await api("points", { id: scan.id, idx: batches.shift() });
+          for (const i in j.pins) scan.pins[i] = j.pins[i];
+          fatal = fatal || j.fatal; error = j.error || error;
+        } catch (e) { error = e.message; }
+        drawPins(); $("prog").textContent = `${scan.points.length - missing().length} of ${scan.points.length} pins checked`;
+      }
+    };
+    await Promise.all([worker(), worker()]);
+  }
+  try { scan = await api("get", { id: scan.id }); } catch (e) { error = e.message; }
+  drawPins(); drawStats();
+  if (missing().length) showErr("repErr", fatal || error || "Some pins didn't load.");
+  running = false; $("finish").disabled = false;
+}
+$("finish").onclick = run;
+$("again").onclick = async () => {
+  if ($("again").dataset.sure !== "1") { $("again").dataset.sure = "1"; $("again").textContent = `Tap again to check ${scan.points.length} pins`; return; }
+  $("again").dataset.sure = ""; $("again").textContent = "Scan again"; $("again").disabled = true; showErr("repErr");
+  try { await begin(scan); } catch (e) { showErr("repErr", e.message); }
+  $("again").disabled = false;
+};
+$("copy").onclick = async () => {
+  const url = `${location.origin}/heatmap/?r=${scan.id}`;
+  try { await navigator.clipboard.writeText(url); $("copy").textContent = "Copied"; setTimeout(() => { $("copy").textContent = "Copy report link"; }, 2000); }
+  catch { $("prog").textContent = url; }
+};
+
+/* ---- sample ---- */
+function demo() {
+  const c = { lat: 39.5349, lng: -119.7527 }, size = 7, points = grid(c, size, 1);
+  const names = ["Sample Landscaper A", "Sample Landscaper B", "Sample Landscaper C", "Sample Landscaper D", "Sample Landscaper E"];
+  const pins = points.map((_, i) => {
+    const r = Math.floor(i / size), k = i % size;
+    const raw = Math.round(1 + 3.1 * Math.hypot(r - 3.4, k - 4) ** 1.55 + ((i * 7) % 3));
+    const rank = raw > 20 ? null : raw;
+    const top = names.map((n, j) => ({ id: n, name: n, reviews: [212, 148, 96, 61, 34][j], stars: [4.9, 4.7, 4.8, 4.6, 5][j] }));
+    if (k < 3) top.unshift(top.splice(1, 1)[0]);
+    while (top.length < 20) top.push({ id: `x${top.length}`, name: `Sample Landscaper ${String.fromCharCode(65 + top.length)}`, reviews: 12, stars: 4.5 });
+    if (rank) { top.splice(rank - 1, 0, { id: "me", name: "Your Landscaping Co", reviews: 27, stars: 4.9 }); top.length = 20; }
+    return { rank, top };
+  });
+  const by = {};
+  pins.forEach((p) => p.top.forEach((x, i) => { const b = by[x.id] = by[x.id] || { ...x, t: 0, s: 0, n: 0 }; b.n++; b.s += i + 1; if (i < 3) b.t++; }));
+  const N = pins.length, one = (n) => Math.round(n / N * 10) / 10, pct = (n) => Math.round(n / N * 100);
+  const rows = Object.values(by).map((b) => ({ ...b, me: b.id === "me", top3: pct(b.t), avg: one(b.s + (N - b.n) * 21) })).sort((a, b) => b.top3 - a.top3 || a.avg - b.avg);
+  const me = rows.find((b) => b.me);
+  scan = { biz: { name: "Your Landscaping Co" }, keyword: "landscaper near me", size, spacing: 1, at: new Date().toISOString(), points, pins,
+    summary: { avg: me.avg, top3: me.top3, top20: pct(pins.filter((p) => p.rank).length), leaders: rows.filter((b, i) => i < 5 || b.me) } };
+  $("demoNote").hidden = false; show();
+}
+
+(async () => {
+  if (params.has("demo")) return demo();
+  if (params.get("r")) {
+    try {
+      const res = await fetch(`/api/heatmap?r=${encodeURIComponent(params.get("r"))}`), j = await res.json();
+      if (!res.ok) throw new Error(j.error);
+      scan = j; show(); $("prog").textContent = "";
+    } catch (e) { document.querySelector("main").innerHTML = `<div class="err">${esc(e.message || "This report didn't load.")}</div>`; }
+    return;
+  }
+  if (!pass) return view("lock");
+  try { await openSetup(); } catch (e) { view("lock"); if (e.status !== 401) showErr("lockErr", e.message); }
+})();
+</script>
+</body>
+</html>
