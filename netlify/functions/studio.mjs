@@ -27,7 +27,7 @@ import { store, getJson, setJson, readStatus, patchStatus, authOk, newId, validI
 import { TIERS, LABEL, ranges } from "../lib/studio-prompts.mjs";
 import { sendAlert, money, firstName } from "../lib/studio-alerts.mjs";
 import { assessmentView, needsAssessment, planHash } from "../lib/studio-assess.mjs";
-import { isJob, DRAWN, DEFAULT_AREA } from "../lib/studio-job.mjs";
+import { isJob, DRAWN, DEFAULT_AREA, cleanIdea } from "../lib/studio-job.mjs";
 import { plantById, commonsThumb } from "../lib/assessment-library.mjs";
 
 // Company name -> link tag, e.g. "Reno Rock & Turf" -> "reno-rock-turf". Same rule as the sheet formula.
@@ -346,7 +346,7 @@ export default async (req) => {
       const page = found.slice(offset, offset + 30);
       const jobs = await Promise.all(page.map(async (m) => {
         const [good, fav, views] = await Promise.all([getJson(`status/${m.id}/good`), getJson(`choice/${m.id}`), isJob(m) ? getJson(`views/${m.id}`) : null]);
-        return { opens: views ? views.count || 0 : 0, wants: Boolean(isJob(m) && fav), favorite: fav && !isJob(m) ? fav.tier : null, favNote: Boolean(fav && fav.comment), id: m.id, client: m.client, created: m.created, title: m.plan ? m.plan.title : "", thumb: good && good.current && !isJob(m) ? `/api/studio?img=${good.current}` : `/api/studio?photo=${m.id}` };
+        return { opens: views ? views.count || 0 : 0, wants: Boolean(isJob(m) && fav), favorite: fav && !isJob(m) ? fav.tier : null, favNote: Boolean(fav && fav.comment), id: m.id, client: m.client, created: m.created, title: m.plan ? m.plan.title : "", pick: Boolean(m.ideas && !m.plan), thumb: good && good.current && !isJob(m) ? `/api/studio?img=${good.current}` : `/api/studio?photo=${m.id}` };
       }));
       return json(200, { jobs, total: found.length, all: metas.length });
     }
@@ -558,6 +558,15 @@ export default async (req) => {
       if (img.bytes.length > 4_500_000) return json(413, { error: "That picture is too big. Try another one." });
       await addPicture(body.id, body.tier, img, "Your own picture");
       await setJson(`meta/${body.id}`, { ...meta, picsRev: (meta.picsRev || 0) + 1 });
+      return json(200, { ok: true });
+    }
+
+    // The upgrade Jose picked, edited or wrote himself (landscaper jobs). The worker draws it next.
+    case "chooseIdea": {
+      const meta = validId(body.id) ? await getJson(`meta/${body.id}`) : null;
+      const chosen = cleanIdea(body.idea);
+      if (!isJob(meta) || !chosen.what) return json(400, { error: "Pick an idea or write your own first." });
+      await setJson(`meta/${body.id}`, { ...meta, ideas: { list: [], ...meta.ideas, chosen } });
       return json(200, { ok: true });
     }
 

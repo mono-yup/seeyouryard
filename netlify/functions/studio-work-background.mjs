@@ -1,12 +1,13 @@
 // Background worker for the phone design studio (runs up to 15 minutes; the page polls /api/studio for progress).
 // POST /.netlify/functions/studio-work-background
-//   { pass, id, plan: "build" | "change" | undefined, request, tiers: ["good","better","best"], note }
+//   { pass, id, plan: "ideas" | "build" | "change" | undefined, request, tiers: ["good","better","best"], note }
 // 1. Plan: Claude turns the client's wishes into Good / Better / Best line items with typical price ranges
 //    (same prompt and model as /api/quote and the builder).
 // 2. Pictures: Gemini draws each option, chained like make_previews.py: Good from the yard photo,
 //    Better from the current Good picture, Best from the current Better picture.
 //    "note" (Jose's special instructions) applies to the first picture in the list; the ones after it build on that.
-// Landscaper jobs (/landscape/, meta.kind "job") plan and draw differently: see lib/studio-job.mjs.
+// Landscaper jobs (/landscape/, meta.kind "job") plan and draw differently: see lib/studio-job.mjs. For them,
+// plan "ideas" only brainstorms upgrades into meta.ideas; nothing is drawn until Jose picks one (action chooseIdea).
 // Needs in Netlify: ANTHROPIC_API_KEY, GEMINI_API_KEY, STUDIO_PASSCODE.
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
@@ -15,7 +16,7 @@ import { store, getJson, setJson, patchStatus, authOk, validId } from "../lib/st
 import { TIERS, LABEL, generationPrompt as basePrompt, nearestRatio, tasteText, baseOf } from "../lib/studio-prompts.mjs";
 import { StudioPlan, planPrompt, toStudioPlan } from "../lib/studio-plan.mjs";
 import { writeAssessment } from "../lib/studio-assess.mjs";
-import { isJob, DRAWN, JobPlan, jobPlanPrompt, toJobPlan, jobPicturePrompt } from "../lib/studio-job.mjs";
+import { isJob, DRAWN, JobPlan, jobPlanPrompt, toJobPlan, jobPicturePrompt, JobIdeas, jobIdeasPrompt, tidyIdeas } from "../lib/studio-job.mjs";
 
 const PLAN_MODEL = "claude-opus-5-5";
 const IMAGE_MODEL = process.env.GEMINI_IMAGE_MODEL || "gemini-3-pro-image-preview";
@@ -63,6 +64,23 @@ async function makeJobPlan(meta, request, photo, drawing) {
   if (!res.parsed_output) throw new Error("The AI couldn't plan this job. Add a note on what to simplify or upgrade and try again.");
   // Both versions are drawn from their photo.
   return { plan: toJobPlan(res.parsed_output), tierFrom: { good: "photo", better: "photo", best: "photo" } };
+}
+
+// Landscaper job, before anything is drawn: Claude reads the photo and brainstorms upgrades this homeowner would want.
+// The idea Jose already chose stays in place until he picks another.
+async function brainstorm(meta, request, photo) {
+  const res = await new Anthropic().messages.parse({
+    model: PLAN_MODEL,
+    max_tokens: 16000,
+    output_config: { effort: "medium", format: zodOutputFormat(JobIdeas) },
+    messages: [{ role: "user", content: [
+      { type: "image", source: { type: "base64", media_type: photo.mimeType, data: photo.data } },
+      { type: "text", text: jobIdeasPrompt(meta, { request, earlier: ((meta.ideas && meta.ideas.list) || []).map((i) => i.name) }) },
+    ] }],
+  });
+  const ideas = res.parsed_output && tidyIdeas(res.parsed_output);
+  if (!ideas || !ideas.list.length) throw new Error("No ideas came back for this photo. Try again, or write your own.");
+  return ideas;
 }
 
 async function blobBase64(key) {
@@ -119,6 +137,20 @@ export default async (req) => {
   const isLandscaper = isJob(meta);
   const lessons = await getJson(isLandscaper ? "learn/job-lessons" : "learn/lessons");
   const generationPrompt = (o) => isLandscaper ? jobPicturePrompt({ meta, tier: o.tier, note: o.note, lessons }) : basePrompt({ ...o, taste: tasteText(meta, true), lessons, tierFrom: meta.tierFrom, scene: meta.plan && meta.plan.scene });
+
+  if (body.plan === "ideas") {
+    if (!isLandscaper) return;
+    await patchStatus(id, "ideas", { state: "working", error: null });
+    try {
+      const ideas = await brainstorm(meta, String(body.request || "").trim().slice(0, 500), await blobBase64(`photo/${id}`));
+      const fresh = await getJson(metaKey);
+      await setJson(metaKey, { ...fresh, ideas: { at: new Date().toISOString(), ...ideas, chosen: (fresh.ideas && fresh.ideas.chosen) || null } });
+      await patchStatus(id, "ideas", { state: "done" });
+    } catch (e) {
+      await patchStatus(id, "ideas", { state: "error", error: e instanceof Anthropic.APIError ? "The AI service had a problem. Try again." : e.message });
+    }
+    return;
+  }
 
   let tiers = (Array.isArray(body.tiers) ? body.tiers : []).filter((t) => TIERS.includes(t));
   const needPlan = body.plan === "build" || body.plan === "change" || !meta.plan;

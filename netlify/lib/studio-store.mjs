@@ -4,7 +4,7 @@
 //                       (kind "job" = a landscaper's finished job from /landscape/, see studio-job.mjs; then choice/<id> = they asked for one)
 //   photo/<id>          the yard photo (JPEG)
 //   img/<id>/<tier>-<v> each generated picture, every version kept
-//   status/<id>/<step>  progress of "plan", "good", "better", "best"
+//   status/<id>/<step>  progress of "ideas" (landscaper jobs only), "plan", "good", "better", "best"
 //   choice/<id>         the homeowner's favorite from /design/ (tier, when, every change)
 //   handoff/<token>     the landscaper link /handoff/?t=<token> -> { id } (meta.handoff holds Jose's notes and offer prices)
 //   handoffviews/<id>   how often the landscaper opened it
@@ -15,7 +15,7 @@ import { TIERS } from "./studio-prompts.mjs";
 
 export const store = () => getStore({ name: "studio", consistency: "strong" });
 
-export const STEPS = ["plan", ...TIERS];
+export const STEPS = ["ideas", "plan", ...TIERS];
 
 // Trimmed on both sides: a stray space or newline pasted into Netlify shouldn't lock Jose out.
 export function authOk(pass) {

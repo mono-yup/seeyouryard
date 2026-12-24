@@ -96,6 +96,7 @@
       <p>${esc(o.summary)}</p>
       <h3>${changed}</h3>
       <ul class="changes">${o.changes.map((c) => `<li><b>${esc(c.what)}</b><span>${esc(c.why)}</span></li>`).join("")}</ul>
+      ${o.reason ? `<h3>Why this homeowner would want it</h3><p>${esc(o.reason)}</p>` : ""}
       ${o.keeps ? `<h3>What stays</h3><p>${esc(o.keeps)}</p>` : ""}
       <div class="win"><h3>${winHead}</h3><p>${esc(o.win)}</p></div>
       ${o.say ? `<h3>What you could say</h3><p class="say">“${esc(o.say)}”</p>` : ""}
