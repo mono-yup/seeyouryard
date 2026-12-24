@@ -39,6 +39,11 @@
   .photo-pick img { width:100%; display:block; }
   .photo-pick input { position:absolute; inset:0; opacity:0; }
   .muted { color:var(--muted); font-size:14px; }
+  .idea { display:block; width:100%; text-align:left; border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:12px; padding:12px; margin-top:10px; font:inherit; font-size:15px; }
+  .idea b { font-size:16px; } .idea span { display:block; margin-top:4px; }
+  .idea.on { border:2px solid var(--accent); background:var(--tint); padding:11px; }
+  .idea em { font-style:normal; font-size:12px; font-weight:700; color:#fff; background:var(--accent); border-radius:99px; padding:2px 8px; margin-left:6px; white-space:nowrap; }
+  .idea-edit { margin-top:8px; }
   .favpill { display:inline-block; background:#fbefc6; color:#6b4f00; border-radius:99px; padding:1px 8px; font-size:12px; font-weight:700; vertical-align:middle; }
   #favCard { border:2px solid #e0b22e; background:#fffbea; }
   .favstars { color:#e0b22e; font-size:22px; letter-spacing:2px; margin:0 0 8px; } .favstars span { color:#d9d3bd; }
@@ -90,6 +95,13 @@
   .sample-strip img { width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:6px; display:block; }
   .sample-strip figcaption { font-size:12px; color:var(--muted); text-align:center; }
   .hidden { display:none !important; }
+  /* /landscape/ is this same page for landscaper jobs: body.landscaper switches which parts show. */
+  body.landscaper .home-only, body:not(.landscaper) .job-only { display:none !important; }
+  .switch { display:block; text-align:center; margin:4px 0 14px; font-size:14px; color:var(--accent-dark); }
+  .two-picks { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .two-picks .photo-pick { min-height:120px; font-size:14px; padding:6px; }
+  .cmp { width:100%; border-collapse:collapse; font-size:13px; margin-top:6px; }
+  .cmp th, .cmp td { text-align:left; vertical-align:top; padding:6px 6px 6px 0; border-top:1px solid var(--line); }
   .toast { position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:var(--deep); color:#fff; padding:10px 16px; border-radius:99px; font-size:14px; z-index:40; }
 </style>
 </head>
@@ -104,8 +116,8 @@
   <!-- Passcode -->
   <section id="vLock" class="hidden">
     <div class="card">
-      <h2>Design Studio</h2>
-      <p class="muted">Private page for See Your Yard Reno. Enter the studio passcode.</p>
+      <h2><span class="home-only">Design Studio</span><span class="job-only">Landscaper Studio</span></h2>
+      <p class="muted">Private page<span class="home-only"> for See Your Yard Reno</span>. Enter the studio passcode.</p>
       <input type="password" id="pass" autocomplete="current-password" placeholder="Passcode">
       <div style="height:12px"></div>
       <button class="btn" id="unlock">Open</button>
@@ -116,14 +128,14 @@
   <!-- Jobs list -->
   <section id="vHome" class="hidden">
     <div id="setupWarn"></div>
-    <button class="btn" id="startNew" style="margin-bottom:14px">+ New client design</button>
+    <button class="btn" id="startNew" style="margin-bottom:14px"><span class="home-only">+ New client design</span><span class="job-only">+ New landscaper job</span></button>
     <div class="card">
       <h2 id="jobsHead">Clients</h2>
       <input type="search" id="jobQ" placeholder="Search by name" autocomplete="off" style="margin-bottom:8px">
       <div class="jobs" id="jobs"><p class="muted">Loading…</p></div>
       <button class="btn ghost hidden" id="moreJobs" style="margin-top:10px">Show more</button>
     </div>
-    <div class="card">
+    <div class="card home-only">
       <h2>Landscaper sample links</h2>
       <div id="lsSample" style="margin:0 0 12px;font-size:14px"><p class="muted" style="margin:0">Loading…</p></div>
       <label for="lsName" style="display:block;font-weight:700;margin:0 0 6px">New link: type the company name</label>
@@ -142,50 +154,77 @@
       <h2>What the Studio has learned</h2>
       <div id="lessons"><p class="muted" style="margin:0">Loading…</p></div>
     </div>
-    <div class="card">
+    <div class="card home-only">
       <h2>What you'll get</h2>
       <p class="muted" style="margin:0">One yard photo in, three designs out: Good, Better and Best, each with an estimated price range. Example (Bob Hickman's backyard):</p>
       <div class="sample-strip">
-        <figure><img src="sample/today.jpg" alt="Bob Hickman's backyard today"><figcaption>Today</figcaption></figure>
-        <figure><img src="sample/good.jpg" alt="Good design"><figcaption>Good</figcaption></figure>
-        <figure><img src="sample/better.jpg" alt="Better design"><figcaption>Better</figcaption></figure>
-        <figure><img src="sample/best.jpg" alt="Best design"><figcaption>Best</figcaption></figure>
+        <figure><img src="/studio/sample/today.jpg" alt="Bob Hickman's backyard today"><figcaption>Today</figcaption></figure>
+        <figure><img src="/studio/sample/good.jpg" alt="Good design"><figcaption>Good</figcaption></figure>
+        <figure><img src="/studio/sample/better.jpg" alt="Better design"><figcaption>Better</figcaption></figure>
+        <figure><img src="/studio/sample/best.jpg" alt="Best design"><figcaption>Best</figcaption></figure>
       </div>
     </div>
+    <div class="card job-only">
+      <h2>How this works</h2>
+      <p class="muted" style="margin:0">Add a finished job from a landscaper's website or Facebook. You get a simpler version for a client with a smaller budget, an upgrade for a client with more to spend, and one page to send them that explains how each version helps win the bid. No prices, and it never says they lost the job.</p>
+    </div>
+    <a class="switch home-only" href="/landscape/">Go to Landscaper Studio ›</a>
+    <a class="switch job-only" href="/studio/">Go to homeowner Design Studio ›</a>
   </section>
 
   <!-- New job -->
   <section id="vNew" class="hidden">
     <div class="card">
-      <h2>Yard photo</h2>
+      <h2><span class="home-only">Yard photo</span><span class="job-only">Photo of their finished job</span></h2>
       <label class="photo-pick" id="pick">
-        <span id="pickTxt"><b style="font-size:17px;color:var(--ink)">Tap to add the client's photo</b><br>Take one or pick from your photos. Daylight, wide, from the back door or patio works best.</span>
+        <span id="pickTxt"><b style="font-size:17px;color:var(--ink)"><span class="home-only">Tap to add the client's photo</span><span class="job-only">Tap to add the photo</span></b><br><span class="home-only">Take one or pick from your photos. Daylight, wide, from the back door or patio works best.</span><span class="job-only">Save it from their website or Facebook first. Pick a wide, clear shot, and blur house numbers and street signs.</span></span>
         <img id="pickImg" class="hidden" alt="Yard photo">
         <input type="file" id="file" accept="image/*">
       </label>
 
-      <label class="f" for="client">Client name</label>
+      <label class="f" for="client"><span class="home-only">Client name</span><span class="job-only">Landscaping company (they see this on the page)</span></label>
       <input type="text" id="client" placeholder="e.g. Maria Garcia" autocomplete="off">
 
       <label class="f">Which yard</label>
       <div class="seg" id="side"><button data-v="back" class="on">Backyard</button><button data-v="front">Front yard</button></div>
 
+      <div class="job-only">
+        <label class="f" for="area">City and state of the job</label>
+        <input type="text" id="area" maxlength="60" placeholder="Reno / Sparks, Nevada" autocomplete="off">
+        <label class="f" for="source">Where you found the photo (optional, only you see it)</label>
+        <input type="text" id="source" maxlength="300" placeholder="https://" autocomplete="off" inputmode="url">
+      </div>
+
+      <div class="home-only">
       <label class="f">What they want</label>
       <div class="chips" id="styles"></div>
 
       <label class="f">Looks they like / don't like</label>
       <p class="muted" style="margin:0 0 6px">From the form (Yard Likes / Yard Dislikes). Tap once = likes, twice = doesn't like, again = clear.</p>
       <div class="chips" id="looks"></div>
+      </div>
 
       <label class="f" for="notes">Notes and directions</label>
       <textarea id="notes" placeholder="e.g. Replace the lawn. Good = DG, Better = rock like along the sidewalk, Best = rock + flagstone path to the door"></textarea>
 
+      <div class="home-only">
       <label class="f" for="budget">Budget they mentioned (optional)</label>
       <input type="text" id="budget" placeholder="e.g. $10k–15k">
+      </div>
+
+      <div class="job-only">
+        <label class="f">Already have the pictures? (optional)</label>
+        <p class="muted" style="margin:0 0 8px">Add one or both and they're used as they are. Any you leave empty gets drawn for you.</p>
+        <div class="two-picks">
+          <label class="photo-pick"><span>+ Simpler version</span><img class="hidden" alt="Simpler version"><input type="file" accept="image/*" data-own="good"></label>
+          <label class="photo-pick"><span>+ Upgrade</span><img class="hidden" alt="Upgrade"><input type="file" accept="image/*" data-own="best"></label>
+        </div>
+      </div>
 
       <div style="height:16px"></div>
-      <button class="btn" id="make">Make 3 designs</button>
-      <p class="muted" style="text-align:center;margin:8px 0 0">Takes about 2 to 4 minutes. You can leave this page and come back.</p>
+      <button class="btn" id="make"></button>
+      <p class="muted home-only" style="text-align:center;margin:8px 0 0">Takes about 2 to 4 minutes. You can leave this page and come back.</p>
+      <p class="muted job-only" style="text-align:center;margin:8px 0 0">First you get a few upgrade ideas to pick from. Nothing is drawn until you pick one, unless you added your own upgrade picture.</p>
       <div id="newErr"></div>
     </div>
   </section>
@@ -203,25 +242,28 @@
       <div id="planState"></div>
     </div>
     <div class="card hidden" id="favCard"></div>
+    <div class="card hidden" id="ideasCard"></div>
     <div id="tiers"></div>
     <div class="card" id="shareCard">
-      <h2>Send to the client</h2>
-      <p class="muted" style="margin-top:0">One link with all three designs and no prices. The client taps a favorite to ask for its price, and it shows up here.</p>
+      <h2><span class="home-only">Send to the client</span><span class="job-only">Send to the landscaper</span></h2>
+      <p class="muted job-only" style="margin-top:0">One page with their job in the middle, the two versions beside it, and the assessment. You get an alert when they open it or ask for one.</p>
+      <p class="muted home-only" style="margin-top:0">One link with all three designs and no prices. The client taps a favorite to ask for its price, and it shows up here.</p>
       <div class="row">
-        <input id="clientPhone" type="tel" inputmode="tel" placeholder="Client mobile (for texts)" style="flex:1 1 100%;margin-bottom:8px">
-        <button class="btn small" id="copyLink">Copy client link</button>
+        <input id="clientPhone" class="home-only" type="tel" inputmode="tel" placeholder="Client mobile (for texts)" style="flex:1 1 100%;margin-bottom:8px">
+        <button class="btn small" id="copyLink"><span class="home-only">Copy client link</span><span class="job-only">Copy their link</span></button>
         <a class="btn small ghost" id="openLink" target="_blank" rel="noopener">Preview it</a>
         <button class="btn small ghost" id="saveImgs">Save pictures</button>
       </div>
       <p class="muted" id="linkState" style="margin:10px 0 0;font-size:14px"></p>
       <button class="btn small ghost hidden" id="resetViews" style="margin-top:6px">Reset opens (I opened it myself)</button>
-      <div style="border-top:1px solid var(--line, #e5e5e5);margin-top:12px;padding-top:10px">
+      <div class="home-only" style="border-top:1px solid var(--line, #e5e5e5);margin-top:12px;padding-top:10px">
         <p class="muted" id="sampleState" style="margin:0 0 8px;font-size:14px"></p>
         <button class="btn small ghost" id="sampleBtn">Use as landscaper sample</button>
       </div>
       <div style="border-top:1px solid var(--line,#e3e3e3);margin-top:12px;padding-top:12px">
-        <b>Yard assessment</b>
-        <p class="muted" style="margin:4px 0 8px;font-size:14px">Written under the pictures on the client link: their yard today, what each option includes, materials, 10 Reno plants with photos, upkeep and water. No prices. It's written automatically with a new plan, or when the client opens the link.</p>
+        <b><span class="home-only">Yard assessment</span><span class="job-only">Bid assessment</span></b>
+        <p class="muted job-only" style="margin:4px 0 8px;font-size:14px">Written for the landscaper, from the three pictures: how the simpler version could win this job when the budget is smaller, and what the upgrade offers a client with more to spend. It rewrites itself when a picture changes, and keeps following the changes you type.</p>
+        <p class="muted home-only" style="margin:4px 0 8px;font-size:14px">Written under the pictures on the client link: their yard today, what each option includes, materials, 10 Reno plants with photos, upkeep and water. No prices. It's written automatically with a new plan, or when the client opens the link.</p>
         <p class="muted" id="asState" style="margin:0 0 8px;font-size:14px"></p>
         <details id="asView" class="hidden" style="margin:0 0 10px"><summary>See the assessment</summary><div id="asBody" style="font-size:14px"></div></details>
         <div id="asChange" class="hidden">
@@ -230,11 +272,11 @@
         </div>
         <div class="row" style="margin-top:8px">
           <button class="btn small ghost" id="asBtn">Write assessment</button>
-          <a class="btn small ghost hidden" id="asOpen" target="_blank" rel="noopener">See it on the client page</a>
+          <a class="btn small ghost hidden" id="asOpen" target="_blank" rel="noopener">See it on the page</a>
         </div>
       </div>
     </div>
-    <div class="card hidden" id="handoffCard">
+    <div class="card hidden home-only" id="handoffCard">
       <h2>Landscaper handoff</h2>
       <p class="muted" style="margin-top:0">A private link for the landscaper: all three designs, which one the client picked, their stars and comment, the line items with estimated ranges, and your notes below. It doesn't show the client's last name or mobile unless you tick the box.</p>
       <label class="f" for="hoLandscaper" style="margin-top:0">Landscaper (optional, shown at the top)</label>
@@ -253,12 +295,12 @@
     </div>
     <div class="card">
       <h2>Change the plan</h2>
-      <p class="muted" style="margin-top:0">Changes what's in each option and its price, then redraws all three. Use Retry on a picture for picture-only fixes.</p>
+      <p class="muted" style="margin-top:0"><span class="home-only">Changes what's in each option and its price, then redraws all three.</span><span class="job-only">Changes what the simpler version and the upgrade are, then redraws both.</span> Use Retry on a picture for picture-only fixes.</p>
       <textarea id="changeTxt" placeholder="e.g. No lawn at all, use rock and DG. Move the fire pit to Better."></textarea>
       <div style="height:10px"></div>
       <button class="btn ghost" id="changeBtn">Update plan and redraw</button>
     </div>
-    <p class="muted" style="text-align:center">Estimates, not quotes. Ranges are typical Reno/Sparks prices from the AI; the landscaper gives the real price.</p>
+    <p class="muted home-only" style="text-align:center">Estimates, not quotes. Ranges are typical Reno/Sparks prices from the AI; the landscaper gives the real price.</p>
   </section>
 </main>
 
@@ -282,7 +324,15 @@
 (function () {
   const $ = (id) => document.getElementById(id);
   const TIERS = ["good", "better", "best"];
-  const LABEL = { good: "Good", better: "Better", best: "Best" };
+  // /landscape/ = landscaper jobs: their finished job is the middle picture, with a simpler version and an upgrade beside it.
+  const JOBS = location.pathname.startsWith("/landscape");
+  const KIND = JOBS ? { kind: "job" } : {};
+  const LABEL = JOBS ? { good: "Simpler", better: "Their job", best: "Upgrade" } : { good: "Good", better: "Better", best: "Best" };
+  const DRAWN = JOBS ? ["good", "best"] : TIERS; // the middle picture of a landscaper job is their own photo
+  const STUDIO = JOBS ? "Landscaper Studio" : "Design Studio";
+  const MAKE = JOBS ? "Start this job" : "Make 3 designs";
+  document.body.classList.toggle("landscaper", JOBS);
+  document.title = STUDIO; $("title").textContent = STUDIO; $("make").textContent = MAKE;
   const STYLES = ["Low maintenance", "Green lawn", "No lawn / rock", "Dog friendly", "Kids play space", "Parties / BBQ", "Fire pit", "Shade trees", "Privacy", "Water-wise"];
   const QUICK = ["More boulders", "No lawn", "Add shade trees", "Less rock, more plants", "Keep it simpler", "Don't change the house", "Keep the existing trees"];
   const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -311,7 +361,7 @@
     ["lock", "home", "new", "job"].forEach((x) => $("v" + x[0].toUpperCase() + x.slice(1)).classList.toggle("hidden", x !== v));
     $("backBtn").classList.toggle("hidden", v === "home" || v === "lock");
     $("newBtn").classList.toggle("hidden", v !== "job");
-    if (v !== "job") { $("title").textContent = v === "new" ? "New design" : "Design Studio"; stopPoll(); }
+    if (v !== "job") { $("title").textContent = v === "new" ? (JOBS ? "New landscaper job" : "New design") : STUDIO; stopPoll(); }
     window.scrollTo(0, 0);
   }
   function route() {
@@ -342,20 +392,22 @@
       $("setupWarn").innerHTML = miss.length ? `<div class="warn" style="margin-bottom:14px">Add ${miss.join(" and ")} to this site in Netlify (Site configuration → Environment variables), then redeploy. Designs won't work until then.</div>` : "";
       await listJobs(false);
       loadLessons();
-      loadLandscapers();
+      if (!JOBS) loadLandscapers();
     } catch (e) { $("jobs").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
   }
   let shown = 0, qTimer = null;
-  const jobRow = (j) => `<a href="#job=${j.id}"><img src="${j.thumb}" alt="" loading="lazy"><span><b>${esc(j.client)}</b>${j.favorite ? ` <span class="favpill">★ ${LABEL[j.favorite]}${j.favNote ? " · note" : ""}</span>` : ""}<span class="muted">${esc(j.title || "Plan in progress")} · ${new Date(j.created).toLocaleDateString()}</span></span></a>`;
+  const jobPills = (j) => (j.wants ? ` <span class="favpill">★ Wants one</span>` : j.opens ? ` <span class="favpill">👀 Opened ${j.opens}x</span>` : j.pick ? ` <span class="favpill">Pick an idea</span>` : "");
+  const jobRow = (j) => `<a href="#job=${j.id}"><img src="${j.thumb}" alt="" loading="lazy"><span><b>${esc(j.client)}</b>${j.favorite ? ` <span class="favpill">★ ${LABEL[j.favorite]}${j.favNote ? " · note" : ""}</span>` : ""}${jobPills(j)}<span class="muted">${esc(j.title || (j.pick ? "Upgrade ideas ready" : "Plan in progress"))} · ${new Date(j.created).toLocaleDateString()}</span></span></a>`;
   async function listJobs(more) {
     const q = $("jobQ").value.trim();
     if (!more) shown = 0;
-    const { jobs, total, all } = await api("list", { q, offset: shown });
+    const { jobs, total, all } = await api("list", { ...KIND, q, offset: shown });
     const html = jobs.map(jobRow).join("");
     if (more) $("jobs").insertAdjacentHTML("beforeend", html);
-    else $("jobs").innerHTML = html || `<p class="muted" style="margin:0">${q ? "No client matches that." : "No designs yet. Tap “New client design”."}</p>`;
+    else $("jobs").innerHTML = html || `<p class="muted" style="margin:0">${q ? "Nothing matches that." : JOBS ? "No jobs yet. Tap “New landscaper job”." : "No designs yet. Tap “New client design”."}</p>`;
     shown += jobs.length;
-    $("jobsHead").textContent = all ? `Clients (${all})` : "Clients";
+    const head = JOBS ? "Landscaper jobs" : "Clients";
+    $("jobsHead").textContent = all ? `${head} (${all})` : head;
     $("moreJobs").classList.toggle("hidden", shown >= total);
   }
   $("moreJobs").onclick = () => listJobs(true).catch((e) => toast(e.message));
@@ -461,23 +513,44 @@
       $("pickImg").src = r.data; $("pickImg").classList.remove("hidden"); $("pickTxt").classList.add("hidden");
     } catch (e) { $("newErr").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
   };
+  const own = {}; // pictures Jose already has, for the simpler version and the upgrade
+  document.querySelectorAll("[data-own]").forEach((i) => { i.onchange = async () => {
+    const f = i.files[0]; if (!f) return;
+    try {
+      own[i.dataset.own] = (await shrink(f)).data;
+      const box = i.closest(".photo-pick"), im = box.querySelector("img");
+      im.src = own[i.dataset.own]; im.classList.remove("hidden"); box.querySelector("span").classList.add("hidden");
+    } catch (e) { toast(e.message); }
+  }; });
+  function clearOwn() {
+    document.querySelectorAll("[data-own]").forEach((i) => { delete own[i.dataset.own]; i.value = ""; const b = i.closest(".photo-pick"); b.querySelector("img").classList.add("hidden"); b.querySelector("span").classList.remove("hidden"); });
+  }
+  if (JOBS) {
+    $("notes").placeholder = "e.g. Simpler = no turf, same rock with a few desert plants. Upgrade = flagstone patio by the porch with a seat wall. Leave it blank to let the Studio choose.";
+    $("area").value = store.get("jobArea") || "";
+    $("asTxt").placeholder = "Change part of it, e.g. Say the turf can be added next year. Make the upgrade part shorter.";
+    $("changeTxt").placeholder = "e.g. Simpler = DG instead of rock. Take the fire pit out of the upgrade.";
+  }
   $("make").onclick = async () => {
     $("newErr").innerHTML = "";
-    if (!photoData) { $("newErr").innerHTML = `<div class="err">Add the yard photo first.</div>`; return; }
+    if (!photoData) { $("newErr").innerHTML = `<div class="err">Add the ${JOBS ? "photo of their job" : "yard photo"} first.</div>`; return; }
+    if (JOBS && !$("client").value.trim()) { $("newErr").innerHTML = `<div class="err">Type the company name. It shows at the top of their page.</div>`; return; }
     const styles = [...$("styles").querySelectorAll(".chip.on")].map((b) => b.textContent);
     const notes = $("notes").value.trim();
     const likes = looksPicked("on"), dislikes = looksPicked("no");
-    if (!styles.length && !likes.length && notes.length < 3) { $("newErr").innerHTML = `<div class="err">Pick what they want or add a note, so the designs fit them.</div>`; return; }
+    if (!JOBS && !styles.length && !likes.length && notes.length < 3) { $("newErr").innerHTML = `<div class="err">Pick what they want or add a note, so the designs fit them.</div>`; return; }
     $("make").disabled = true; $("make").textContent = "Starting…";
     try {
-      const { id } = await api("create", { photo: photoData, w: photoSize.w, h: photoSize.h, client: $("client").value, side: $("side").querySelector(".on").dataset.v, styles, likes, dislikes, notes, budget: $("budget").value });
-      await work({ id, plan: "build", tiers: TIERS });
+      const { id } = await api("create", { ...KIND, area: $("area").value, source: $("source").value, photo: photoData, w: photoSize.w, h: photoSize.h, client: $("client").value, side: $("side").querySelector(".on").dataset.v, styles, likes, dislikes, notes, budget: $("budget").value });
+      for (const t of Object.keys(own)) await api("putPicture", { id, tier: t, photo: own[t] });
+      await work(JOBS && !own.best ? { id, plan: "ideas" } : { id, plan: "build", tiers: DRAWN.filter((t) => !own[t]) });
+      if (JOBS) { store.set("jobArea", $("area").value.trim()); $("source").value = ""; clearOwn(); }
       photoData = null; $("file").value = ""; $("pickImg").classList.add("hidden"); $("pickTxt").classList.remove("hidden");
       ["client", "notes", "budget"].forEach((k) => ($(k).value = "")); $("styles").querySelectorAll(".on").forEach((b) => b.classList.remove("on"));
       $("looks").querySelectorAll(".chip").forEach((b) => { b.classList.remove("on", "no"); b.textContent = b.dataset.v; });
       location.hash = "job=" + id;
     } catch (e) { $("newErr").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
-    $("make").disabled = false; $("make").textContent = "Make 3 designs";
+    $("make").disabled = false; $("make").textContent = MAKE;
   };
 
   // ---------- job ----------
@@ -495,8 +568,10 @@
     try { job = (await api("get", { id })).job; }
     catch (e) { $("tiers").innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
     if (location.hash !== "#job=" + id) return;
+    // A link to the other kind of job opens in the right Studio.
+    if ((job.kind === "job") !== JOBS) { location.replace((JOBS ? "/studio/" : "/landscape/") + "#job=" + id); return; }
     render();
-    const anyBusy = ["plan", ...TIERS].some((k) => busy(job.status[k]) && !stale(job.status[k]));
+    const anyBusy = ["ideas", "plan", ...TIERS].some((k) => busy(job.status[k]) && !stale(job.status[k]));
     if (anyBusy || Date.now() - kickedAt < 20000) pollTimer = setTimeout(() => refresh(id), 4000);
   }
 
@@ -505,12 +580,16 @@
     $("title").textContent = job.client;
     $("jPhoto").src = job.photo;
     $("jTitle").textContent = plan ? plan.title || job.client : job.client;
-    $("jSub").textContent = (job.side === "front" ? "Front yard" : "Backyard") + (job.styles.length ? " · " + job.styles.join(", ") : "") + (job.likes && job.likes.length ? " · ♥ " + job.likes.join(", ") : "") + (job.dislikes && job.dislikes.length ? " · ✕ " + job.dislikes.join(", ") : "");
+    $("jSub").textContent = JOBS ? [job.side === "front" ? "Front yard" : "Backyard", job.area].filter(Boolean).join(" · ") : (job.side === "front" ? "Front yard" : "Backyard") + (job.styles.length ? " · " + job.styles.join(", ") : "") + (job.likes && job.likes.length ? " · ♥ " + job.likes.join(", ") : "") + (job.dislikes && job.dislikes.length ? " · ✕ " + job.dislikes.join(", ") : "");
     let ps = "";
-    if (busy(st.plan)) ps = `<div class="warn" style="margin-top:12px;display:flex;gap:8px;align-items:center"><span class="spin" style="border-color:rgba(154,91,0,.25);border-top-color:var(--warn)"></span>Writing the plan and prices…</div>`;
+    if (busy(st.plan)) ps = `<div class="warn" style="margin-top:12px;display:flex;gap:8px;align-items:center"><span class="spin" style="border-color:rgba(154,91,0,.25);border-top-color:var(--warn)"></span>${JOBS ? "Looking at the job and planning both versions…" : "Writing the plan and prices…"}</div>`;
     else if (st.plan.state === "error") ps = `<div class="err">${esc(st.plan.error)} <button class="btn small" data-act="replan" style="margin-top:8px">Try again</button></div>`;
     else if (plan && plan.assumptions && plan.assumptions.length) ps = `<details style="margin-top:10px"><summary>What the AI assumed</summary><ul class="items">${plan.assumptions.map((a) => `<li>${esc(a)}</li>`).join("")}</ul></details>`;
+    if (job.source) ps += `<p style="margin:10px 0 0;font-size:14px"><a href="${esc(job.source)}" target="_blank" rel="noopener noreferrer">Where the photo came from</a></p>`;
     $("planState").innerHTML = ps;
+    renderIdeas();
+    // Before an idea is picked there is nothing to show under it.
+    $("tiers").classList.toggle("hidden", JOBS && !plan && DRAWN.every((t) => st[t].state === "idle" && !job.images[t]));
 
     $("tiers").innerHTML = TIERS.map((t) => {
       const s = st[t], img = job.images[t], r = job.ranges && job.ranges[t];
@@ -526,19 +605,24 @@
         <div class="body">
           ${s.state === "error" ? `<div class="err" style="margin:0 0 10px">${esc(s.error)}</div>` : ""}
           ${vers.length > 1 ? `<div class="vers"><span class="muted">Versions:</span>${vers.map((v) => `<button data-act="pick" data-tier="${t}" data-v="${v.v}" class="${v.key === s.current ? "on" : ""}">${v.v}</button>`).join("")}</div>` : ""}
-          ${(() => { const cur = vers.find((v) => v.key === s.current); return cur && cur.note ? `<p class="note-used">Your note: “${esc(cur.note)}”</p>` : ""; })()}
-          ${rateRow(t, vers.find((v) => v.key === s.current))}
+          ${(() => { const cur = vers.find((v) => v.key === s.current); return cur && ["Their photo", "Your own picture"].includes(cur.note) ? "" : cur && cur.note ? `<p class="note-used">Your note: “${esc(cur.note)}”</p>` : ""; })()}
+          ${DRAWN.includes(t) ? rateRow(t, vers.find((v) => v.key === s.current)) : ""}
           ${plan && plan.pitch && plan.pitch[t] ? `<p style="margin:0 0 6px;font-size:15px">${esc(plan.pitch[t])}</p>` : ""}
-          ${items.length ? `<details><summary>${t === "good" || (job.tierFrom && job.tierFrom[t] === "photo") ? "What's included" : "What it adds"} (${items.length})</summary><ul class="items">${items.map((l) => `<li>${esc(l.name)}${l.qty > 1 ? ` · ${l.qty} ${esc(l.unit)}` : ""}</li>`).join("")}</ul></details>` : ""}
-          <div style="height:10px"></div>
+          ${items.length ? `<details><summary>${JOBS && t === "better" ? "What they built" : t === "good" || (!JOBS && job.tierFrom && job.tierFrom[t] === "photo") ? "What's included" : "What it adds"} (${items.length})</summary><ul class="items">${items.map((l) => `<li>${esc(l.name)}${l.qty > 1 ? ` · ${l.qty} ${esc(l.unit)}` : ""}</li>`).join("")}</ul></details>` : ""}
+          ${DRAWN.includes(t) ? `<div style="height:10px"></div>
           <button class="btn ghost" data-act="retry" data-tier="${t}" ${(busy(s) && !stale(s)) || !plan ? "disabled" : ""}>Retry ${LABEL[t]}</button>
+          ${JOBS ? `<label class="btn small ghost" style="margin-top:8px;display:block;position:relative;overflow:hidden">Use my own picture<input type="file" accept="image/*" data-put="${t}" style="position:absolute;inset:0;opacity:0"></label>` : ""}` : ""}
         </div>
       </div>`;
     }).join("");
 
     const f = job.favorite, fr = f && job.ranges && job.ranges[f.tier];
     $("favCard").classList.toggle("hidden", !f);
-    if (f) {
+    if (f && JOBS) {
+      $("favCard").innerHTML = `<h2 style="margin-top:0">★ ${esc(job.client)} wants one for their next bid</h2>
+        <p class="muted" style="margin:0 0 10px">${esc(new Date(f.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }))}</p>
+        ${f.comment ? `<blockquote class="favnote">“${esc(f.comment)}”</blockquote>` : ""}`;
+    } else if (f) {
       const when = new Date(f.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
       const before = (f.history || []).slice(0, -1).map((h) => LABEL[h.tier]);
       $("favCard").innerHTML = `<h2 style="margin-top:0">★ ${esc(job.client.split(" ")[0])} picked ${LABEL[f.tier]}</h2>
@@ -556,14 +640,14 @@
 
     const ready = TIERS.every((t) => job.images[t]);
     $("shareCard").classList.toggle("hidden", !ready);
-    $("openLink").href = "/design/?id=" + job.id + "&me=1";
+    $("openLink").href = pageUrl() + "&me=1";
     const at = (t) => new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
     const v = job.views, sn = job.sent;
     $("resetViews").classList.toggle("hidden", !v);
     $("resetViews").onclick = async () => { try { await api("resetViews", { id: job.id }); toast("Opens cleared."); refresh(job.id); } catch (e) { toast(e.message); } };
     if (document.activeElement !== $("clientPhone")) $("clientPhone").value = job.phone || "";
     $("linkState").textContent = [
-      sn ? `Link copied ${at(sn.at)}` : "Not sent yet. Copying the link starts the 24-hour reminders.",
+      sn ? `Link copied ${at(sn.at)}` : JOBS ? "Not sent yet." : "Not sent yet. Copying the link starts the 24-hour reminders.",
       v ? `Opened ${v.count} time${v.count === 1 ? "" : "s"}, last ${at(v.last)}` : sn ? "Not opened yet" : "",
     ].filter(Boolean).join(" · ");
     $("sampleState").textContent = job.sample
@@ -577,7 +661,7 @@
     };
     renderAssessment();
     renderHandoff(ready);
-    $("changeBtn").disabled = !plan || ["plan", ...TIERS].some((k) => busy(job.status[k]) && !stale(job.status[k]));
+    $("changeBtn").disabled = !plan || ["ideas", "plan", ...TIERS].some((k) => busy(job.status[k]) && !stale(job.status[k]));
   }
 
   // ---------- 1-10 rating (teaches the Studio what good pictures look like) ----------
@@ -601,13 +685,13 @@
     await api("rate", { id: job.id, tier: t, v: cur.v, score: d.score, note: d.note });
     delete rateDraft[t];
     toast("Saved. The Studio is learning from it.");
-    fetch("/.netlify/functions/studio-learn-background", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pass }) }).catch(() => {});
+    fetch("/.netlify/functions/studio-learn-background", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pass, ...KIND }) }).catch(() => {});
     refresh(job.id);
   }
   async function loadLessons() {
     try {
-      const { lessons, ratings } = await api("lessons");
-      const all = lessons ? [["Every option", lessons.all], ["Good", lessons.good], ["Better", lessons.better], ["Best", lessons.best]].filter(([, l]) => l && l.length) : [];
+      const { lessons, ratings } = await api("lessons", KIND);
+      const all = lessons ? [["Every option", lessons.all], [LABEL.good, lessons.good], [LABEL.better, lessons.better], [LABEL.best, lessons.best]].filter(([, l]) => l && l.length) : [];
       $("lessons").innerHTML = !all.length
         ? `<p class="muted" style="margin:0">Nothing yet. Rate pictures 1-10 under each design and new pictures will follow what you rated high and avoid what you rated low. (${ratings} rated so far)</p>`
         : `${lessons.summary ? `<p style="margin:0 0 8px;font-size:15px">${esc(lessons.summary)}</p>` : ""}${all.map(([h, l]) => `<p style="margin:8px 0 2px;font-weight:700">${h}</p><ul class="lessons" style="margin:0;padding-left:18px">${l.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`).join("")}<p class="muted" style="margin:8px 0 0">Learned from ${ratings} rating${ratings === 1 ? "" : "s"}. Every new picture follows these.</p>`;
@@ -624,8 +708,14 @@
       if (act === "score") { const t = b.dataset.tier; rateDraft[t] = { key: job.status[t].current, score: Number(b.dataset.n), note: (rateDraft[t] && rateDraft[t].note) || "" }; render(); const i = document.querySelector(`[data-rnote="${t}"]`); if (i) i.focus(); }
       if (act === "saveRate") { b.disabled = true; await saveRate(b.dataset.tier); }
       if (act === "pick") { await api("pick", { id: job.id, tier: b.dataset.tier, v: Number(b.dataset.v) }); refresh(job.id); }
-      if (act === "replan") { await work({ id: job.id, plan: "build", tiers: TIERS }); setTimeout(() => refresh(job.id), 1200); }
+      if (act === "replan") { await work({ id: job.id, plan: "build", tiers: DRAWN.filter((t) => !JOBS || !job.images[t] || job.status[t].state === "error") }); setTimeout(() => refresh(job.id), 1200); }
     } catch (err) { toast(err.message); }
+  });
+  document.addEventListener("change", async (e) => {
+    const t = e.target.dataset && e.target.dataset.put;
+    if (!t || !e.target.files[0]) return;
+    try { toast("Adding your picture…"); await api("putPicture", { id: job.id, tier: t, photo: (await shrink(e.target.files[0])).data }); await startAssess(""); refresh(job.id); }
+    catch (err) { toast(err.message); }
   });
   $("viewerClose").onclick = $("viewer").onclick = (e) => { if (e.target !== $("viewerImg")) $("viewer").classList.remove("open"); };
 
@@ -639,7 +729,7 @@
     sheetTier = tier;
     $("sheetTitle").textContent = "Retry " + LABEL[tier];
     $("noteTxt").value = "";
-    const after = TIERS.slice(TIERS.indexOf(tier) + 1);
+    const after = JOBS ? [] : TIERS.slice(TIERS.indexOf(tier) + 1); // a landscaper job's two versions don't build on each other
     $("cascadeRow").classList.toggle("hidden", !after.length);
     $("cascade").checked = false;
     $("cascadeTxt").textContent = `Also redo ${after.map((t) => LABEL[t]).join(" and ")} so ${after.length > 1 ? "they build" : "it builds"} on the new ${LABEL[tier]}`;
@@ -656,12 +746,93 @@
     catch (e) { toast(e.message); }
   };
 
+  // ---------- upgrade ideas (landscaper jobs) ----------
+  // Jose picks, edits or writes the upgrade before it's drawn. The card is only rebuilt when something in it changed,
+  // so the 4-second refresh doesn't wipe what he is typing.
+  let ideaSig = "", ideaPick = 0, ideaText = {}, askText = "";
+  // The worker marks its first step a moment after a new job starts; until then the card already says it's thinking.
+  const thinkingNow = () => { const s = job.status.ideas; return (busy(s) && !stale(s)) || (s.state === "idle" && !job.plan && !job.images.best && Date.now() - kickedAt < 20000); };
+  function renderIdeas() {
+    const card = $("ideasCard");
+    card.classList.toggle("hidden", !JOBS);
+    if (!JOBS) return;
+    const s = job.status.ideas, ideas = job.ideas || {}, list = ideas.list || [], chosen = ideas.chosen;
+    const drawing = ["plan", ...TIERS].some((k) => busy(job.status[k]) && !stale(job.status[k]));
+    const sig = JSON.stringify([job.id, ideas.at, chosen, s.state, stale(s), thinkingNow(), drawing, Boolean(job.images.best)]);
+    if (sig === ideaSig) return;
+    if (!ideaSig || JSON.parse(ideaSig)[0] !== job.id || JSON.parse(ideaSig)[1] !== ideas.at) { 
+      const was = chosen ? list.findIndex((i) => i.name === chosen.name) : -1; // reopen on the idea that was drawn, with his edits
+      ideaPick = was >= 0 ? was : list.length ? ideas.best || 0 : "own";
+      ideaText = chosen && (was >= 0 || !list.length) ? { [ideaPick]: chosen.what } : {};
+      askText = "";
+    }
+    ideaSig = sig;
+    drawIdeas();
+  }
+  function drawIdeas() {
+    const s = job.status.ideas, ideas = job.ideas || {}, list = ideas.list || [], chosen = ideas.chosen, y = ideas.yard;
+    const thinking = thinkingNow();
+    const drawing = ["plan", ...TIERS].some((k) => busy(job.status[k]) && !stale(job.status[k]));
+    const off = thinking || drawing ? "disabled" : "";
+    const li = (xs) => `<ul class="items">${xs.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
+    let h = `<h2>Upgrade ideas</h2>`;
+    if (chosen) h += `<p class="muted" style="margin-top:0">${job.images.best && !drawing ? "Drawn from" : "Picked"}: <b>${esc(chosen.name)}</b></p>`;
+    if (thinking) h += `<div class="warn" style="display:flex;gap:8px;align-items:center"><span class="spin" style="border-color:rgba(154,91,0,.25);border-top-color:var(--warn)"></span>Looking at the yard and brainstorming upgrades… about a minute</div>`;
+    else if (stale(s)) h += `<div class="err">This seems stuck. Tap “Get different ideas”.</div>`;
+    else if (s.state === "error") h += `<div class="err">${esc(s.error)}</div>`;
+    if (list.length) {
+      h += `<p style="margin:10px 0 0;font-size:15px">Pick the one this homeowner would really want. You can edit it before it's drawn.</p>`;
+      if (y && (y.signs.length || y.gaps.length)) h += `<details style="margin-top:8px"><summary>What the Studio noticed in the photo</summary>${li([...y.signs, ...y.gaps])}</details>`;
+      h += list.map((i, n) => `<button type="button" class="idea ${ideaPick === n ? "on" : ""}" data-idea="${n}" aria-pressed="${ideaPick === n}"><b>${esc(i.name)}</b>${n === ideas.best ? "<em>Best fit</em>" : ""}
+        ${ideaPick === n ? "" : `<span>${esc(i.what)}</span>`}<span><b style="font-size:inherit">Why they'd want it:</b> ${esc(i.why)}</span>${i.client ? `<span class="muted">“${esc(i.client)}”</span>` : ""}</button>
+        ${ideaPick === n ? `<textarea class="idea-edit" data-itext="${n}" maxlength="700" rows="7" aria-label="What gets drawn">${esc(ideaText[n] == null ? i.what : ideaText[n])}</textarea>` : ""}`).join("");
+      if (ideas.bestWhy) h += `<p class="muted" style="margin:10px 0 0"><b>Why the best fit won:</b> ${esc(ideas.bestWhy)}</p>`;
+    }
+    if (list.length || !thinking) {
+      h += `<button type="button" class="idea ${ideaPick === "own" ? "on" : ""}" data-idea="own" aria-pressed="${ideaPick === "own"}"><b>Write my own</b></button>
+        ${ideaPick === "own" ? `<textarea class="idea-edit" data-itext="own" maxlength="700" rows="3" placeholder="e.g. Paver patio under the back cover with a fire pit in front and low lights along the edge.">${esc(ideaText.own || "")}</textarea>` : ""}
+        <button class="btn" id="ideaGo" style="margin-top:12px" ${off}>${drawing ? "Drawing…" : job.images.best ? "Redraw the upgrade with this" : "Draw this idea"}</button>
+        <p class="muted" style="text-align:center;margin:8px 0 0">Takes about 2 to 4 minutes. Earlier pictures are kept.</p>`;
+      if (ideas.dropped && ideas.dropped.length) h += `<details style="margin-top:10px"><summary>Ideas it dropped, and why</summary>${li(ideas.dropped.map((d) => `${d.idea}: ${d.why}`))}</details>`;
+      h += `<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px">
+        <input type="text" id="ideaAsk" maxlength="500" placeholder="Optional: steer it, e.g. something with water" value="${esc(askText)}" aria-label="What kind of ideas">
+        <button class="btn small ghost" id="ideaMore" style="margin-top:8px" ${off}>${list.length ? "Get different ideas" : "Brainstorm upgrades"}</button></div>`;
+    }
+    $("ideasCard").innerHTML = h;
+  }
+  $("ideasCard").addEventListener("input", (e) => {
+    if (e.target.dataset.itext) ideaText[e.target.dataset.itext] = e.target.value;
+    if (e.target.id === "ideaAsk") askText = e.target.value;
+  });
+  $("ideasCard").addEventListener("click", async (e) => {
+    const pick = e.target.closest("[data-idea]"), go = e.target.closest("#ideaGo"), more = e.target.closest("#ideaMore");
+    if (pick) { ideaPick = pick.dataset.idea === "own" ? "own" : Number(pick.dataset.idea); drawIdeas(); return; }
+    if (!go && !more) return;
+    let idea;
+    if (go) {
+      const from = ideaPick === "own" ? null : job.ideas.list[ideaPick];
+      const what = (ideaText[ideaPick] == null ? (from ? from.what : "") : ideaText[ideaPick]).trim();
+      if (what.length < 5) { toast("Write what the upgrade is first."); return; }
+      idea = from ? { ...from, what } : { name: what.length > 60 ? what.slice(0, 57).replace(/\s+\S*$/, "") + "…" : what, what };
+    }
+    (go || more).disabled = true;
+    try {
+      if (go) {
+        await api("chooseIdea", { id: job.id, idea });
+        // The simpler version stays as it is once it's drawn.
+        await work({ id: job.id, plan: "build", tiers: DRAWN.filter((t) => t === "best" || !job.images[t] || job.status[t].state === "error") });
+      } else await work({ id: job.id, plan: "ideas", request: askText });
+      toast(go ? "Drawing it…" : "Brainstorming…");
+      setTimeout(() => refresh(job.id), 1200);
+    } catch (err) { toast(err.message); (go || more).disabled = false; }
+  });
+
   // ---------- change plan ----------
   $("changeBtn").onclick = async () => {
     const req = $("changeTxt").value.trim();
     if (req.length < 3) { toast("Type what to change first."); return; }
     $("changeBtn").disabled = true;
-    try { await work({ id: job.id, plan: "change", request: req, tiers: TIERS }); $("changeTxt").value = ""; toast("Updating the plan…"); setTimeout(() => refresh(job.id), 1200); }
+    try { await work({ id: job.id, plan: "change", request: req, tiers: DRAWN }); $("changeTxt").value = ""; toast("Updating the plan…"); setTimeout(() => refresh(job.id), 1200); }
     catch (e) { toast(e.message); $("changeBtn").disabled = false; }
   };
 
@@ -671,6 +842,7 @@
   const hoLink = (h) => location.origin + "/handoff/?t=" + h.token;
   function renderHandoff(ready) {
     $("handoffCard").classList.toggle("hidden", !ready || !job.plan);
+    if (JOBS) return;
     const h = job.handoff || {};
     if (hoFor !== job.id) { hoFor = job.id; hoDirty = false; }
     if (!hoDirty) {
@@ -726,16 +898,23 @@
     $("asState").textContent = !a ? "Not written yet."
       : working ? "Writing it now (about 1-2 minutes)…"
       : a.state === "error" ? `Didn't work (${a.error || "error"}).${a.current ? " The last one still shows." : ""}`
-      : a.current ? `Written ${at}.` : "Written for an older plan. It rewrites itself when the client opens the link, or tap below.";
+      : a.current ? `Written ${at}.` : JOBS ? "Written before the last change. It rewrites itself when the page is opened, or tap below." : "Written for an older plan. It rewrites itself when the client opens the link, or tap below.";
     $("asBtn").textContent = a && a.any ? "Rewrite from scratch" : "Write assessment";
     $("asBtn").disabled = Boolean(working) || !job.plan;
     const v = a && a.view;
     $("asView").classList.toggle("hidden", !v);
     $("asChange").classList.toggle("hidden", !v);
     $("asOpen").classList.toggle("hidden", !v);
-    $("asOpen").href = "/design/?id=" + job.id + "&me=1#assessment";
+    $("asOpen").href = pageUrl() + "&me=1#assessment";
     $("asChangeBtn").disabled = Boolean(working);
-    if (v) {
+    if (v && JOBS) {
+      const side = (h, o) => `<p style="margin-bottom:2px"><b>${h}.</b> ${esc(o.client)} ${esc(o.summary)}</p>${o.reason ? `<p style="margin:6px 0"><b>Why this homeowner would want it:</b> ${esc(o.reason)}</p>` : ""}<ul class="items">${o.changes.map((c) => `<li>${esc(c.what)}: ${esc(c.why)}</li>`).join("")}</ul>
+        <p style="margin:6px 0">${esc(o.keeps)}</p><p style="margin:6px 0"><b>How it helps win:</b> ${esc(o.win)}</p><p style="margin:6px 0"><b>What to say:</b> “${esc(o.say)}”</p>`;
+      $("asBody").innerHTML = `<p><b>Their job.</b> ${esc(v.built.summary)}</p><ul class="items">${v.built.strengths.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+        ${side("Smaller budget", v.simpler)}${side("Bigger budget", v.upgrade)}
+        <table class="cmp"><tr><th></th><th>Simpler</th><th>Their job</th><th>Upgrade</th></tr>${v.compare.map((r) => `<tr><th>${esc(r.part)}</th><td>${esc(r.simpler)}</td><td>${esc(r.built)}</td><td>${esc(r.upgrade)}</td></tr>`).join("")}</table>
+        ${a.changes && a.changes.length ? `<p class="muted">Your changes: ${a.changes.map((c) => "“" + esc(c.request) + "”").join(", ")}</p>` : ""}`;
+    } else if (v) {
       const L = { good: "Good", better: "Better", best: "Best" };
       const ul = (xs) => xs && xs.length ? `<ul class="items">${xs.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
       $("asBody").innerHTML = `
@@ -769,7 +948,7 @@
     if (job.assessment && job.assessment.any && !confirm("Write a brand-new assessment? Your typed changes won't carry over (the old one is kept).")) return;
     $("asBtn").disabled = true;
     try {
-      const r = await fetch("/.netlify/functions/studio-assess-background", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pass, id: job.id }) });
+      const r = await fetch("/.netlify/functions/studio-assess-background", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pass, id: job.id, fresh: true }) });
       if (!r.ok && r.status !== 202) throw new Error("Couldn't start it (" + r.status + "). Try again.");
       job.assessment = { ...(job.assessment || {}), state: "working", at: new Date().toISOString() };
       renderAssessment(); toast("Writing the assessment…");
@@ -781,9 +960,10 @@
 
   // ---------- share ----------
   const priceText = (tier, r) => `Hi ${job.client.split(" ")[0]}, great pick! The ${LABEL[tier]} design runs an estimated ${money(r[0])}–${money(r[1])} for typical Reno/Sparks pricing. That's an estimate, not a quote: the landscaper gives the exact price after seeing the yard. Want me to set that up?`;
-  const link = () => location.origin + "/design/?id=" + job.id;
+  const pageUrl = () => (JOBS ? "/your-job/?id=" : "/design/?id=") + job.id;
+  const link = () => location.origin + pageUrl();
   $("copyLink").onclick = async () => {
-    try { await navigator.clipboard.writeText(link()); toast("Link copied. Paste it in your text to " + job.client.split(" ")[0] + "."); }
+    try { await navigator.clipboard.writeText(link()); toast("Link copied. Paste it in your message to " + (JOBS ? job.client : job.client.split(" ")[0]) + "."); }
     catch (e) { prompt("Copy this link:", link()); }
     // Marks the link sent, which starts the 24-hour "not opened" / "no pick" alerts.
     try { const j = await api("sent", { id: job.id, phone: $("clientPhone").value }); job.sent = j.sent; refresh(job.id); } catch (e) {}

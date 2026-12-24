@@ -22,7 +22,7 @@ export default async () => {
     const done = (await getJson(`alerts/${id}`)) || {};
     if (done.twoHour && done.notOpened && done.noPick) continue;
     const [meta, views, favorite] = await Promise.all([getJson(`meta/${id}`), getJson(`views/${id}`), getJson(`choice/${id}`)]);
-    if (!meta || meta.sample) continue; // the landscaper sample has its own open alerts
+    if (!meta || meta.sample || meta.kind === "job") continue; // landscaper pages have their own open alerts
     const job = { ...meta, favorite, ranges: meta.plan ? ranges(meta.plan.tiers, meta.tierFrom) : null };
     const first = firstName(job);
     let event = null, key = null, msg = "";
