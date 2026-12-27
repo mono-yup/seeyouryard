@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#163f22">
+<title>Report links</title>
+<link rel="icon" href="/assets/favicon.svg">
+<style>
+  :root { --accent:#2f7d3f; --accent-dark:#1e5a2b; --deep:#163f22; --tint:#e8f2ea; --ink:#1f2a24; --muted:#55615a; --line:#d5dfd8; --bg:#f3f6f3; --err:#a12a1f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.45 -apple-system, "Segoe UI", Arial, sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:var(--deep); color:#fff; padding:calc(12px + env(safe-area-inset-top)) 16px 12px; }
+  h1 { font-size:18px; margin:0 auto; max-width:640px; }
+  h2 { font-size:18px; margin:0 0 4px; }
+  main { max-width:672px; margin:0 auto; padding:16px 16px 40px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:14px; }
+  .muted { color:var(--muted); font-size:14px; }
+  p { margin:6px 0; }
+  label { display:block; font-weight:600; font-size:14px; margin:12px 0 6px; }
+  input { width:100%; font:inherit; padding:11px 12px; border:1px solid #8a968f; border-radius:10px; background:#fff; color:var(--ink); }
+  button, .btn { display:inline-block; min-height:44px; border:0; border-radius:10px; padding:10px 14px; font:inherit; font-weight:700; background:var(--tint); color:var(--accent-dark); cursor:pointer; text-decoration:none; }
+  button.main { background:var(--accent); color:#fff; margin-top:14px; }
+  button:disabled { opacity:.5; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 0; }
+  .warn { background:#fff4e0; color:#7a4700; border-radius:8px; padding:10px 12px; font-weight:600; font-size:14px; }
+  .link { word-break:break-all; font-size:14px; }
+  .open { font-size:20px; font-weight:700; margin:8px 0 0; }
+  .visit { border-top:1px solid var(--line); padding:12px 0 4px; margin-top:12px; }
+  .visit.mine { opacity:.6; }
+  .visit button { font-size:14px; }
+  .part { display:grid; grid-template-columns:minmax(0,1fr) 80px 72px; gap:10px; align-items:center; font-size:14px; padding:3px 0; }
+  .part i { display:block; height:8px; border-radius:4px; background:var(--accent); }
+  .part.no { color:var(--muted); }
+  .part span:last-child { text-align:right; white-space:nowrap; }
+  summary { cursor:pointer; font-weight:600; padding:12px 0 4px; }
+  #msg { color:var(--err); font-weight:600; }
+  :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<header><h1>Report links</h1></header>
+<main>
+  <p id="msg" role="status"></p>
+  <form class="card" id="login" hidden>
+    <h2>Sign in</h2>
+    <label for="pass">Studio passcode</label><input id="pass" type="password" autocomplete="current-password">
+    <button class="main">Sign in</button>
+  </form>
+  <div id="app" hidden>
+    <div id="list"><p class="muted">Loading…</p></div>
+    <form class="card" id="add">
+      <h2>Add a report</h2>
+      <p class="muted">Upload the report file and you get a private link to send. Opens on a browser signed in here don't count.</p>
+      <label for="name">Company name</label><input id="name" type="text" maxlength="80" required>
+      <label for="file">Report file (.html)</label><input id="file" type="file" accept=".html,text/html" required>
+      <button class="main">Make the link</button>
+    </form>
+    <form class="card" id="links">
+      <h2>Buttons on every report</h2>
+      <p class="muted">A button is left out of the reports until it has a link.</p>
+      <label for="book">"Book a call" goes to</label><input id="book" type="text" inputmode="url" placeholder="https://">
+      <label for="learn">"Learn more" goes to</label><input id="learn" type="text" inputmode="url" placeholder="https://">
+      <button class="main">Save buttons</button>
+    </form>
+  </div>
+</main>
+<input id="swap" type="file" accept=".html,text/html" hidden aria-label="New version of the report">
+<script>
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const when = (d) => new Date(d).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  const time = (s) => s < 60 ? `${s} sec` : `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} sec` : ""}`;
+  const say = (t) => { $("msg").textContent = t || ""; };
+  let pass = "", reports = [], settings = {};
+  try { pass = localStorage.getItem("studioPass") || ""; } catch (e) { /* storage blocked */ }
+
+  async function api(action, data) {
+    const r = await fetch("/api/reports", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action, pass, ...data }) });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401) signedIn(false);
+    if (!r.ok) throw new Error(j.error || "Something went wrong. Try again.");
+    return j;
+  }
+  function signedIn(yes) { $("login").hidden = yes; $("app").hidden = !yes; }
+
+  const visit = (r, v) => {
+    const most = Math.max(1, ...v.parts.map((p) => p.s));
+    const calc = Object.entries(v.calc || {});
+    return `<div class="visit${v.mine ? " mine" : ""}"><b>${esc(when(v.first))}</b> on a ${esc(v.device)}, stayed ${time(v.secs)}${v.mine ? " (you, not counted)" : ""}
+      ${calc.length ? `<p><b>Changed the calculator:</b> ${calc.map(([k, x]) => `${esc(k)} ${esc(x)}`).join(", ")}</p>` : ""}
+      ${v.taps.book || v.taps.learn ? `<p><b>Tapped:</b> ${[v.taps.book && "Book a call", v.taps.learn && "Learn more"].filter(Boolean).join(", ")}</p>` : ""}
+      <div>${v.parts.map((p) => `<div class="part${p.s ? "" : " no"}"><span>${esc(p.t)}</span><span>${p.s ? `<i style="width:${Math.max(4, p.s / most * 100)}%"></i>` : ""}</span><span>${p.s ? time(p.s) : "Not read"}</span></div>`).join("")}</div>
+      <div class="row"><button data-act="mine" data-id="${esc(r.id)}" data-s="${esc(v.s)}" data-on="${v.mine ? "" : "1"}">${v.mine ? "Count this visit" : "This was me"}</button></div></div>`;
+  };
+  function draw() {
+    $("list").innerHTML = reports.map((r) => {
+      const real = r.visits.filter((v) => !v.mine), n = real.length;
+      return `<section class="card"><h2>${esc(r.name)}</h2>
+        <p class="open">${n ? `Opened ${n} time${n === 1 ? "" : "s"}` : "Not opened yet"}</p>
+        <p class="muted">${n ? `Last opened ${esc(when(real[0].first))}. ` : ""}${r.off ? "The link is turned off." : ""}</p>
+        <p class="link">${esc(r.link)}</p>
+        ${settings.book ? "" : `<p class="warn">Add your booking link below before you send this. Until then the report has no "Book a call" button.</p>`}
+        <div class="row"><button data-act="copy" data-id="${esc(r.id)}">Copy link</button><a class="btn" href="${esc(r.link)}?me=1" target="_blank" rel="noopener">Preview it</a><button data-act="swap" data-id="${esc(r.id)}">Upload new version</button><button data-act="off" data-id="${esc(r.id)}" data-on="${r.off ? "" : "1"}">${r.off ? "Turn link on" : "Turn link off"}</button></div>
+        ${r.visits.length ? visit(r, r.visits[0]) : ""}
+        ${r.visits.length > 1 ? `<details><summary>Earlier visits (${r.visits.length - 1})</summary>${r.visits.slice(1).map((v) => visit(r, v)).join("")}</details>` : ""}</section>`;
+    }).join("");
+  }
+  async function load() {
+    try {
+      const j = await api("list");
+      reports = j.reports; settings = j.settings;
+      for (const k of ["book", "learn"]) if (document.activeElement !== $(k)) $(k).value = j.settings[k];
+      signedIn(true); draw(); say(); return true;
+    } catch (e) { say(e.message); return false; }
+  }
+  async function copy(link) {
+    try { await navigator.clipboard.writeText(link); say("Link copied."); } catch (e) { say("Couldn't copy. Press and hold the link to copy it."); }
+  }
+
+  $("login").onsubmit = async (e) => {
+    e.preventDefault();
+    pass = $("pass").value.trim();
+    if (await load()) try { localStorage.setItem("studioPass", pass); } catch (err) { /* storage blocked */ }
+  };
+  $("add").onsubmit = async (e) => {
+    e.preventDefault();
+    const b = e.target.querySelector("button");
+    b.disabled = true;
+    try {
+      await api("save", { name: $("name").value, html: await $("file").files[0].text() });
+      e.target.reset(); await load(); say("The link is ready. Tap Copy link to send it.");
+    } catch (err) { say(err.message); }
+    b.disabled = false;
+  };
+  $("links").onsubmit = async (e) => {
+    e.preventDefault();
+    try { settings = await api("settings", { book: $("book").value, learn: $("learn").value }); draw(); say("Buttons saved. Every report uses them now."); } catch (err) { say(err.message); }
+  };
+  let swapId = "";
+  $("swap").onchange = async () => {
+    const f = $("swap").files[0];
+    if (!f) return;
+    try { await api("save", { id: swapId, html: await f.text() }); await load(); say("New version is up. The link is the same."); } catch (e) { say(e.message); }
+    $("swap").value = "";
+  };
+  $("list").onclick = async (e) => {
+    const b = e.target.closest("[data-act]");
+    if (!b) return;
+    const { act, id, s, on } = b.dataset;
+    if (act === "copy") return copy(reports.find((r) => r.id === id).link);
+    if (act === "swap") { swapId = id; return $("swap").click(); }
+    try { await api(act === "off" ? "setOff" : "setMine", { id, s, on: Boolean(on) }); await load(); } catch (err) { say(err.message); }
+  };
+  if (pass) load(); else signedIn(false);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && !$("app").hidden && !["book", "learn"].includes(document.activeElement.id)) load(); });
+</script>
+</body>
+</html>

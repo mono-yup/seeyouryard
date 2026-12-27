@@ -37,6 +37,10 @@ not the Anthropic key.
 
 On a client with finished pictures, the "Landscaper handoff" card makes a private link for the landscaper: the three designs, the homeowner's pick (with what they looked at first), their 1-5 stars and comment, each option's line items with estimated ranges, Jose's internal notes, and an optional "price they could offer" per option. The link uses its own 32-character token (handoff/<token> in Blobs), never the job id, so the landscaper can't open /design/ and change the homeowner's pick. Client last name and mobile only show if "Show client contact" is ticked. "New link" makes a fresh token and the old link stops working at once. Landscaper opens are counted (handoffviews/<id>) and shown on the card; Jose's Preview link adds &me=1 and isn't counted. No alerts are sent for landscaper opens.
 
+## Report links (/reports/)
+
+Private links for reports sent to landscapers, with the Studio passcode. Upload the finished .html on /reports/ and you get `/r/<company>-<random>`. This repo is public, so never commit a report here; pages and visits live in the Netlify Blobs store "reports". For each visit you see when, device, time on the page, seconds per section and any calculator numbers and button taps. The "Book a call" and "Learn more" links are set once on /reports/; a report marks them with `href="#book"` and `href="#learn"`. Opens send the same `landscaper_opened` alert as the sample links (`sample` is "report"), at most one per 10 quiet minutes. A browser signed in to the Studio, or `?me=1`, isn't counted. Code: `netlify/functions/reports.mjs`.
+
 ## Learning from ratings (1-10)
 
 Under each picture in a client's page, tap 1-10 (1 = wrong, 10 = ready to send) and optionally say what's right or wrong, then Save.
