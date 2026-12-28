@@ -1,6 +1,8 @@
 // Learning loop for the phone design studio: turns Jose's 1-10 picture ratings into short lessons
 // that every new picture prompt follows (see lessonsText in studio-prompts.mjs).
-// POST /.netlify/functions/studio-learn-background  { pass }
+// POST /.netlify/functions/studio-learn-background  { pass, kind? }
+// kind "job" = the landscaper side (/landscape/): its own ratings (job-ratings/) and lessons (learn/job-lessons), so
+// lessons about upgrading a finished job never leak into homeowner designs, or the other way round.
 // The studio page calls it after each rating. It reads the latest ratings (score, note, the prompt that drew
 // the picture, and the best and worst pictures themselves), asks Claude to update the lessons, and saves them
 // in learn/lessons (old versions in learn/history/<time>).
@@ -40,6 +42,10 @@ Your job: write the short list of LESSONS that gets added to every future pictur
 - If there is too little evidence for a lesson, leave it out. Fewer, surer lessons beat many guesses.
 - "summary": one or two sentences for Jose on what changed and why.`;
 
+const JOB_INSTRUCTIONS = INSTRUCTIONS.replace(/A designer \(Jose\)[\s\S]*?each adding only its own items\./, `A designer (Jose) takes a landscaper's photo of a FINISHED job, and an image model (Gemini) draws two versions of it, both from that photo:
+Good (a simpler, lower-cost version of the same job) and Best (the same job with upgrades added). Better is the landscaper's own photo and is never drawn, so leave "better" empty.`)
+  .replace("ready to send to the homeowner", "ready to send to the landscaper");
+
 async function picture(key) {
   const res = await store().getWithMetadata(`img/${key}`, { type: "arrayBuffer" });
   if (!res || !res.data || res.data.byteLength > MAX_PIC_BYTES) return null;
@@ -53,13 +59,16 @@ export default async (req) => {
   try { body = await req.json(); } catch { return; }
   if (!authOk(body.pass)) return;
 
-  const { blobs } = await store().list({ prefix: "ratings/" });
+  const job = body.kind === "job";
+  const lessonsKey = job ? "learn/job-lessons" : "learn/lessons";
+  const historyKey = job ? "learn/job-history" : "learn/history";
+  const { blobs } = await store().list({ prefix: job ? "job-ratings/" : "ratings/" });
   let ratings = (await Promise.all(blobs.map((b) => getJson(b.key)))).filter(Boolean);
   if (!ratings.length) return;
   ratings.sort((a, b) => (a.at < b.at ? 1 : -1));
   ratings = ratings.slice(0, MAX_RATINGS);
 
-  const old = await getJson("learn/lessons");
+  const old = await getJson(lessonsKey);
   const line = (r, i) => `#${i + 1} ${r.tier.toUpperCase()} ${r.side === "front" ? "front yard" : "backyard"}, score ${r.score}/10` +
     (r.note ? `, Jose's note: "${r.note}"` : ", no note") +
     (r.retryNote ? `. Retry instructions used: "${r.retryNote}"` : "") +
@@ -69,7 +78,7 @@ export default async (req) => {
   const byScore = [...ratings].sort((a, b) => b.score - a.score);
   const picks = [...new Set([...byScore.slice(0, MAX_PICTURES / 2), ...byScore.slice(-MAX_PICTURES / 2)])];
   const content = [{ type: "text", text:
-    `${INSTRUCTIONS}\n\nCURRENT LESSONS:\n${old ? JSON.stringify({ all: old.all, good: old.good, better: old.better, best: old.best }, null, 1) : "(none yet)"}\n\n` +
+    `${job ? JOB_INSTRUCTIONS : INSTRUCTIONS}\n\nCURRENT LESSONS:\n${old ? JSON.stringify({ all: old.all, good: old.good, better: old.better, best: old.best }, null, 1) : "(none yet)"}\n\n` +
     `RATINGS, newest first (${ratings.length}):\n${ratings.map(line).join("\n")}\n\nThe highest and lowest rated pictures follow, each with the prompt that drew it.` }];
   for (const r of picks) {
     const img = await picture(`${r.id}/${r.tier}-${r.v}`);
@@ -93,8 +102,8 @@ export default async (req) => {
   if (!out) return;
 
   const clean = (a, n) => (a || []).map((x) => String(x).trim().slice(0, 240)).filter(Boolean).slice(0, n);
-  if (old) await setJson(`learn/history/${old.at || Date.now()}`, old);
-  await setJson("learn/lessons", {
+  if (old) await setJson(`${historyKey}/${old.at || Date.now()}`, old);
+  await setJson(lessonsKey, {
     all: clean(out.all, 8), good: clean(out.good, 6), better: clean(out.better, 6), best: clean(out.best, 6),
     summary: String(out.summary || "").slice(0, 400), at: new Date().toISOString(), by: "ratings", from: ratings.length,
   });

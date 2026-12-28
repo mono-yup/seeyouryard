@@ -72,6 +72,17 @@
   status = 404
   force = true
 
+# Landscaper side of the Design Studio: the same page as /studio/, which switches to landscaper jobs by its path.
+[[redirects]]
+  from = "/landscape"
+  to = "/studio/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/landscape/*"
+  to = "/studio/index.html"
+  status = 200
+
 # Landscaper sample link /sample/?l=<company>: the client design page showing the job marked as the sample in the Studio.
 [[redirects]]
   from = "/sample"
