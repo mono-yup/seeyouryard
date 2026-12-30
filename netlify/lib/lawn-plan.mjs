@@ -1,34 +1,34 @@
 // Lawn care plans (/lawn/ makes them, /lawn-plan/?id= shows them): what's in Good / Better / Best, the year calendar
 // for Reno/Sparks cool-season lawns, the price math, and the picture prompts. One place to change any of it.
 // Jose, Dec 30 2026: good = mowing, better = fertilizer every 6 to 8 weeks, charged per treatment and separately from mowing
-// (not a full-year plan, no monthly price), best = aeration and dethatching with preventative weed and insect care.
-// Each plan includes the one before it, and every service has its own price each time it's done.
+// (not a full-year plan, no monthly price), best = aeration, dethatching, preventative weed
+// care and preventative insect care for ONE payment a year. Each plan includes the one before it.
 export const TIERS = ["good", "better", "best"];
 export const LABEL = { good: "Good", better: "Better", best: "Best" };
 
-// "each" = starting price each time, "unit" = how it reads after the price. Mowing, feeding, aeration, dethatching and weed prevention are the "From" prices on
-// the Spanish Springs Lawn Care site. Insect prevention has no price there, so it starts at the weed prevention price.
+// "each" = starting price each time, "unit" = how it reads after the price. Starting prices are the "From" prices on the
+// Spanish Springs Lawn Care site. The yearly package adds up aeration $65, dethatching $65, weed prevention $35 and
+// insect prevention $35 (a guess, the site has no price for it).
 export const SERVICES = [
   { id: "mow", tier: "good", name: "Weekly mowing", unit: "a visit", detail: "Mowed, edged and swept up. April to October.", each: 20 },
   { id: "feed", tier: "better", name: "Fertilizer", unit: "a treatment", detail: "Every 6 to 8 weeks while the grass is growing. Charged only when we do it.", each: 25 },
-  { id: "dethatch", tier: "best", name: "Dethatching", unit: "each time", detail: "Once, in spring. Pulls out the dead layer that blocks water.", each: 65 },
-  { id: "aerate", tier: "best", name: "Aeration", unit: "each time", detail: "Once, in fall. Opens hard clay so water and food reach the roots.", each: 65 },
-  { id: "weeds", tier: "best", name: "Weed prevention", unit: "a treatment", detail: "Spring and fall, before weed seeds sprout.", each: 35 },
-  { id: "bugs", tier: "best", name: "Insect prevention", unit: "a treatment", detail: "Once, in May, before grubs and billbugs do damage.", each: 35 },
+  { id: "yearly", tier: "best", name: "Yearly lawn package", unit: "once a year", detail: "One payment covers all four:", each: 200,
+    parts: ["Dethatching, to pull out the dead layer that blocks water", "Aeration, to open hard clay so water reaches the roots", "Weed prevention in spring, before weed seeds sprout", "Insect prevention in May, before grubs and billbugs do damage"] },
 ];
 
-// Timing: fertilizer every 6 to 8 weeks (Jose), so about late April, mid June, early August (light, for the heat) and late
-// September. The rest follows University of Nebraska Extension's western cool-season calendar (pre-emergent, aeration, grubs).
-// Dethatching comes before the spring weed treatment, and aeration before the fall one, so neither breaks the barrier.
+// Timing, researched Dec 30 2026. Fertilizer: Moana Nursery (Reno): mid April, June 1, mid September, late October, plus a light
+// one in early August only if the lawn fades (UNR Extension: no feeding in summer heat). Weed prevention: Reno companies do it
+// February to March. Dethatch and aerate first, then weed prevention, so the barrier isn't broken. Insect prevention
+// (chlorantraniliprole) works from mid April to early June. So the yearly package is one payment but two visits.
 export const CALENDAR = [
-  { month: "March", jobs: [] },
-  { month: "April", jobs: [["dethatch", "Dethatching"], ["weeds", "Spring weed prevention"], ["mow", "Weekly mowing starts"], ["feed", "Fertilizer 1, late April"]] },
-  { month: "May", jobs: [["mow", "Weekly mowing"], ["bugs", "Grub and billbug prevention"]] },
-  { month: "June", jobs: [["mow", "Weekly mowing"], ["feed", "Fertilizer 2, mid June"]] },
+  { month: "March", jobs: [["yearly", "Dethatching and aeration"], ["yearly", "Weed prevention, right after"]] },
+  { month: "April", jobs: [["mow", "Weekly mowing starts"], ["feed", "Fertilizer 1, mid April"]] },
+  { month: "May", jobs: [["mow", "Weekly mowing"], ["yearly", "Insect prevention"]] },
+  { month: "June", jobs: [["mow", "Weekly mowing"], ["feed", "Fertilizer 2, early June"]] },
   { month: "July", jobs: [["mow", "Weekly mowing, cut taller for the heat"]] },
-  { month: "August", jobs: [["mow", "Weekly mowing, cut taller for the heat"], ["feed", "Fertilizer 3, early August, light for the heat"]] },
-  { month: "September", jobs: [["mow", "Weekly mowing"], ["aerate", "Aeration"], ["weeds", "Fall weed prevention"], ["feed", "Fertilizer 4, late September"]] },
-  { month: "October", jobs: [["mow", "Weekly mowing, last cut of the year"]] },
+  { month: "August", jobs: [["mow", "Weekly mowing, cut taller for the heat"], ["feed", "Fertilizer 3, light, only if the lawn needs it"]] },
+  { month: "September", jobs: [["mow", "Weekly mowing"], ["feed", "Fertilizer 4, mid September"]] },
+  { month: "October", jobs: [["mow", "Weekly mowing, last cut of the year"], ["feed", "Fertilizer 5, late October"]] },
   { month: "Nov to Feb", jobs: [] },
 ];
 
