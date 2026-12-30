@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your lawn care plan | Spanish Springs Lawn Care</title>
+<meta name="robots" content="noindex, nofollow">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#211d19;--mut:#5b554e;--deep:#2f3b27;--sage:#4b5940;--clay:#b04f29;--pale:#eef1ea;--line:#d5dacf;--h:"Barlow Condensed","Arial Narrow",sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{color-scheme:light;margin:0;background:#fff;color:var(--ink);font:17px/1.5 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+.w{max-width:1120px;margin:0 auto;padding:0 16px}
+header{background:var(--deep);color:#fff;padding:12px 0}
+header .w{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 16px}
+header b{font:700 21px var(--h)}header a{color:#fff}
+h1,h2,h3{font-family:var(--h);line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,7vw,50px)}h2{font-size:clamp(28px,5vw,38px)}h3{font-size:30px}
+.top{background:var(--deep);color:#fff;padding:16px 0 28px}
+.top p{margin:8px 0 16px;max-width:60ch}
+.shot{position:relative;border-radius:10px;overflow:hidden;aspect-ratio:4/3;max-height:75vh;width:100%;background:#222}
+.shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 70%;opacity:0;transition:opacity .35s}
+.shot img.on{opacity:1}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 0}
+button{font:700 19px var(--h);min-height:48px;border-radius:8px;cursor:pointer;border:2px solid var(--sage);background:#fff;color:var(--ink)}
+.tabs button{border-color:#8b9a7e;background:transparent;color:#fff}
+.tabs button[aria-pressed=true]{background:#fff;color:var(--ink);border-color:#fff}
+.cal .tabs{grid-template-columns:repeat(3,minmax(0,1fr));max-width:420px;margin:14px 0}
+.cal .tabs button{color:var(--ink);background:#fff}.cal .tabs button[aria-pressed=true]{background:var(--deep);color:#fff;border-color:var(--deep)}
+:focus-visible{outline:3px solid var(--clay);outline-offset:2px}
+#cap{margin:12px 0 0;min-height:3em}
+section{padding:36px 0}
+#cards{display:grid;gap:16px;margin-top:18px}
+.p{border:2px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column}
+.p.on{border-color:var(--clay)}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.price{font:700 28px/1 var(--h);text-align:right;flex:none}.price small{font-size:17px}
+.mut{color:var(--mut);font-size:15px;margin:0}
+.p ul{list-style:none;padding:0;margin:14px 0 18px}.p li{padding:8px 0;border-top:1px solid var(--line)}.p li p{margin:2px 0 0;color:var(--mut);font-size:15px}
+.p button{margin-top:auto;width:100%}.p.on button{background:var(--clay);border-color:var(--clay);color:#fff}
+#done{background:var(--pale);border-radius:10px;padding:14px 16px;margin:16px 0 0}#done:empty{display:none}#note{border:2px solid var(--clay);border-radius:10px;padding:14px 16px;margin:16px 0 0}
+.cal{background:var(--pale)}
+.m{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid #c9d1c1}
+.m>b{font:700 21px/1.3 var(--h)}.m div div{padding:1px 0}
+.m .k{font-weight:700}.m .k::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--clay);margin-right:8px}
+.m .off{color:#5f6a57;font-size:15px}
+.msg{padding:80px 16px;text-align:center}
+.err{color:#a12a1f}
+@media(min-width:800px){#cards{grid-template-columns:repeat(3,minmax(0,1fr))}.shot{aspect-ratio:16/9}#months{columns:2;column-gap:40px}.m{break-inside:avoid}}
+@media(prefers-reduced-motion:reduce){.shot img{transition:none}}
+</style></head><body>
+<header><div class="w"><b>Spanish Springs Lawn Care</b><a href="tel:+17753765318">(775) 376-5318</a></div></header>
+<p class="msg" id="msg">Loading your plan…</p>
+<main id="main" hidden><div class="top"><div class="w">
+<h1 id="h">Your lawn, three ways to care for it</h1>
+<p>Each plan includes everything in the one before it. Tap a plan to see what your lawn could look like.</p>
+<div class="shot" id="shot"></div><div class="tabs" id="t1"></div><p id="cap" aria-live="polite"></p>
+</div></div>
+<section><div class="w"><h2>Pick your plan</h2><div id="cards"></div><p id="done" role="status"></p><p id="note" hidden></p>
+<p class="mut" style="margin-top:16px"><span id="fine"></span> Pictures are computer drawings of the goal, not a promise. Results depend on watering, soil and weather.</p></div></section>
+<section class="cal"><div class="w"><h2>Your lawn's year</h2><div class="tabs" id="t2"></div><div id="months"></div>
+<p class="mut" style="margin-top:16px">Dates move a week or two with the weather.</p></div></section>
+</main>
+<script>
+(async function () {
+  const $ = (i) => document.getElementById(i);
+  const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const qs = new URLSearchParams(location.search), id = qs.get("id") || "";
+  const post = (body) => fetch("/api/lawn", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, ...body }), keepalive: true });
+  let d;
+  try {
+    const r = await fetch("/api/lawn?plan=" + encodeURIComponent(id));
+    if (!r.ok) throw new Error();
+    d = await r.json();
+  } catch (e) { $("msg").textContent = "This plan isn't ready yet, or the link is incomplete. Reply to our text and we'll sort it out."; return; }
+  if (!qs.has("me")) { let pass = ""; try { pass = localStorage.getItem("studioPass") || ""; } catch (e) {} post({ action: "opened", pass }).catch(() => {}); }
+
+  const TIERS = ["good", "better", "best"], NAME = { today: "Today", good: "Good", better: "Better", best: "Best" };
+  const CAP = d.cap, HEAD = d.head;
+  const inPlan = (tier, t) => TIERS.indexOf(t) <= TIERS.indexOf(tier);
+  const usd = (n) => "$" + n.toLocaleString("en-US", { minimumFractionDigits: n % 1 ? 2 : 0 });
+  let pick = d.pick, view = pick || "best", busy = false, err = "";
+  if (d.client && d.client !== "New") $("h").textContent = d.client + ", here are three ways to care for your lawn";
+  $("fine").textContent = d.fine; if (d.note) { $("note").textContent = d.note; $("note").hidden = false; }
+  $("shot").innerHTML = Object.keys(NAME).map((k) => `<img data-k="${k}" src="${esc(d.images[k])}" alt="${k === "today" ? "Your lawn today" : "Your lawn on the " + NAME[k] + " plan"}">`).join("");
+  $("t1").innerHTML = Object.keys(NAME).map((k) => `<button type="button" data-v="${k}">${NAME[k]}</button>`).join("");
+  $("t2").innerHTML = TIERS.map((k) => `<button type="button" data-v="${k}">${NAME[k]}</button>`).join("");
+  function draw() {
+    document.querySelectorAll(".shot img").forEach((i) => i.classList.toggle("on", i.dataset.k === view));
+    document.querySelectorAll("[data-v]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === view));
+    $("cap").textContent = CAP[view];
+    $("cards").innerHTML = TIERS.map((k) => `<div class="p${pick === k ? " on" : ""}"><h3>${NAME[k]}</h3><p class="mut">${esc(HEAD[k])}</p><ul>${d.services.filter((s) => inPlan(k, s.tier)).map((s) => `<li><div class="row"><b>${esc(s.name)}</b><span class="price">${usd(d.each[s.id])}<small> ${esc(s.unit)}</small></span></div>${s.tier === k ? `<p>${esc(s.detail)}</p>` : ""}</li>`).join("")}</ul>${err === k ? `<p class="err">That didn't go through. Check your signal and tap again.</p>` : ""}<button type="button" data-p="${k}" ${busy ? "disabled" : ""}>${pick === k ? "You picked " + NAME[k] : "Pick " + NAME[k]}</button></div>`).join("");
+    $("done").textContent = pick ? `Got it: ${NAME[pick]}. We'll text you to set your first visit. Changed your mind? Tap a different one.` : "";
+    const c = view === "today" ? "good" : view;
+    $("months").innerHTML = d.calendar.map((m) => `<div class="m"><b>${esc(m.month)}</b><div>${m.jobs.length ? m.jobs.map(([sid, txt]) => { const s = d.services.find((x) => x.id === sid); return inPlan(c, s.tier) ? `<div class="${sid === "mow" ? "" : "k"}">${esc(txt)}</div>` : `<div class="off">${esc(txt)}: only in ${s.tier === "best" ? "Best" : "Better and Best"}</div>`; }).join("") : `<div class="off">Grass is resting</div>`}</div></div>`).join("");
+  }
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("button"); if (!b || busy) return;
+    if (b.dataset.v) { view = b.dataset.v; draw(); }
+    if (b.dataset.p && b.dataset.p !== pick) {
+      const t = b.dataset.p; busy = true; err = ""; b.textContent = "Sending…"; b.disabled = true;
+      try { const r = await post({ action: "pick", tier: t }); if (!r.ok) throw new Error(); pick = view = t; } catch (x) { err = t; }
+      busy = false; draw(); document.querySelector(`[data-p=${t}]`).focus({ preventScroll: true });
+    }
+  });
+  $("msg").remove(); $("main").hidden = false; draw();
+})();
+</script>
+</body></html>

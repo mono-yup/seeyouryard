@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><title>Lawn plans | Studio</title>
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#211d19;--mut:#5b554e;--deep:#2f3b27;--sage:#4b5940;--clay:#b04f29;--pale:#eef1ea;--line:#d5dacf;--h:"Barlow Condensed","Arial Narrow",sans-serif}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--pale);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,sans-serif}
+header{background:var(--deep);color:#fff;padding:12px 16px;font:700 22px var(--h)}
+main{max-width:1000px;margin:0 auto;padding:16px 16px 60px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+h1,h2{font-family:var(--h);line-height:1.1;margin:0 0 10px}h1{font-size:34px}h2{font-size:26px}
+p{margin:0 0 10px}.mut{color:var(--mut);font-size:15px}.err{color:#a12a1f}.ok{color:var(--sage);font-weight:700}
+label{display:block;font-weight:600;margin-bottom:12px}label small{font-weight:400;color:var(--mut)}
+input,textarea{display:block;width:100%;margin-top:4px;font:16px "Source Sans 3",sans-serif;padding:10px;min-height:46px;border:1px solid #8d877f;border-radius:8px;background:#fff;color:var(--ink)}
+textarea{min-height:70px}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;text-align:center;font:700 18px var(--h);min-height:46px;padding:6px 16px;border-radius:8px;border:2px solid var(--sage);background:#fff;color:var(--ink);cursor:pointer;text-decoration:none}
+.main{background:var(--clay);border-color:var(--clay);color:#fff}button:disabled{opacity:.55;cursor:default}
+:focus-visible,.btn:focus-within{outline:3px solid var(--clay);outline-offset:2px}
+.btn input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0;margin:0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.kind{border:0;padding:0;margin:0 0 12px;display:flex;flex-wrap:wrap;gap:8px}.kind legend{font-weight:600;padding:0 0 4px}.kind label{display:flex;align-items:center;gap:8px;margin:0;border:2px solid var(--sage);border-radius:8px;padding:0 14px;min-height:46px;cursor:pointer}.kind label:has(:checked){background:var(--deep);color:#fff}.kind input{width:20px;min-height:20px;height:20px;margin:0;accent-color:var(--clay)}
+.two{display:grid;gap:0 16px}.pics{display:grid;gap:16px}
+.pic{border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.pic .im{aspect-ratio:4/3;background:#dfe4da;display:grid;place-items:center;text-align:center;color:var(--mut);position:relative}
+.pic .im img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 70%}
+.pic .im span{position:relative;background:rgba(255,255,255,.92);padding:6px 12px;border-radius:8px;margin:8px}
+.pic .b{padding:12px}.pic b.n{font:700 22px var(--h);display:block;margin-bottom:6px}
+.pl{display:flex;gap:12px;align-items:center;width:100%;text-align:left;justify-content:flex-start;border:0;border-top:1px solid var(--line);border-radius:0;padding:10px 0;font:16px "Source Sans 3",sans-serif}
+.pl img{width:72px;height:54px;object-fit:cover;border-radius:6px}.pl b,.pl small{display:block}.pl small{color:var(--mut);font-size:15px}
+#toast{position:sticky;bottom:12px;background:var(--ink);color:#fff;padding:12px 16px;border-radius:8px;margin:0}
+@media(min-width:700px){.two{grid-template-columns:1fr 1fr}.four{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));align-items:end}.pics{grid-template-columns:1fr 1fr}}
+</style></head><body>
+<header>Lawn plans</header>
+<main><div id="app"><p>Loading…</p></div><p id="toast" role="status" hidden></p></main>
+<script>
+(function () {
+  const app = document.getElementById("app"), toastEl = document.getElementById("toast");
+  const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const $ = (i) => document.getElementById(i);
+  const NAME = { today: "Today", good: "Good", better: "Better", best: "Best" }, TIERS = ["good", "better", "best"];
+  let pass = ""; try { pass = localStorage.getItem("studioPass") || ""; } catch (e) {}
+  let kinds = {}, defaults = {}, plan = null, home = null, timer = 0, photo = null, tt = 0;
+  const toast = (m) => { toastEl.textContent = m; toastEl.hidden = false; clearTimeout(tt); tt = setTimeout(() => { toastEl.hidden = true; }, 5000); };
+
+  async function api(action, data) {
+    let r, out;
+    try { r = await fetch("/api/lawn", { method: "POST", headers: { "content-type": "application/json", "x-studio-pass": pass }, body: JSON.stringify({ ...data, action }) }); out = await r.json(); }
+    catch (e) { throw new Error("No connection. Check your signal and try again."); }
+    if (r.status === 401) { gate(pass ? "Wrong passcode." : ""); const e = new Error("Wrong passcode."); e.gate = true; throw e; }
+    if (!r.ok) throw new Error(out.error || "Something went wrong.");
+    if (out.kinds) kinds = out.kinds;
+    if (out.defaults) defaults = out.defaults;
+    return out;
+  }
+  const guard = (fn) => async (...a) => { try { await fn(...a); } catch (e) { if (!e.gate) toast(e.message); } };
+  async function drawPics(id, tiers, note) {
+    const r = await fetch("/.netlify/functions/lawn-draw-background", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pass, id, tiers, note: note || "" }) }).catch(() => null);
+    if (!r || !(r.ok || r.status === 202)) throw new Error("Couldn't start drawing. Try again.");
+  }
+  // Shrink to 1600px and re-save as JPEG (this also drops the photo's location data).
+  async function shrink(file) {
+    let bmp;
+    try { bmp = await createImageBitmap(file, { imageOrientation: "from-image" }); } catch (e) { throw new Error("That file can't be opened here. Save it as a JPG and try again."); }
+    const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)), c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    return { photo: c.toDataURL("image/jpeg", 0.88), w: c.width, h: c.height };
+  }
+
+  function gate(msg) {
+    clearTimeout(timer);
+    app.innerHTML = `<form class="card" id="gate"><h1>Passcode</h1><label>Same one as the Studio<input id="pw" type="password" autocomplete="current-password" required></label>${msg ? `<p class="err">${esc(msg)}</p>` : ""}<button class="main">Open</button></form>`;
+    $("gate").onsubmit = (e) => { e.preventDefault(); pass = $("pw").value.trim(); try { localStorage.setItem("studioPass", pass); } catch (x) {} route(); };
+  }
+  const priceFields = (kind, each) => `<div class="two four">${kinds[kind].services.map((s) => `<label>${esc(s.short || s.name)} <small>$ ${esc(s.unit)}</small><input data-price="${s.id}" type="number" min="0" max="5000" step="any" inputmode="decimal" required value="${each[s.id]}"></label>`).join("")}</div>`;
+  const kindPicker = (on) => `<fieldset class="kind"><legend>How is the lawn now?</legend>${Object.keys(kinds).map((k) => `<label><input type="radio" name="kind" value="${k}" ${k === on ? "checked" : ""}>${esc(kinds[k].label)}</label>`).join("")}</fieldset>`;
+  const readKind = () => document.querySelector("[name=kind]:checked").value;
+  // Switching the kind shows that kind's prices; what's already typed for mowing and fertilizer stays.
+  const swapKind = (saved) => { const typed = readPrices(), k = readKind(); $("prices").innerHTML = priceFields(k, { ...defaults[k], ...saved, ...typed }); };
+  const readPrices = () => Object.fromEntries([...document.querySelectorAll("[data-price]")].map((i) => [i.dataset.price, i.value]));
+
+  // ---------- home: new plan + list ----------
+  async function showHome() {
+    plan = null; photo = null;
+    home = await api("list");
+    app.innerHTML = `<form class="card" id="new"><h1>New lawn plan</h1>
+      <div class="two"><label>Client name<input id="client" maxlength="60" required></label><label>Mobile <small>(optional)</small><input id="phone" type="tel"></label></div>
+      <p class="bar"><label class="btn" style="margin:0">Add lawn photo<input id="file" type="file" accept="image/*"></label><span id="fn" class="mut">No photo yet</span></p>
+      ${kindPicker("healthy")}<div id="prices">${priceFields("healthy", defaults.healthy)}</div>
+      <div class="bar"><button class="main" id="make">Make the plan</button><button type="button" id="defs">Save as my usual prices</button></div></form>
+      <div class="card"><h2>Your clients</h2><input id="q" type="search" placeholder="Search by name" aria-label="Search by name"><div id="list" style="margin-top:10px"></div></div>`;
+    list();
+    document.querySelectorAll("[name=kind]").forEach((r) => { r.onchange = () => swapKind(); });
+    $("q").oninput = list;
+    $("file").onchange = guard(async (e) => { const f = e.target.files[0]; if (!f) return; photo = null; $("fn").textContent = "Reading…"; try { photo = await shrink(f); $("fn").textContent = f.name; } catch (x) { $("fn").textContent = "No photo yet"; throw x; } });
+    $("defs").onclick = guard(async () => { if (![...document.querySelectorAll("[data-price]")].every((i) => i.reportValidity())) return; await api("setDefaults", { kind: readKind(), each: readPrices() }); toast("Saved. New plans start with these prices."); });
+    $("new").onsubmit = guard(async (e) => {
+      e.preventDefault();
+      if (!photo) throw new Error("Add a lawn photo first.");
+      $("make").disabled = true; $("make").textContent = "Starting…";
+      try {
+        const { id } = await api("create", { client: $("client").value, phone: $("phone").value, kind: readKind(), each: readPrices(), ...photo });
+        await drawPics(id, TIERS).catch((x) => toast(x.message));
+        location.hash = id;
+      } finally { if ($("make")) { $("make").disabled = false; $("make").textContent = "Make the plan"; } }
+    });
+  }
+  function list() {
+    const q = $("q").value.trim().toLowerCase(), f = home.plans.filter((p) => p.client.toLowerCase().includes(q));
+    $("list").innerHTML = f.length ? f.map((p) => `<button type="button" class="pl" data-open="${p.id}">${p.thumb ? `<img src="${p.thumb}" alt="" loading="lazy">` : ""}<span><b>${esc(p.client)}</b><small>${new Date(p.created).toLocaleDateString()} · ${p.pick ? "Picked " + NAME[p.pick] : p.opens ? "Opened, no pick yet" : "Not opened yet"}</small></span></button>`).join("") : `<p class="mut">${home.plans.length ? "No client by that name." : "No plans yet."}</p>`;
+  }
+
+  // ---------- one client ----------
+  const link = (me) => `${location.origin}/lawn-plan/?id=${plan.id}${me ? "&me=1" : ""}`;
+  const stale = (p) => p.state === "working" && Date.now() - new Date(p.at) > 15 * 6e4;
+  const working = () => Object.values(plan.pics).some((p) => p.state === "working" && !stale(p));
+  const ready = () => Object.values(plan.pics).every((p) => p.url);
+
+  async function showPlan(id) {
+    plan = (await api("get", { id })).plan;
+    app.innerHTML = `<p><button type="button" id="back">← All clients</button></p>
+      <div class="card"><h1 id="nm"></h1><p id="st"></p><div class="bar"><button class="main" id="copy">Copy client link</button><a class="btn" id="prev" target="_blank" rel="noopener">See what they see</a></div><p id="wait" class="mut" style="margin:10px 0 0"></p></div>
+      <form class="card" id="edit"><h2>Prices and details</h2>
+      <div class="two"><label>Client name<input id="client" maxlength="60" required value="${esc(plan.client)}"></label><label>Mobile <small>(optional)</small><input id="phone" type="tel" value="${esc(plan.phone)}"></label></div>
+      ${kindPicker(kindOf())}<div id="prices">${priceFields(kindOf(), plan.each)}</div><div class="bar"><button class="main" id="save">Save changes</button><span id="dirty" class="mut" role="status"></span></div></form>
+      <div class="card"><h2>Pictures</h2><p class="mut">Change any picture for one of your own, or type what's wrong and redraw it.</p><p><button type="button" id="all">Redraw all three from the Today photo</button></p>
+      <div class="pics">${Object.keys(NAME).map((k) => `<div class="pic"><div class="im" id="im-${k}"></div><div class="b"><b class="n">${NAME[k]}</b>
+        ${k === "today" ? "" : `<label>What should change? <small>(optional)</small><textarea id="note-${k}" maxlength="600" placeholder="e.g. Keep the rock bed as it is"></textarea></label>`}
+        <div class="bar">${k === "today" ? "" : `<button type="button" data-redraw="${k}">Redraw</button>`}<label class="btn" style="margin:0">Change picture<input type="file" accept="image/*" data-file="${k}"></label><button type="button" data-undo="${k}">Undo</button></div></div></div>`).join("")}</div></div>`;
+    $("back").onclick = () => { if (dirty() && !$("dirty").dataset.asked) { $("dirty").dataset.asked = 1; toast("You have changes that aren't saved. Tap again to leave without saving."); return; } location.hash = ""; };
+    document.querySelectorAll("[name=kind]").forEach((r) => { r.onchange = () => swapKind(plan.each); });
+    $("edit").oninput = () => { $("dirty").textContent = "Not saved yet"; };
+    $("edit").onsubmit = guard(async (e) => { e.preventDefault(); const was = kindOf(); plan = (await api("save", { id, kind: readKind(), client: $("client").value, phone: $("phone").value, each: readPrices() })).plan; $("dirty").textContent = "Saved. The client's page shows it now."; delete $("dirty").dataset.asked; refresh(); if (was !== kindOf()) toast("Lawn type changed. Tap “Redraw all three” so the pictures match."); });
+    $("copy").onclick = async () => {
+      if (dirty()) return toast("Save your changes first, then copy the link.");
+      try { await navigator.clipboard.writeText(link()); toast("Link copied. Paste it in a text to your client."); } catch (e) { toast(link()); }
+    };
+    $("all").onclick = guard(() => redraw(TIERS, ""));
+    refresh(); poll();
+  }
+  const kindOf = () => (kinds[plan.kind] ? plan.kind : "healthy");
+  const dirty = () => $("dirty") && $("dirty").textContent === "Not saved yet";
+  function refresh() {
+    $("nm").textContent = plan.client;
+    const v = plan.views;
+    $("st").innerHTML = plan.pick ? `<span class="ok">Picked ${NAME[plan.pick.tier]}</span> on ${new Date(plan.pick.at).toLocaleString()}` : v ? `Opened ${v.count} time${v.count > 1 ? "s" : ""}, no pick yet` : "Not opened yet";
+    const w = working();
+    $("copy").disabled = !ready(); $("prev").hidden = !ready(); $("prev").href = link(1);
+    $("wait").textContent = w ? "Drawing the pictures now. It takes a minute or two, and you can leave this page." : ready() ? "" : "The link works once all four pictures are here.";
+    $("all").disabled = w;
+    for (const k of Object.keys(NAME)) {
+      const p = plan.pics[k], busy = p.state === "working" && !stale(p), box = $("im-" + k);
+      const msg = busy ? "Drawing…" : p.state === "error" || stale(p) ? p.error || "It stopped. Tap Redraw." : p.url ? "" : "No picture yet";
+      const key = p.url + "|" + msg;
+      if (box.dataset.key !== key) { box.dataset.key = key; box.innerHTML = `${p.url ? `<img src="${p.url}" alt="${NAME[k]}">` : ""}${msg ? `<span class="${busy || !p.error ? "" : "err"}">${esc(msg)}</span>` : ""}`; }
+      const rd = document.querySelector(`[data-redraw=${k}]`); if (rd) rd.disabled = w;
+      document.querySelector(`[data-undo=${k}]`).disabled = busy || p.versions < 2;
+    }
+  }
+  function poll() {
+    clearTimeout(timer);
+    if (!plan || !working()) return;
+    const id = plan.id;
+    timer = setTimeout(async () => { try { const n = (await api("get", { id })).plan; if (!plan || plan.id !== id) return; plan = n; refresh(); } catch (e) { if (e.gate) return; } poll(); }, 4000);
+  }
+  async function redraw(tiers, note) {
+    await drawPics(plan.id, tiers, note);
+    for (const t of tiers) plan.pics[t] = { ...plan.pics[t], state: "working", error: null, at: new Date().toISOString() };
+    refresh(); poll();
+  }
+  app.addEventListener("click", guard(async (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.open) location.hash = b.dataset.open;
+    if (b.dataset.redraw) await redraw([b.dataset.redraw], $("note-" + b.dataset.redraw).value.trim());
+    if (b.dataset.undo) { plan = (await api("undoPicture", { id: plan.id, slot: b.dataset.undo })).plan; refresh(); }
+  }));
+  app.addEventListener("change", guard(async (e) => {
+    const slot = e.target.dataset && e.target.dataset.file, f = slot && e.target.files[0]; if (!f) return;
+    e.target.value = "";
+    toast("Uploading…");
+    plan = (await api("putPicture", { id: plan.id, slot, ...(await shrink(f)) })).plan; refresh();
+    toast(slot === "today" ? "Photo changed. Tap “Redraw all three” to match it." : "Picture changed.");
+  }));
+
+  const route = guard(async () => {
+    clearTimeout(timer);
+    if (!pass) return gate("");
+    const id = location.hash.slice(1);
+    try { await (/^[a-z0-9]{12,24}$/.test(id) ? showPlan(id) : showHome()); window.scrollTo(0, 0); }
+    catch (e) { if (!e.gate) app.innerHTML = `<div class="card"><p class="err">${esc(e.message)}</p><a class="btn" href="/lawn/">Try again</a></div>`; }
+  });
+  addEventListener("hashchange", route);
+  route();
+})();
+</script></body></html>
