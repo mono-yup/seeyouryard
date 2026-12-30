@@ -43,7 +43,7 @@ export default async (req) => {
       const base = await getPic(b.id, from);
       if (!base.current) throw new Error(`Make the ${LABEL[from] || "Today"} picture first.`);
       const r = await store().getWithMetadata(`img/${b.id}/${base.current}`, { type: "arrayBuffer" });
-      const img = await draw(picturePrompt(tier, i === 0 ? String(b.note || "").slice(0, 600) : ""), { data: Buffer.from(r.data).toString("base64"), mimeType: (r.metadata && r.metadata.type) || "image/jpeg" }, nearestRatio(meta.w, meta.h));
+      const img = await draw(picturePrompt(tier, i === 0 ? String(b.note || "").slice(0, 600) : "", meta.kind), { data: Buffer.from(r.data).toString("base64"), mimeType: (r.metadata && r.metadata.type) || "image/jpeg" }, nearestRatio(meta.w, meta.h));
       await addPic(b.id, tier, Buffer.from(img.data, "base64"), img.mimeType || "image/png", "drawn");
     } catch (e) {
       await patchPic(b.id, tier, { state: "error", error: e.message || "Something went wrong." });

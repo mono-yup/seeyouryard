@@ -3,7 +3,7 @@
 // Private (x-studio-pass): list, get, create, save, putPicture, undoPicture, setDefaults. Drawing runs in lawn-draw-background.mjs.
 import { authOk, newId, validId } from "../lib/studio-store.mjs";
 import { sendAlert } from "../lib/studio-alerts.mjs";
-import { TIERS, LABEL, SERVICES, CALENDAR, cleanPricing } from "../lib/lawn-plan.mjs";
+import { TIERS, LABEL, KINDS, cleanKind, cleanPrices } from "../lib/lawn-plan.mjs";
 import { store, SLOTS, getJson, setJson, getPic, patchPic, addPic } from "../lib/lawn-store.mjs";
 
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
@@ -54,8 +54,8 @@ export default async (req) => {
     if (!plan || !SLOTS.every((s) => plan.pics[s].url)) return json(404, { error: "This plan isn't ready yet." });
     // Only what the client should see: no phone, no last name.
     return json(200, {
-      client: first(plan), each: cleanPricing(plan).each, w: plan.w, h: plan.h, pick: plan.pick ? plan.pick.tier : null,
-      images: Object.fromEntries(SLOTS.map((s) => [s, plan.pics[s].url])), services: SERVICES, calendar: CALENDAR,
+      client: first(plan), each: cleanPrices(plan.each, plan.kind), w: plan.w, h: plan.h, pick: plan.pick ? plan.pick.tier : null,
+      images: Object.fromEntries(SLOTS.map((s) => [s, plan.pics[s].url])), ...KINDS[cleanKind(plan.kind)],
     });
   }
   if (req.method !== "POST") return json(405, { error: "POST only" });
@@ -71,7 +71,7 @@ export default async (req) => {
       const prev = plan.pick;
       if (prev && prev.tier === b.tier) return json(200, { ok: true });
       // The prices they saw are saved with the pick, so a later price change doesn't rewrite what they agreed to.
-      plan.pick = { tier: b.tier, at, each: cleanPricing(plan).each };
+      plan.pick = { tier: b.tier, at, each: cleanPrices(plan.each, plan.kind) };
       await setJson(`pick/${b.id}`, plan.pick);
       await alert(req, plan, "lawn_plan_pick", `${first(plan) || "A client"} picked the ${LABEL[b.tier]} lawn plan${prev ? `, changed from ${LABEL[prev.tier]}` : ""}. Text them to set the first visit.`);
       return json(200, { ok: true });
@@ -85,7 +85,10 @@ export default async (req) => {
 
   if (!String(process.env.STUDIO_PASSCODE || "").trim()) return json(503, { error: "This deploy doesn't have STUDIO_PASSCODE set in Netlify." });
   if (!authOk(req.headers.get("x-studio-pass"))) return json(401, { error: "Wrong passcode." });
-  const defaults = async () => cleanPricing({ each: await getJson("config/prices") }).each;
+  // Saved usual prices are shared by both kinds of plan: mowing and fertilizer cost the same on either one.
+  const usual = async () => (await getJson("config/prices")) || {};
+  const defaults = async () => { const u = await usual(); return Object.fromEntries(Object.keys(KINDS).map((k) => [k, cleanPrices(u, k)])); };
+  const kinds = Object.fromEntries(Object.entries(KINDS).map(([k, v]) => [k, { label: v.label, services: v.services }]));
 
   if (b.action === "list") {
     const { blobs } = await store().list({ prefix: "meta/" });
@@ -94,26 +97,27 @@ export default async (req) => {
       const [today, pick, views] = await Promise.all([getPic(m.id, "today"), getJson(`pick/${m.id}`), getJson(`views/${m.id}`)]);
       return { id: m.id, client: m.client, created: m.created, thumb: imgUrl(m.id, today), pick: pick ? pick.tier : null, opens: views ? views.count : 0 };
     }));
-    return json(200, { plans, services: SERVICES, defaults: await defaults() });
+    return json(200, { plans, kinds, defaults: await defaults() });
   }
   if (b.action === "setDefaults") {
-    await setJson("config/prices", cleanPricing(b).each);
+    await setJson("config/prices", { ...(await usual()), ...cleanPrices(b.each, b.kind) });
     return json(200, { defaults: await defaults() });
   }
   if (b.action === "create") {
     const photo = decode(b.photo);
     if (!photo) return json(400, { error: "Add a lawn photo first (JPG or PNG)." });
-    const id = newId();
+    const id = newId(), kind = cleanKind(b.kind);
     await addPic(id, "today", photo.bytes, photo.type, "photo");
-    await setJson(`meta/${id}`, { id, created: new Date().toISOString(), client: String(b.client || "").trim().slice(0, 60) || "New client", phone: cleanPhone(b.phone),
-      each: cleanPricing({ each: { ...(await defaults()), ...(b.each || {}) } }).each, w: Number(b.w) || 1600, h: Number(b.h) || 1200 });
+    await setJson(`meta/${id}`, { id, kind, created: new Date().toISOString(), client: String(b.client || "").trim().slice(0, 60) || "New client", phone: cleanPhone(b.phone),
+      each: cleanPrices({ ...(await usual()), ...(b.each || {}) }, kind), w: Number(b.w) || 1600, h: Number(b.h) || 1200 });
     return json(200, { id });
   }
 
   const meta = validId(b.id) ? await getJson(`meta/${b.id}`) : null;
   if (!meta) return json(404, { error: "Plan not found." });
   if (b.action === "save") {
-    await setJson(`meta/${b.id}`, { ...meta, client: String(b.client || "").trim().slice(0, 60) || meta.client, phone: cleanPhone(b.phone), each: cleanPricing(b).each });
+    const kind = cleanKind(b.kind || meta.kind);
+    await setJson(`meta/${b.id}`, { ...meta, kind, client: String(b.client || "").trim().slice(0, 60) || meta.client, phone: cleanPhone(b.phone), each: cleanPrices(b.each, kind) });
   } else if (b.action === "putPicture") {
     const photo = decode(b.photo);
     if (!SLOTS.includes(b.slot) || !photo) return json(400, { error: "That picture didn't work. Try a JPG or PNG." });
@@ -126,7 +130,7 @@ export default async (req) => {
     if (i < 1) return json(400, { error: "There's no earlier picture." });
     await patchPic(b.id, b.slot, { current: p.versions[i - 1].name, state: "done", error: null });
   } else if (b.action !== "get") return json(400, { error: "Unknown action." });
-  return json(200, { plan: await full(b.id), services: SERVICES });
+  return json(200, { plan: await full(b.id), kinds, defaults: await defaults() });
 };
 
 export const config = { path: "/api/lawn" };

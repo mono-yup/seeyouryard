@@ -20,6 +20,7 @@ button,.btn{display:inline-flex;align-items:center;justify-content:center;text-a
 :focus-visible,.btn:focus-within{outline:3px solid var(--clay);outline-offset:2px}
 .btn input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0;margin:0}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.kind{border:0;padding:0;margin:0 0 12px;display:flex;flex-wrap:wrap;gap:8px}.kind legend{font-weight:600;padding:0 0 4px}.kind label{display:flex;align-items:center;gap:8px;margin:0;border:2px solid var(--sage);border-radius:8px;padding:0 14px;min-height:46px;cursor:pointer}.kind label:has(:checked){background:var(--deep);color:#fff}.kind input{width:20px;min-height:20px;height:20px;margin:0;accent-color:var(--clay)}
 .two{display:grid;gap:0 16px}.pics{display:grid;gap:16px}
 .pic{border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
 .pic .im{aspect-ratio:4/3;background:#dfe4da;display:grid;place-items:center;text-align:center;color:var(--mut);position:relative}
@@ -29,7 +30,7 @@ button,.btn{display:inline-flex;align-items:center;justify-content:center;text-a
 .pl{display:flex;gap:12px;align-items:center;width:100%;text-align:left;justify-content:flex-start;border:0;border-top:1px solid var(--line);border-radius:0;padding:10px 0;font:16px "Source Sans 3",sans-serif}
 .pl img{width:72px;height:54px;object-fit:cover;border-radius:6px}.pl b,.pl small{display:block}.pl small{color:var(--mut);font-size:15px}
 #toast{position:sticky;bottom:12px;background:var(--ink);color:#fff;padding:12px 16px;border-radius:8px;margin:0}
-@media(min-width:700px){.two{grid-template-columns:1fr 1fr}.three{grid-template-columns:repeat(3,1fr)}.pics{grid-template-columns:1fr 1fr}}
+@media(min-width:700px){.two{grid-template-columns:1fr 1fr}.four{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));align-items:end}.pics{grid-template-columns:1fr 1fr}}
 </style></head><body>
 <header>Lawn plans</header>
 <main><div id="app"><p>Loading…</p></div><p id="toast" role="status" hidden></p></main>
@@ -40,7 +41,7 @@ button,.btn{display:inline-flex;align-items:center;justify-content:center;text-a
   const $ = (i) => document.getElementById(i);
   const NAME = { today: "Today", good: "Good", better: "Better", best: "Best" }, TIERS = ["good", "better", "best"];
   let pass = ""; try { pass = localStorage.getItem("studioPass") || ""; } catch (e) {}
-  let services = [], plan = null, home = null, timer = 0, photo = null, tt = 0;
+  let kinds = {}, defaults = {}, plan = null, home = null, timer = 0, photo = null, tt = 0;
   const toast = (m) => { toastEl.textContent = m; toastEl.hidden = false; clearTimeout(tt); tt = setTimeout(() => { toastEl.hidden = true; }, 5000); };
 
   async function api(action, data) {
@@ -49,7 +50,8 @@ button,.btn{display:inline-flex;align-items:center;justify-content:center;text-a
     catch (e) { throw new Error("No connection. Check your signal and try again."); }
     if (r.status === 401) { gate(pass ? "Wrong passcode." : ""); const e = new Error("Wrong passcode."); e.gate = true; throw e; }
     if (!r.ok) throw new Error(out.error || "Something went wrong.");
-    if (out.services) services = out.services;
+    if (out.kinds) kinds = out.kinds;
+    if (out.defaults) defaults = out.defaults;
     return out;
   }
   const guard = (fn) => async (...a) => { try { await fn(...a); } catch (e) { if (!e.gate) toast(e.message); } };
@@ -72,7 +74,11 @@ button,.btn{display:inline-flex;align-items:center;justify-content:center;text-a
     app.innerHTML = `<form class="card" id="gate"><h1>Passcode</h1><label>Same one as the Studio<input id="pw" type="password" autocomplete="current-password" required></label>${msg ? `<p class="err">${esc(msg)}</p>` : ""}<button class="main">Open</button></form>`;
     $("gate").onsubmit = (e) => { e.preventDefault(); pass = $("pw").value.trim(); try { localStorage.setItem("studioPass", pass); } catch (x) {} route(); };
   }
-  const priceFields = (each) => `<div class="two three">${services.map((s) => `<label>${s.id === "yearly" ? "Renovation and damage prevention" : esc(s.name)} <small>$ ${esc(s.unit)}</small><input data-price="${s.id}" type="number" min="0" max="5000" step="any" inputmode="decimal" required value="${each[s.id]}"></label>`).join("")}</div>`;
+  const priceFields = (kind, each) => `<div class="two four">${kinds[kind].services.map((s) => `<label>${esc(s.short || s.name)} <small>$ ${esc(s.unit)}</small><input data-price="${s.id}" type="number" min="0" max="5000" step="any" inputmode="decimal" required value="${each[s.id]}"></label>`).join("")}</div>`;
+  const kindPicker = (on) => `<fieldset class="kind"><legend>How is the lawn now?</legend>${Object.keys(kinds).map((k) => `<label><input type="radio" name="kind" value="${k}" ${k === on ? "checked" : ""}>${esc(kinds[k].label)}</label>`).join("")}</fieldset>`;
+  const readKind = () => document.querySelector("[name=kind]:checked").value;
+  // Switching the kind shows that kind's prices; what's already typed for mowing and fertilizer stays.
+  const swapKind = (saved) => { const typed = readPrices(), k = readKind(); $("prices").innerHTML = priceFields(k, { ...defaults[k], ...saved, ...typed }); };
   const readPrices = () => Object.fromEntries([...document.querySelectorAll("[data-price]")].map((i) => [i.dataset.price, i.value]));
 
   // ---------- home: new plan + list ----------
@@ -82,19 +88,20 @@ button,.btn{display:inline-flex;align-items:center;justify-content:center;text-a
     app.innerHTML = `<form class="card" id="new"><h1>New lawn plan</h1>
       <div class="two"><label>Client name<input id="client" maxlength="60" required></label><label>Mobile <small>(optional)</small><input id="phone" type="tel"></label></div>
       <p class="bar"><label class="btn" style="margin:0">Add lawn photo<input id="file" type="file" accept="image/*"></label><span id="fn" class="mut">No photo yet</span></p>
-      ${priceFields(home.defaults)}
+      ${kindPicker("healthy")}<div id="prices">${priceFields("healthy", defaults.healthy)}</div>
       <div class="bar"><button class="main" id="make">Make the plan</button><button type="button" id="defs">Save as my usual prices</button></div></form>
       <div class="card"><h2>Your clients</h2><input id="q" type="search" placeholder="Search by name" aria-label="Search by name"><div id="list" style="margin-top:10px"></div></div>`;
     list();
+    document.querySelectorAll("[name=kind]").forEach((r) => { r.onchange = () => swapKind(); });
     $("q").oninput = list;
     $("file").onchange = guard(async (e) => { const f = e.target.files[0]; if (!f) return; photo = null; $("fn").textContent = "Reading…"; try { photo = await shrink(f); $("fn").textContent = f.name; } catch (x) { $("fn").textContent = "No photo yet"; throw x; } });
-    $("defs").onclick = guard(async () => { if (![...document.querySelectorAll("[data-price]")].every((i) => i.reportValidity())) return; await api("setDefaults", { each: readPrices() }); toast("Saved. New plans start with these prices."); });
+    $("defs").onclick = guard(async () => { if (![...document.querySelectorAll("[data-price]")].every((i) => i.reportValidity())) return; await api("setDefaults", { kind: readKind(), each: readPrices() }); toast("Saved. New plans start with these prices."); });
     $("new").onsubmit = guard(async (e) => {
       e.preventDefault();
       if (!photo) throw new Error("Add a lawn photo first.");
       $("make").disabled = true; $("make").textContent = "Starting…";
       try {
-        const { id } = await api("create", { client: $("client").value, phone: $("phone").value, each: readPrices(), ...photo });
+        const { id } = await api("create", { client: $("client").value, phone: $("phone").value, kind: readKind(), each: readPrices(), ...photo });
         await drawPics(id, TIERS).catch((x) => toast(x.message));
         location.hash = id;
       } finally { if ($("make")) { $("make").disabled = false; $("make").textContent = "Make the plan"; } }
@@ -117,14 +124,15 @@ button,.btn{display:inline-flex;align-items:center;justify-content:center;text-a
       <div class="card"><h1 id="nm"></h1><p id="st"></p><div class="bar"><button class="main" id="copy">Copy client link</button><a class="btn" id="prev" target="_blank" rel="noopener">See what they see</a></div><p id="wait" class="mut" style="margin:10px 0 0"></p></div>
       <form class="card" id="edit"><h2>Prices and details</h2>
       <div class="two"><label>Client name<input id="client" maxlength="60" required value="${esc(plan.client)}"></label><label>Mobile <small>(optional)</small><input id="phone" type="tel" value="${esc(plan.phone)}"></label></div>
-      ${priceFields(plan.each)}<div class="bar"><button class="main" id="save">Save changes</button><span id="dirty" class="mut" role="status"></span></div></form>
+      ${kindPicker(kindOf())}<div id="prices">${priceFields(kindOf(), plan.each)}</div><div class="bar"><button class="main" id="save">Save changes</button><span id="dirty" class="mut" role="status"></span></div></form>
       <div class="card"><h2>Pictures</h2><p class="mut">Change any picture for one of your own, or type what's wrong and redraw it.</p><p><button type="button" id="all">Redraw all three from the Today photo</button></p>
       <div class="pics">${Object.keys(NAME).map((k) => `<div class="pic"><div class="im" id="im-${k}"></div><div class="b"><b class="n">${NAME[k]}</b>
         ${k === "today" ? "" : `<label>What should change? <small>(optional)</small><textarea id="note-${k}" maxlength="600" placeholder="e.g. Keep the rock bed as it is"></textarea></label>`}
         <div class="bar">${k === "today" ? "" : `<button type="button" data-redraw="${k}">Redraw</button>`}<label class="btn" style="margin:0">Change picture<input type="file" accept="image/*" data-file="${k}"></label><button type="button" data-undo="${k}">Undo</button></div></div></div>`).join("")}</div></div>`;
     $("back").onclick = () => { if (dirty() && !$("dirty").dataset.asked) { $("dirty").dataset.asked = 1; toast("You have changes that aren't saved. Tap again to leave without saving."); return; } location.hash = ""; };
+    document.querySelectorAll("[name=kind]").forEach((r) => { r.onchange = () => swapKind(plan.each); });
     $("edit").oninput = () => { $("dirty").textContent = "Not saved yet"; };
-    $("edit").onsubmit = guard(async (e) => { e.preventDefault(); plan = (await api("save", { id, client: $("client").value, phone: $("phone").value, each: readPrices() })).plan; $("dirty").textContent = "Saved. The client's page shows it now."; delete $("dirty").dataset.asked; refresh(); });
+    $("edit").onsubmit = guard(async (e) => { e.preventDefault(); const was = kindOf(); plan = (await api("save", { id, kind: readKind(), client: $("client").value, phone: $("phone").value, each: readPrices() })).plan; $("dirty").textContent = "Saved. The client's page shows it now."; delete $("dirty").dataset.asked; refresh(); if (was !== kindOf()) toast("Lawn type changed. Tap “Redraw all three” so the pictures match."); });
     $("copy").onclick = async () => {
       if (dirty()) return toast("Save your changes first, then copy the link.");
       try { await navigator.clipboard.writeText(link()); toast("Link copied. Paste it in a text to your client."); } catch (e) { toast(link()); }
@@ -132,6 +140,7 @@ button,.btn{display:inline-flex;align-items:center;justify-content:center;text-a
     $("all").onclick = guard(() => redraw(TIERS, ""));
     refresh(); poll();
   }
+  const kindOf = () => (kinds[plan.kind] ? plan.kind : "healthy");
   const dirty = () => $("dirty") && $("dirty").textContent === "Not saved yet";
   function refresh() {
     $("nm").textContent = plan.client;

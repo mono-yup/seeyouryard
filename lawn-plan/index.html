@@ -34,7 +34,7 @@ section{padding:36px 0}
 .mut{color:var(--mut);font-size:15px;margin:0}
 .p ul{list-style:none;padding:0;margin:14px 0 18px}.p li{padding:8px 0;border-top:1px solid var(--line)}.p li p{margin:2px 0 0;color:var(--mut);font-size:15px}
 .p button{margin-top:auto;width:100%}.p.on button{background:var(--clay);border-color:var(--clay);color:#fff}
-#done{background:var(--pale);border-radius:10px;padding:14px 16px;margin:16px 0 0}#done:empty{display:none}
+#done{background:var(--pale);border-radius:10px;padding:14px 16px;margin:16px 0 0}#done:empty{display:none}#note{border:2px solid var(--clay);border-radius:10px;padding:14px 16px;margin:16px 0 0}
 .cal{background:var(--pale)}
 .m{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid #c9d1c1}
 .m>b{font:700 21px/1.3 var(--h)}.m div div{padding:1px 0}
@@ -52,8 +52,8 @@ section{padding:36px 0}
 <p>Each plan includes everything in the one before it. Tap a plan to see what your lawn could look like.</p>
 <div class="shot" id="shot"></div><div class="tabs" id="t1"></div><p id="cap" aria-live="polite"></p>
 </div></div>
-<section><div class="w"><h2>Pick your plan</h2><div id="cards"></div><p id="done" role="status"></p>
-<p class="mut" style="margin-top:16px">Mowing and fertilizer are paid each time. Renovation and damage prevention is one payment a year. Pictures are computer drawings of the goal, not a promise. Results depend on watering, soil and weather.</p></div></section>
+<section><div class="w"><h2>Pick your plan</h2><div id="cards"></div><p id="done" role="status"></p><p id="note" hidden></p>
+<p class="mut" style="margin-top:16px"><span id="fine"></span> Pictures are computer drawings of the goal, not a promise. Results depend on watering, soil and weather.</p></div></section>
 <section class="cal"><div class="w"><h2>Your lawn's year</h2><div class="tabs" id="t2"></div><div id="months"></div>
 <p class="mut" style="margin-top:16px">Dates move a week or two with the weather.</p></div></section>
 </main>
@@ -72,12 +72,12 @@ section{padding:36px 0}
   if (!qs.has("me")) { let pass = ""; try { pass = localStorage.getItem("studioPass") || ""; } catch (e) {} post({ action: "opened", pass }).catch(() => {}); }
 
   const TIERS = ["good", "better", "best"], NAME = { today: "Today", good: "Good", better: "Better", best: "Best" };
-  const CAP = { today: "Your lawn today.", good: "Good: cut, edged and cleaned up. Mowing keeps it neat, but the thin spots and weeds stay.", better: "Better: regular fertilizer turns the tan areas green and helps thin spots fill in.", best: "Best: thick and even, with fewer weeds and less bug damage." };
-  const HEAD = { good: "Neat and mowed", better: "Everything in Good, plus fertilizer", best: "Everything in Better, plus renovation and prevention" };
+  const CAP = d.cap, HEAD = d.head;
   const inPlan = (tier, t) => TIERS.indexOf(t) <= TIERS.indexOf(tier);
   const usd = (n) => "$" + n.toLocaleString("en-US", { minimumFractionDigits: n % 1 ? 2 : 0 });
   let pick = d.pick, view = pick || "best", busy = false, err = "";
   if (d.client && d.client !== "New") $("h").textContent = d.client + ", here are three ways to care for your lawn";
+  $("fine").textContent = d.fine; if (d.note) { $("note").textContent = d.note; $("note").hidden = false; }
   $("shot").innerHTML = Object.keys(NAME).map((k) => `<img data-k="${k}" src="${esc(d.images[k])}" alt="${k === "today" ? "Your lawn today" : "Your lawn on the " + NAME[k] + " plan"}">`).join("");
   $("t1").innerHTML = Object.keys(NAME).map((k) => `<button type="button" data-v="${k}">${NAME[k]}</button>`).join("");
   $("t2").innerHTML = TIERS.map((k) => `<button type="button" data-v="${k}">${NAME[k]}</button>`).join("");
@@ -85,7 +85,7 @@ section{padding:36px 0}
     document.querySelectorAll(".shot img").forEach((i) => i.classList.toggle("on", i.dataset.k === view));
     document.querySelectorAll("[data-v]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === view));
     $("cap").textContent = CAP[view];
-    $("cards").innerHTML = TIERS.map((k) => `<div class="p${pick === k ? " on" : ""}"><h3>${NAME[k]}</h3><p class="mut">${HEAD[k]}</p><ul>${d.services.filter((s) => inPlan(k, s.tier)).map((s) => `<li><div class="row"><b>${esc(s.name)}</b><span class="price">${usd(d.each[s.id])}<small> ${esc(s.unit)}</small></span></div>${s.tier === k ? `<p>${esc(s.detail)}</p>` : ""}</li>`).join("")}</ul>${err === k ? `<p class="err">That didn't go through. Check your signal and tap again.</p>` : ""}<button type="button" data-p="${k}" ${busy ? "disabled" : ""}>${pick === k ? "You picked " + NAME[k] : "Pick " + NAME[k]}</button></div>`).join("");
+    $("cards").innerHTML = TIERS.map((k) => `<div class="p${pick === k ? " on" : ""}"><h3>${NAME[k]}</h3><p class="mut">${esc(HEAD[k])}</p><ul>${d.services.filter((s) => inPlan(k, s.tier)).map((s) => `<li><div class="row"><b>${esc(s.name)}</b><span class="price">${usd(d.each[s.id])}<small> ${esc(s.unit)}</small></span></div>${s.tier === k ? `<p>${esc(s.detail)}</p>` : ""}</li>`).join("")}</ul>${err === k ? `<p class="err">That didn't go through. Check your signal and tap again.</p>` : ""}<button type="button" data-p="${k}" ${busy ? "disabled" : ""}>${pick === k ? "You picked " + NAME[k] : "Pick " + NAME[k]}</button></div>`).join("");
     $("done").textContent = pick ? `Got it: ${NAME[pick]}. We'll text you to set your first visit. Changed your mind? Tap a different one.` : "";
     const c = view === "today" ? "good" : view;
     $("months").innerHTML = d.calendar.map((m) => `<div class="m"><b>${esc(m.month)}</b><div>${m.jobs.length ? m.jobs.map(([sid, txt]) => { const s = d.services.find((x) => x.id === sid); return inPlan(c, s.tier) ? `<div class="${sid === "mow" ? "" : "k"}">${esc(txt)}</div>` : `<div class="off">${esc(txt)}: only in ${s.tier === "best" ? "Best" : "Better and Best"}</div>`; }).join("") : `<div class="off">Grass is resting</div>`}</div></div>`).join("");
