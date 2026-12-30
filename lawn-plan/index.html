@@ -18,6 +18,7 @@ h1{font-size:clamp(34px,7vw,50px)}h2{font-size:clamp(28px,5vw,38px)}h3{font-size
 .shot{position:relative;border-radius:10px;overflow:hidden;aspect-ratio:4/3;max-height:75vh;width:100%;background:#222}
 .shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 70%;opacity:0;transition:opacity .35s}
 .shot img.on{opacity:1}
+#ex{position:absolute;left:10px;bottom:10px;background:#fff;color:var(--ink);padding:3px 10px;border-radius:6px;font-size:15px;font-weight:600}#ex[hidden]{display:none}
 .tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 0}
 button{font:700 19px var(--h);min-height:48px;border-radius:8px;cursor:pointer;border:2px solid var(--sage);background:#fff;color:var(--ink)}
 .tabs button{border-color:#8b9a7e;background:transparent;color:#fff}
@@ -49,7 +50,7 @@ section{padding:36px 0}
 <p class="msg" id="msg">Loading your plan…</p>
 <main id="main" hidden><div class="top"><div class="w">
 <h1 id="h">Your lawn, three ways to care for it</h1>
-<p>Each plan includes everything in the one before it. Tap a plan to see what your lawn could look like.</p>
+<p id="lead">Each plan includes everything in the one before it. Tap a plan to see what your lawn could look like.</p>
 <div class="shot" id="shot"></div><div class="tabs" id="t1"></div><p id="cap" aria-live="polite"></p>
 </div></div>
 <section><div class="w"><h2>Pick your plan</h2><div id="cards"></div><p id="done" role="status"></p><p id="note" hidden></p>
@@ -72,18 +73,22 @@ section{padding:36px 0}
   if (!qs.has("me")) { let pass = ""; try { pass = localStorage.getItem("studioPass") || ""; } catch (e) {} post({ action: "opened", pass }).catch(() => {}); }
 
   const TIERS = ["good", "better", "best"], NAME = { today: "Today", good: "Good", better: "Better", best: "Best" };
+  const VIEWS = Object.keys(NAME).filter((k) => d.images[k]), ex = (k) => d.example.includes(k);
   const CAP = d.cap, HEAD = d.head;
   const inPlan = (tier, t) => TIERS.indexOf(t) <= TIERS.indexOf(tier);
   const usd = (n) => "$" + n.toLocaleString("en-US", { minimumFractionDigits: n % 1 ? 2 : 0 });
   let pick = d.pick, view = pick || "best", busy = false, err = "";
   if (d.client && d.client !== "New") $("h").textContent = d.client + ", here are three ways to care for your lawn";
   $("fine").textContent = d.fine; if (d.note) { $("note").textContent = d.note; $("note").hidden = false; }
-  $("shot").innerHTML = Object.keys(NAME).map((k) => `<img data-k="${k}" src="${esc(d.images[k])}" alt="${k === "today" ? "Your lawn today" : "Your lawn on the " + NAME[k] + " plan"}">`).join("");
-  $("t1").innerHTML = Object.keys(NAME).map((k) => `<button type="button" data-v="${k}">${NAME[k]}</button>`).join("");
+  $("shot").innerHTML = VIEWS.map((k) => `<img data-k="${k}" src="${esc(d.images[k])}" alt="${k === "today" ? "Your lawn today" : (ex(k) ? "An example lawn on the " : "Your lawn on the ") + NAME[k] + " plan"}">`).join("") + `<span id="ex">Example lawn</span>`;
+  if (d.example.length) $("lead").textContent = "Each plan includes everything in the one before it. Tap a plan to see it on an example lawn. Want to see it on yours? Text us a photo.";
+  $("t1").style.gridTemplateColumns = `repeat(${VIEWS.length},minmax(0,1fr))`;
+  $("t1").innerHTML = VIEWS.map((k) => `<button type="button" data-v="${k}">${NAME[k]}</button>`).join("");
   $("t2").innerHTML = TIERS.map((k) => `<button type="button" data-v="${k}">${NAME[k]}</button>`).join("");
   function draw() {
     document.querySelectorAll(".shot img").forEach((i) => i.classList.toggle("on", i.dataset.k === view));
     document.querySelectorAll("[data-v]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === view));
+    $("ex").hidden = !ex(view);
     $("cap").textContent = CAP[view];
     $("cards").innerHTML = TIERS.map((k) => `<div class="p${pick === k ? " on" : ""}"><h3>${NAME[k]}</h3><p class="mut">${esc(HEAD[k])}</p><ul>${d.services.filter((s) => inPlan(k, s.tier)).map((s) => `<li><div class="row"><b>${esc(s.name)}</b><span class="price">${usd(d.each[s.id])}<small> ${esc(s.unit)}</small></span></div>${s.tier === k ? `<p>${esc(s.detail)}</p>` : ""}</li>`).join("")}</ul>${err === k ? `<p class="err">That didn't go through. Check your signal and tap again.</p>` : ""}<button type="button" data-p="${k}" ${busy ? "disabled" : ""}>${pick === k ? "You picked " + NAME[k] : "Pick " + NAME[k]}</button></div>`).join("");
     $("done").textContent = pick ? `Got it: ${NAME[pick]}. We'll text you to set your first visit. Changed your mind? Tap a different one.` : "";
