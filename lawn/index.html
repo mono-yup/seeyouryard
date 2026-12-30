@@ -87,7 +87,7 @@ button,.btn{display:inline-flex;align-items:center;justify-content:center;text-a
     home = await api("list");
     app.innerHTML = `<form class="card" id="new"><h1>New lawn plan</h1>
       <div class="two"><label>Client name<input id="client" maxlength="60" required></label><label>Mobile <small>(optional)</small><input id="phone" type="tel"></label></div>
-      <p class="bar"><label class="btn" style="margin:0">Add lawn photo<input id="file" type="file" accept="image/*"></label><span id="fn" class="mut">No photo? The client sees example pictures that match the lawn type below.</span></p>
+      <p class="bar"><label class="btn" style="margin:0">Add lawn photo<input id="file" type="file" accept="image/*"></label><span id="fn" class="mut">No photo? The client sees drawings of what each plan takes care of.</span></p>
       ${kindPicker("healthy")}<div id="prices">${priceFields("healthy", defaults.healthy)}</div>
       <div class="bar"><button class="main" id="make">Make the plan</button><button type="button" id="defs">Save as my usual prices</button></div></form>
       <div class="card"><h2>Your clients</h2><input id="q" type="search" placeholder="Search by name" aria-label="Search by name"><div id="list" style="margin-top:10px"></div></div>`;
@@ -151,10 +151,10 @@ button,.btn{display:inline-flex;align-items:center;justify-content:center;text-a
     $("copy").disabled = !ready(); $("prev").hidden = !ready(); $("prev").href = link(1);
     $("wait").textContent = w ? "Drawing the pictures now. It takes a minute or two, and you can leave this page." : ready() ? "" : "The link works once all four pictures are here.";
     $("all").disabled = w; $("allp").hidden = !hasPhoto();
-    if (!w && !hasPhoto()) $("wait").textContent = "No lawn photo, so the client sees example pictures. Add a photo below any time to draw their own lawn.";
+    if (!w && !hasPhoto()) $("wait").textContent = "No lawn photo, so the client sees drawings of what each plan takes care of. Add a photo below any time to draw their own lawn.";
     for (const k of Object.keys(NAME)) {
       const p = plan.pics[k], busy = p.state === "working" && !stale(p), box = $("im-" + k);
-      const msg = busy ? "Drawing…" : p.state === "error" || stale(p) ? p.error || "It stopped. Tap Redraw." : p.url ? "" : k === "today" ? "No photo. The client's page skips Today." : plan.stock ? "Example" : "No picture yet";
+      const msg = busy ? "Drawing…" : p.state === "error" || stale(p) ? p.error || "It stopped. Tap Redraw." : p.url ? "" : k === "today" ? "No photo. The client's page skips Today." : plan.stock ? "" : "No picture yet";
       const src = p.url || (plan.see && plan.see.images[k]) || "";
       const key = src + "|" + msg;
       if (box.dataset.key !== key) { box.dataset.key = key; box.innerHTML = `${src ? `<img src="${src}" alt="${NAME[k]}">` : ""}${msg ? `<span class="${busy || !p.error ? "" : "err"}">${esc(msg)}</span>` : ""}`; }

@@ -64,6 +64,7 @@ export const KINDS = {
     label: "Doing okay", services: SERVICES, calendar: CALENDAR, note: "",
     head: { good: "Neat and mowed", better: "Everything in Good, plus fertilizer", best: "Everything in Better, plus renovation and prevention" },
     cap: { today: "Your lawn today.", good: "Good: cut, edged and cleaned up. Mowing keeps it neat, but the thin spots and weeds stay.", better: "Better: regular fertilizer brings deeper color and helps thin spots fill in.", best: "Best: thick and even, with fewer weeds and less bug damage." },
+    artCap: { good: "Good: the grass is cut and edged. The soil underneath isn't touched.", better: "Better: the soil gets fed too, so the grass is greener and the roots grow deeper.", best: "Best: the dead layer is cleared, packed soil is loosened, and weeds and insects are prevented." },
     fine: "Mowing and fertilizer are paid each time. Renovation and damage prevention is one payment a year.",
   },
   repair: {
@@ -71,12 +72,13 @@ export const KINDS = {
     note: "Your part: new seed has to stay damp. Water lightly 2 to 3 times a day for the first 3 weeks, and keep kids and pets off until we've mowed it a few times.",
     head: { good: "Dead spots seeded, then mowed", better: "Everything in Good, plus fertilizer", best: "Everything in Better, plus fall reseeding and prevention" },
     cap: { today: "Your lawn today.", good: "Good: new grass comes up in the dead spots. It starts out thinner and lighter than the rest.", better: "Better: regular fertilizer helps the new grass thicken and blend in.", best: "Best: thin spots get seeded again in fall, for a thick, even lawn." },
+    artCap: { good: "Good: bare spots get new seed, the dead layer is cleared and packed soil is loosened.", better: "Better: the soil gets fed all season, so the new grass fills in.", best: "Best: bare spots are seeded again in fall, and weeds and insects are taken care of." },
     fine: "Spring renovation is paid one time. Mowing and fertilizer are paid each time. Fall reseeding and damage prevention is one payment a year.",
   },
 };
-// Ready-made pictures for a client with no lawn photo (Jose, Dec 30 2026): one set per kind, no Today picture.
-// Drawn from two of his own lawn photos; the page labels them as an example lawn.
-export const stockUrl = (kind, tier) => `/lawn-plan/stock/${cleanKind(kind)}-${tier}.jpg`;
+// Graphics for a client with no lawn photo (Jose, Dec 30 2026): one set per kind, no Today picture. A cutaway of the lawn
+// and soil that shows what each option takes care of. Drawn by tools/lawn_art.cjs; keep both in step.
+export const stockUrl = (kind, tier) => `/lawn-plan/stock/${cleanKind(kind)}-${tier}.png`;
 export const cleanKind = (k) => (Object.hasOwn(KINDS, k || "") ? k : "healthy");
 
 // Prices Jose types in; anything blank or odd falls back to the starting price.
