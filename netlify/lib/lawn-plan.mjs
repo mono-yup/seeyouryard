@@ -63,7 +63,7 @@ export const KINDS = {
   healthy: {
     label: "Doing okay", services: SERVICES, calendar: CALENDAR, note: "",
     head: { good: "Neat and mowed", better: "Everything in Good, plus fertilizer", best: "Everything in Better, plus renovation and prevention" },
-    cap: { today: "Your lawn today.", good: "Good: cut, edged and cleaned up. Mowing keeps it neat, but the thin spots and weeds stay.", better: "Better: regular fertilizer turns the tan areas green and helps thin spots fill in.", best: "Best: thick and even, with fewer weeds and less bug damage." },
+    cap: { today: "Your lawn today.", good: "Good: cut, edged and cleaned up. Mowing keeps it neat, but the thin spots and weeds stay.", better: "Better: regular fertilizer brings deeper color and helps thin spots fill in.", best: "Best: thick and even, with fewer weeds and less bug damage." },
     fine: "Mowing and fertilizer are paid each time. Renovation and damage prevention is one payment a year.",
   },
   repair: {
@@ -74,6 +74,9 @@ export const KINDS = {
     fine: "Spring renovation is paid one time. Mowing and fertilizer are paid each time. Fall reseeding and damage prevention is one payment a year.",
   },
 };
+// Ready-made pictures for a client with no lawn photo (Jose, Dec 30 2026): one set per kind, no Today picture.
+// Drawn from two of his own lawn photos; the page labels them as an example lawn.
+export const stockUrl = (kind, tier) => `/lawn-plan/stock/${cleanKind(kind)}-${tier}.jpg`;
 export const cleanKind = (k) => (Object.hasOwn(KINDS, k || "") ? k : "healthy");
 
 // Prices Jose types in; anything blank or odd falls back to the starting price.

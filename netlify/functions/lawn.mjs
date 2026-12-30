@@ -3,7 +3,7 @@
 // Private (x-studio-pass): list, get, create, save, putPicture, undoPicture, setDefaults. Drawing runs in lawn-draw-background.mjs.
 import { authOk, newId, validId } from "../lib/studio-store.mjs";
 import { sendAlert } from "../lib/studio-alerts.mjs";
-import { TIERS, LABEL, KINDS, cleanKind, cleanPrices } from "../lib/lawn-plan.mjs";
+import { TIERS, LABEL, KINDS, cleanKind, stockUrl, cleanPrices } from "../lib/lawn-plan.mjs";
 import { store, SLOTS, getJson, setJson, getPic, patchPic, addPic } from "../lib/lawn-store.mjs";
 
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
@@ -23,14 +23,23 @@ function decode(d) {
 async function pictures(id) {
   return Object.fromEntries(await Promise.all(SLOTS.map(async (s) => {
     const p = await getPic(id, s);
-    return [s, { state: p.state, error: p.error || null, url: imgUrl(id, p), versions: p.versions.length, at: p.at || null }];
+    return [s, { first: p.versions.findIndex((x) => x.name === p.current) === 0, state: p.state, error: p.error || null, url: imgUrl(id, p), versions: p.versions.length, at: p.at || null }];
   })));
 }
 async function full(id) {
   const meta = await getJson(`meta/${id}`);
   if (!meta) return null;
   const [pics, pick, views] = await Promise.all([pictures(id), getJson(`pick/${id}`), getJson(`views/${id}`)]);
-  return { ...meta, pics, pick, views };
+  const plan = { ...meta, pics, pick, views };
+  return { ...plan, see: shown(plan) };
+}
+// The pictures a client sees: their own once all four are there. A plan started without a photo (meta.stock) shows the
+// ready-made set instead, with no Today picture, and Jose can still swap in one of his own. null = not ready yet.
+function shown(plan) {
+  if (SLOTS.every((s) => plan.pics[s].url)) return { images: Object.fromEntries(SLOTS.map((s) => [s, plan.pics[s].url])), example: [] };
+  if (!plan.stock) return null;
+  const own = (t) => (plan.pics.today.url ? null : plan.pics[t].url);
+  return { images: Object.fromEntries(TIERS.map((t) => [t, own(t) || stockUrl(plan.kind, t)])), example: TIERS.filter((t) => !own(t)) };
 }
 const alert = (req, plan, event, message) => {
   const origin = new URL(req.url).origin;
@@ -51,11 +60,12 @@ export default async (req) => {
     }
     const id = url.searchParams.get("plan");
     const plan = validId(id) ? await full(id) : null;
-    if (!plan || !SLOTS.every((s) => plan.pics[s].url)) return json(404, { error: "This plan isn't ready yet." });
+    const see = plan && plan.see;
+    if (!see) return json(404, { error: "This plan isn't ready yet." });
     // Only what the client should see: no phone, no last name.
     return json(200, {
       client: first(plan), each: cleanPrices(plan.each, plan.kind), w: plan.w, h: plan.h, pick: plan.pick ? plan.pick.tier : null,
-      images: Object.fromEntries(SLOTS.map((s) => [s, plan.pics[s].url])), ...KINDS[cleanKind(plan.kind)],
+      ...see, ...KINDS[cleanKind(plan.kind)],
     });
   }
   if (req.method !== "POST") return json(405, { error: "POST only" });
@@ -64,7 +74,7 @@ export default async (req) => {
 
   if (b.action === "pick" || b.action === "opened") {
     const plan = validId(b.id) ? await full(b.id) : null;
-    if (!plan || !SLOTS.every((s) => plan.pics[s].url)) return json(404, { error: "Not found." });
+    if (!plan || !plan.see) return json(404, { error: "Not found." });
     const at = new Date().toISOString();
     if (b.action === "pick") {
       if (!TIERS.includes(b.tier)) return json(400, { error: "Bad request." });
@@ -95,7 +105,7 @@ export default async (req) => {
     const metas = (await Promise.all(blobs.map((x) => getJson(x.key)))).filter(Boolean).sort((x, y) => (x.created < y.created ? 1 : -1));
     const plans = await Promise.all(metas.map(async (m) => {
       const [today, pick, views] = await Promise.all([getPic(m.id, "today"), getJson(`pick/${m.id}`), getJson(`views/${m.id}`)]);
-      return { id: m.id, client: m.client, created: m.created, thumb: imgUrl(m.id, today), pick: pick ? pick.tier : null, opens: views ? views.count : 0 };
+      return { id: m.id, client: m.client, created: m.created, thumb: imgUrl(m.id, today) || (m.stock ? stockUrl(m.kind, "best") : null), pick: pick ? pick.tier : null, opens: views ? views.count : 0 };
     }));
     return json(200, { plans, kinds, defaults: await defaults() });
   }
@@ -105,10 +115,10 @@ export default async (req) => {
   }
   if (b.action === "create") {
     const photo = decode(b.photo);
-    if (!photo) return json(400, { error: "Add a lawn photo first (JPG or PNG)." });
+    if (b.photo && !photo) return json(400, { error: "That photo didn't work. Try a JPG or PNG." });
     const id = newId(), kind = cleanKind(b.kind);
-    await addPic(id, "today", photo.bytes, photo.type, "photo");
-    await setJson(`meta/${id}`, { id, kind, created: new Date().toISOString(), client: String(b.client || "").trim().slice(0, 60) || "New client", phone: cleanPhone(b.phone),
+    if (photo) await addPic(id, "today", photo.bytes, photo.type, "photo");
+    await setJson(`meta/${id}`, { id, kind, stock: !photo, created: new Date().toISOString(), client: String(b.client || "").trim().slice(0, 60) || "New client", phone: cleanPhone(b.phone),
       each: cleanPrices({ ...(await usual()), ...(b.each || {}) }, kind), w: Number(b.w) || 1600, h: Number(b.h) || 1200 });
     return json(200, { id });
   }
@@ -127,8 +137,10 @@ export default async (req) => {
     if (!SLOTS.includes(b.slot)) return json(400, { error: "Bad request." });
     const p = await getPic(b.id, b.slot);
     const i = p.versions.findIndex((x) => x.name === p.current);
-    if (i < 1) return json(400, { error: "There's no earlier picture." });
-    await patchPic(b.id, b.slot, { current: p.versions[i - 1].name, state: "done", error: null });
+    // First of his own pictures on a plan with ready-made ones: undo goes back to the ready-made one.
+    if (i === 0 && meta.stock && b.slot !== "today") await patchPic(b.id, b.slot, { current: null, state: "idle", error: null });
+    else if (i < 1) return json(400, { error: "There's no earlier picture." });
+    else await patchPic(b.id, b.slot, { current: p.versions[i - 1].name, state: "done", error: null });
   } else if (b.action !== "get") return json(400, { error: "Unknown action." });
   return json(200, { plan: await full(b.id), kinds, defaults: await defaults() });
 };
