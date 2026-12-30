@@ -53,3 +53,7 @@ Under each picture in a client's page, tap 1-10 (1 = wrong, 10 = ready to send) 
 ### Standing picture rules and option order
 - `FIT_RULES` (every picture) and `LAWN_EDGE_RULES` (when the lawn is removed) in `studio-prompts.mjs` come from Jose's ratings of the 2026-12-07 lawn replacement test: remove old lawn edging; rock gets a natural irregular edge; DG flows into existing DG with no border; rock and stone colors come from the house; porch decorations stay.
 - `tierFrom` on `import`/`replan` picks which picture an option is drawn from. Default is a chain (Good from photo, Better from Good, Best from Better). When Better is a different material, not an add-on, send `tierFrom: { better: "photo", best: "good" }`.
+
+## Lawn care plans (/lawn/)
+
+Same passcode. Add a client, a lawn photo and prices; Gemini draws Good (mowed), Better (fertilized) and Best (renovated) from that photo. Edit any price, swap any picture for your own, redraw with a note, or undo. The client gets `/lawn-plan/?id=...` with prices, a calendar and a Pick button. Opens and picks go to `GHL_FAVORITE_WEBHOOK` as `lawn_plan_opened` and `lawn_plan_pick` with a `message`. Services, starting prices, calendar and picture prompts: `netlify/lib/lawn-plan.mjs`. Data: Netlify Blobs store "lawn".

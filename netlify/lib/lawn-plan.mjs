@@ -7,28 +7,28 @@ export const TIERS = ["good", "better", "best"];
 export const LABEL = { good: "Good", better: "Better", best: "Best" };
 
 // "each" = starting price each time, "unit" = how it reads after the price. Starting prices are the "From" prices on the
-// Spanish Springs Lawn Care site. The yearly package adds up aeration $65, dethatching $65, weed prevention $35 twice and
-// insect prevention $35 (a guess, the site has no price for it).
+// Spanish Springs Lawn Care site. The yearly line adds up aeration $65, dethatching $65, seeding $25, weed prevention $35
+// and insect prevention $35 (a guess, the site has no price for it).
 export const SERVICES = [
   { id: "mow", tier: "good", name: "Weekly mowing", unit: "a visit", detail: "Mowed, edged and swept up. April to October.", each: 20 },
   { id: "feed", tier: "better", name: "Fertilizer", unit: "a treatment", detail: "Every 6 to 8 weeks while the grass is growing. Charged only when we do it.", each: 25 },
-  { id: "yearly", tier: "best", name: "Lawn renovation and damage prevention for the whole year", unit: "a year", detail: "Aeration, dethatching, weed prevention in spring and fall, and insect prevention. One payment.", each: 235 },
+  { id: "yearly", tier: "best", name: "Lawn renovation and damage prevention for the whole year", unit: "a year", detail: "Dethatching, aeration and new seed in early fall. Weed prevention in spring. Insect prevention in May. One payment.", each: 225 },
 ];
 
 // Timing, researched Dec 30 2026. Fertilizer: Moana Nursery (Reno): mid April, June 1, mid September, late October, plus a light
 // one in early August only if the lawn fades (UNR Extension: no feeding in summer heat). Weed prevention: Reno companies do it
-// February to March. Dethatch and aerate first, then weed prevention, so the barrier isn't broken. Insect prevention
-// (chlorantraniliprole) works from mid April to early June. So the yearly package is one payment but three visits:
-// "whole year" (Jose's wording) needs the fall weed treatment too, for winter weeds like cheatgrass (October to early November).
+// February to March. Dethatching and aeration are paired with seed and fertilizer (Jose), which puts them in early fall:
+// weed prevention also stops grass seed, so seed can't go down with it in spring, and there is no fall weed treatment
+// in a seeding year. Insect prevention (chlorantraniliprole) works from mid April to early June.
 export const CALENDAR = [
-  { month: "March", jobs: [["yearly", "Dethatching and aeration"], ["yearly", "Spring weed prevention, right after"]] },
+  { month: "March", jobs: [["yearly", "Weed prevention"]] },
   { month: "April", jobs: [["mow", "Weekly mowing starts"], ["feed", "Fertilizer 1, mid April"]] },
   { month: "May", jobs: [["mow", "Weekly mowing"], ["yearly", "Insect prevention"]] },
   { month: "June", jobs: [["mow", "Weekly mowing"], ["feed", "Fertilizer 2, early June"]] },
   { month: "July", jobs: [["mow", "Weekly mowing, cut taller for the heat"]] },
   { month: "August", jobs: [["mow", "Weekly mowing, cut taller for the heat"], ["feed", "Fertilizer 3, light, only if the lawn needs it"]] },
-  { month: "September", jobs: [["mow", "Weekly mowing"], ["feed", "Fertilizer 4, mid September"]] },
-  { month: "October", jobs: [["mow", "Weekly mowing, last cut of the year"], ["yearly", "Fall weed prevention"], ["feed", "Fertilizer 5, late October"]] },
+  { month: "September", jobs: [["yearly", "Dethatching, aeration and new seed, early September"], ["feed", "Fertilizer 4, with the seed"], ["mow", "Weekly mowing, once the new seed is up"]] },
+  { month: "October", jobs: [["mow", "Weekly mowing, last cut of the year"], ["feed", "Fertilizer 5, late October"]] },
   { month: "Nov to Feb", jobs: [] },
 ];
 
